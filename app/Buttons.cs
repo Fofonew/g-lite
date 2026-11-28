@@ -27,14 +27,19 @@ static class Bindings
         new ButtonAction("DPI cycle", "90050000"), new ButtonAction("DPI shift", "90070000"),
         new ButtonAction("Scroll left", "90010000"), new ButtonAction("Scroll right", "90020000"),
         new ButtonAction("Next profile", "90080000"), new ButtonAction("Previous profile", "90090000"),
+        // Next profile stops at the last profile on a G Pro Wireless (tried 2026-11-28); this one goes round, as the G502's profile button does.
+        new ButtonAction("Cycle profile", "900A0000"),
         new ButtonAction("G-shift", "900B0000"), new ButtonAction("Battery level", "900C0000"),
         new ButtonAction("Play or pause", "800300CD"), new ButtonAction("Next track", "800300B5"),
         new ButtonAction("Previous track", "800300B6"),
         new ButtonAction("Volume up", "800300E9"), new ButtonAction("Volume down", "800300EA"), new ButtonAction("Mute", "800300E2"),
+        // Ctrl+Shift+Esc, sent by the device as a key.
+        new ButtonAction("Task Manager", "80020329"),
         new ButtonAction("Disabled", "80000000"),
     };
 
-    // What a keyboard's G keys offer: the mouse's clicks, media keys and Disabled, without DPI, scrolling, profiles, G-shift and battery.
+    // What a keyboard's G keys offer: the mouse's clicks, media keys, Task Manager and Disabled, without DPI, scrolling, profiles, G-shift
+    // and battery.
     public static readonly ButtonAction[] KeyboardActions = MouseActions.Where(action => action.Bytes[0] == 0x80).ToArray();
 
     static readonly string[] Modifiers = { "Ctrl", "Shift", "Alt", "Win" };
@@ -60,7 +65,7 @@ static class Bindings
 
     static readonly Dictionary<int, string> Specials = new Dictionary<int, string>
     {
-        { 0x06, "Default DPI" }, { 0x0A, "Cycle profile" }, { 0x0E, "Mode switch" }, { 0x0F, "Host button" },
+        { 0x06, "Default DPI" }, { 0x0E, "Mode switch" }, { 0x0F, "Host button" },
         { 0x10, "Scroll down" }, { 0x11, "Scroll up" },
     };
 

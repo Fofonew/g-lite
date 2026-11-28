@@ -1275,6 +1275,33 @@ static class Traces
         }
     }
 
+    // A G Pro Wireless as G HUB left it, five profiles with only P1 on: all five in the footer, P2 picked, which turns it on in the
+    // directory before it runs, then saved.
+    static string ProWirelessSlots()
+    {
+        var device = FakeMouse.ProWireless();
+        var found = new FoundDevice
+        {
+            Key = "trace|gproslots", Name = "G Pro Wireless Gaming Mouse", Kind = "mouse", Link = "LIGHTSPEED", Index = 1,
+            WirelessId = 0x4079, Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x2201, 0x8060, 0x8070, 0x8100 }
+        };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("Onboard profile", "P2");
+            script.Do("check the directory: P1 and P2 on, P3 to P5 off, a valid CRC", () =>
+            {
+                var directory = device.Sectors[0x0000];
+                if (!MouseProtocol.Valid(directory) || !directory.Take(20).SequenceEqual(FakeHidpp.Hex("000101FF000201FF000300FF000400FF000500FF")))
+                    throw new InvalidOperationException("the directory holds " + BitConverter.ToString(directory.Take(20).ToArray()));
+            });
+            script.Pick("DPI stage", "3200");
+            script.Press("Save to P2");
+            script.Pick("Onboard profile", "P1");
+            script.Pick("Onboard profile", "P2");
+            return script.Text;
+        }
+    }
+
     // Read only: feature reports F0 and the active mode's, every control off, 20 buttons in the Bindings view.
     static string G600()
     {
@@ -1425,6 +1452,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);
+        yield return new KeyValuePair<string, Func<string>>("gproslots", ProWirelessSlots);
         yield return new KeyValuePair<string, Func<string>>("g600", G600);
         yield return new KeyValuePair<string, Func<string>>("g300", G300);
         yield return new KeyValuePair<string, Func<string>>("gpro", () => Mouse("G Pro Wireless Gaming Mouse", new FakeMouse(),

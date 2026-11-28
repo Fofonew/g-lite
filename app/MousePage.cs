@@ -387,7 +387,8 @@ class MousePage : DevicePage
         if (!profileNames.SequenceEqual(profilePicker.Items))
         {
             profilePicker.Items = profileNames;
-            profilePicker.Width = (int)Math.Round(48 * Math.Max(1, profileNames.Length) * Ui.DpiScale);
+            // Five at 48 left the status line too little room ("Applied to the mouse, not saved on it yet" was cut).
+            profilePicker.Width = (int)Math.Round((profileNames.Length > 3 ? 36 : 48) * Math.Max(1, profileNames.Length) * Ui.DpiScale);
             PerformLayout();
         }
         profilePicker.Index = picking ? Array.IndexOf(state.Profiles, state.Sector) : -1;

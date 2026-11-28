@@ -228,7 +228,19 @@ class FlatButton : DrawnControl
 
 class SegmentedPicker : DrawnControl
 {
-    public string[] Items = new string[0];
+    string[] items = new string[0];
+    // Repainted when the labels change: with the same segment picked, a DPI stage's new value showed only once hovered.
+    public string[] Items
+    {
+        get { return items; }
+        set
+        {
+            var labels = value ?? new string[0];
+            if (labels.SequenceEqual(items)) return;
+            items = labels;
+            Invalidate();
+        }
+    }
     public int[] Off = new int[0];
     public event Action<int> Picked;
     int index = -1, hot = -1;

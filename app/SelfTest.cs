@@ -234,6 +234,16 @@ static class SelfTest
             && MouseProtocol.Valid(MouseProtocol.Factory(proteus.Sectors[0x0101], proteusSaved, proteusState)),
             "profile format 1 (the original G502) saves like format 3 in its 256-byte sectors, only the stage and rate change");
 
+        int[] offSlots, gamingSoftwareOffSlots;
+        var slots = MouseProtocol.DirectoryProfiles(FakeHidpp.Hex("000101FF000200FF000300FFFFFFFFFF"), 5, out offSlots);
+        var gamingSoftwareSlots = MouseProtocol.DirectoryProfiles(FakeHidpp.Hex("0001010000020100FFFF0000"), 3, out gamingSoftwareOffSlots);
+        Check(slots.SequenceEqual(new[] { 1, 2, 3 }) && offSlots.SequenceEqual(new[] { 2, 3 })
+            && gamingSoftwareSlots.SequenceEqual(new[] { 1, 2 }) && gamingSoftwareOffSlots.Length == 0
+            && MouseProtocol.DirectoryProfiles(FakeHidpp.Hex("000101FF000202FF"), 5, out offSlots).Length == 0
+            && MouseProtocol.DirectoryProfiles(FakeHidpp.Hex("000101FF000102FF"), 5, out offSlots).Length == 0
+            && MouseProtocol.DirectoryProfiles(FakeHidpp.Hex("000101FF000100FF"), 5, out offSlots).Length == 0,
+            "the profile directory lists every profile, those turned off too (G HUB), and an odd entry makes it no list");
+
         var headset = new FakeHeadset();
         var headsetState = HeadsetProtocol.Read(headset, true);
         Check(headsetState.HasSidetone && headsetState.HasOff && headsetState.Set.Sidetone == 30 && headsetState.Set.AutoOffMinutes == 30

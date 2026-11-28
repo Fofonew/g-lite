@@ -54,8 +54,10 @@ static class MouseProtocol
         public int Sector = -1, SectorSize, Format, ButtonCount;
         // 0x8100 fn 0 byte 4; -1 until read. OMM offers no restore on a mouse that has none.
         public int FactoryProfiles = -1;
-        // The enabled profiles' sectors in the directory's order, read only when there are two or more to pick from.
-        public int[] Profiles = new int[0];
+        // The profiles' sectors in the directory's order, read only when there are two or more to pick from, and those turned off
+        // (G HUB lists five on a G Pro Wireless with only the first on, docs/reports/gprowireless-4079.txt). One that's off is shown
+        // like the others and turned on when it's picked (RunProfile).
+        public int[] Profiles = new int[0], OffProfiles = new int[0];
         // A mouse without 0x8070 whose 0x1300 has a logo LED that breathes: its index, or -1.
         public int LedLogo = -1;
         public bool HasLight { get { return Zones.Count > 0 || LedLogo >= 0; } }
@@ -112,17 +114,45 @@ static class MouseProtocol
     // The directory: 4 bytes per profile, its sector (big-endian), enabled, then 00 (LGS, G-Lite) or FF (G HUB), up to FF FF. Only
     // its first entries are read (one or two calls rather than 16 for the whole sector), so without its CRC an entry that isn't
     // like these makes it no list at all.
-    public static int[] EnabledProfiles(byte[] directory, int count)
+    public static int[] DirectoryProfiles(byte[] directory, int count, out int[] off)
     {
         var sectors = new List<int>();
+        var offSectors = new List<int>();
+        off = new int[0];
         for (int i = 0; i < count && 4 * i + 3 < directory.Length; i++)
         {
             int sector = ReadUInt16BigEndian(directory, 4 * i);
             if (sector == 0xFFFF) break;
-            if (sector == 0 || sector >= 0x100 || directory[4 * i + 2] > 1) return new int[0];
-            if (directory[4 * i + 2] == 1) sectors.Add(sector);
+            if (sector == 0 || sector >= 0x100 || directory[4 * i + 2] > 1 || sectors.Contains(sector)) return new int[0];
+            sectors.Add(sector);
+            if (directory[4 * i + 2] == 0) offSectors.Add(sector);
         }
+        off = offSectors.ToArray();
         return sectors.ToArray();
+    }
+
+    // Sets a profile's enabled byte in the directory (libratbag writes the same byte, hidpp20_onboard_profiles_write_dict). Only that
+    // byte and the CRC change. The mouse's own profile button then cycles through it too. The directory as read goes in the log rather
+    // than Backups, whose menu restores profiles only.
+    static void TurnOn(Hidpp hidpp, State state, int sector)
+    {
+        var directory = ReadSector(hidpp, 0x0000, state.SectorSize);
+        int entry = -1;
+        for (int i = 0; 4 * i + 3 < directory.Length && ReadUInt16BigEndian(directory, 4 * i) != 0xFFFF; i++)
+            if (ReadUInt16BigEndian(directory, 4 * i) == sector) { entry = i; break; }
+        if (!Valid(directory) || entry < 0 || directory[4 * entry + 2] > 1)
+            throw new RefusedException("The profile list on the mouse isn't as read, so P" + sector + " wasn't turned on");
+        if (directory[4 * entry + 2] == 1) return;
+        if (!Valid(ReadSector(hidpp, sector, state.SectorSize)))
+            throw new RefusedException("P" + sector + " holds no valid profile, so it wasn't turned on");
+        var before = BitConverter.ToString(directory).Replace("-", "");
+        directory[4 * entry + 2] = 1;
+        WriteChecksum(directory);
+        if (hidpp.DeviceLabel != null)
+            Log.Add(hidpp.DeviceLabel, "backup", "Directory at 0000 before turning on profile " + sector.ToString("X4") + ": " + before, "");
+        Write(hidpp, 0x0000, directory);
+        if (hidpp.DeviceLabel != null)
+            Log.Add(hidpp.DeviceLabel, "sent", "Profile " + sector.ToString("X4") + " turned on in the directory at 0000", "ok");
     }
 
     static byte[] ReadDirectory(Hidpp hidpp, byte feature, int count)
@@ -132,10 +162,12 @@ static class MouseProtocol
         return directory.ToArray();
     }
 
-    // fn 3 runs a profile, as the mouse's profile button does.
+    // fn 3 runs a profile, as the mouse's profile button does. A G Pro Wireless refuses one that's off (error 02, tried 2026-11-28), so
+    // it's turned on first.
     public static void RunProfile(Hidpp hidpp, State state, int sector)
     {
         if (Array.IndexOf(state.Profiles, sector) < 0) throw new RefusedException("That profile isn't on the mouse");
+        if (Array.IndexOf(state.OffProfiles, sector) >= 0) TurnOn(hidpp, state, sector);
         hidpp.Call(hidpp.FeatureIndex(0x8100), 3, (byte)(sector >> 8), (byte)sector);
     }
 
@@ -581,9 +613,12 @@ static class MouseProtocol
                     state.ProfileOk = Valid(state.Profile) || state.Sector >= 0x100;
                     if (info[3] >= 2 && (State.ClassicFormat(state.Format) || State.WideFormat(state.Format)))
                     {
-                        try { state.Profiles = EnabledProfiles(ReadDirectory(hidpp, profilesFeature, info[3]), info[3]); }
+                        try
+                        {
+                            state.Profiles = DirectoryProfiles(ReadDirectory(hidpp, profilesFeature, info[3]), info[3], out state.OffProfiles);
+                        }
                         catch (HidppError) { }
-                        if (state.Profiles.Length < 2) state.Profiles = new int[0];
+                        if (state.Profiles.Length < 2) { state.Profiles = new int[0]; state.OffProfiles = new int[0]; }
                     }
                     if (state.Format >= 6)
                     {
