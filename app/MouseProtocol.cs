@@ -656,8 +656,6 @@ static class MouseProtocol
                         catch (HidppError) { }
                         string why;
                         state.Profiles = ShownProfiles(info, directory, state.Sector, out state.OffProfiles, out why);
-                        if (why != null && directory != null && hidpp.DeviceLabel != null)
-                            Log.Add(hidpp.DeviceLabel, "found", "profiles not shown: " + why);
                     }
                     if (state.Format >= 6)
                     {

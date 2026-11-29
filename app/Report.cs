@@ -516,7 +516,7 @@ static class Report
                     reader.Output.AppendLine("lit ids=" + string.Join(" ", lit.Select(litId => litId.ToString("X2"))));
                     break;
                 }
-            case 0x8100: Profiles(reader); break;
+            case 0x8100: Profiles(reader, found.Kind == "mouse"); break;
             case 0x8101:
                 {
                     var user = File(reader, 0x0000, 16);
@@ -547,7 +547,7 @@ static class Report
             + "%, " + millivolts + " mV" + (reply[2] == 3 ? ", charging" : "");
     }
 
-    static void Profiles(Reader reader)
+    static void Profiles(Reader reader, bool mouse)
     {
         var info = reader.Show("info", 0x8100, 0);
         var mode = reader.Show("mode", 0x8100, 2);
@@ -557,7 +557,7 @@ static class Report
         int size = info[7] << 8 | info[8];
         if (size < 16 || size > 0x1000) { reader.Output.AppendLine("sector size " + size + ", not read"); return; }
         var directory = Sector(reader, 0x0000, size);
-        reader.Output.AppendLine("profiles shown=" + ShownProfiles(info, mode, current, directory));
+        if (mouse) reader.Output.AppendLine("profiles shown=" + ShownProfiles(info, mode, current, directory));
         var sectors = new List<int>();
         for (int i = 0; directory != null && i + 1 < directory.Length && sectors.Count < 8; i += 4)
         {

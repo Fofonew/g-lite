@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.2-beta] - 2026-11-29
+
 ### Added
 
 - The original G502 (Proteus Core, "Tunable FPS Gaming Mouse G502", C07D): Save to mouse, Bindings, the report rate and Restore the factory profile, as on the G502 HERO, and its buttons' names. Its profiles are format 1, which G-Lite only read until now. Tried on a real one.
@@ -17,7 +19,7 @@
 - The first MX Master: Natural scrolling for its thumb wheel, and its thumb wheel works again when a stopped Logi Options+ left it taken over. Untried on a real one.
 - MX mice: Buttons in a Bindings view, where a button can take another's action among those the mouse allows (on the first MX Master, Back and Forward can be left click, right click, Back or Forward; middle click, the gesture button and the mode shift button any of the seven). The mouse does it itself, without software running; it forgets it when it resets, so G-Lite sends it again each time the mouse connects. Untried on a real one.
 - Bindings offer Cycle profile, which goes back to the first profile after the last one (Next profile stops there on a G Pro Wireless). And Task Manager, which opens Windows' Task Manager (the device sends Ctrl+Shift+Esc). Both tried on a G Pro Wireless.
-- A mouse or G815/G915 that G HUB or Logitech Gaming Software left running from the PC (host mode: G HUB's On-board memory mode off, LGS's Automatic game detection) goes back to its onboard profiles when its screen opens, and when Settings stops them. While one of them runs, the status line says so, with a button that stops it as Settings does. Nothing is written to the device's memory. Tried on a G Pro Wireless. Save to mouse writes nothing when G HUB took the mouse again since the screen read it.
+- A mouse or G815/G915 that G HUB or Logitech Gaming Software left running from the PC (host mode: G HUB's On-board memory mode off, LGS's Automatic game detection) goes back to its onboard profiles when its screen opens, and when Settings stops them. While one of them runs, the status line says so, with a button that stops it as Settings does. Nothing is written to the device's memory. Tried on a G Pro Wireless. Save to mouse, a restore and a profile switch change nothing when G HUB took the mouse again since the screen read it; the unsaved changes stay, to save once it's back.
 - Mice G-Lite saves to, with two or more onboard profiles in their list (on or off), show them in the footer, P1, P2 and so on, like a keyboard's M keys: picking one runs it on the mouse, and Save to mouse writes the one running (Save to P2). Restore the factory profile gives each profile its own factory copy when the mouse has one per profile. Tried on the original G502. The Backups menu names the profile it restores (Restore the factory profile to P2) and the profile of each backup. Profiles G HUB left turned off show too (a G Pro Wireless has five, only the first on): picking one turns it on, since the mouse won't run a profile that's off, then runs it. The mouse's own profile button then cycles through it as well. Tried on a G Pro Wireless. The PRO X SUPERLIGHT 2 and PRO X 2 DEX get them too, untried; a mouse whose list marks the running profile off shows none, since its on and off bytes then mean something else.
 
 ### Fixed

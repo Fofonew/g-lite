@@ -1340,8 +1340,7 @@ class KeyboardPage : DevicePage
         {
             now = KeyboardCalls.RunningSector(hidpp, out host);
             if (!host) return;
-            software = LeaveHostMode(hidpp);
-            switched = software.Count == 0;
+            switched = LeaveHostMode(hidpp, out software);
             if (switched) now = KeyboardCalls.RunningSector(hidpp, out host);
         }, () =>
         {
@@ -1767,8 +1766,7 @@ class KeyboardPage : DevicePage
                     hostRead = !onboard;
                     if (hostRead)
                     {
-                        takenByRead = LeaveHostMode(hidpp);
-                        switched = takenByRead.Count == 0;
+                        switched = LeaveHostMode(hidpp, out takenByRead);
                         if (switched) slotsRead = G915Lighting.Slots(hidpp, out runningRead, out onboard);
                         hostRead = !onboard;
                     }

@@ -488,21 +488,27 @@ abstract class DevicePage : Control, IPage
     // G HUB and Logitech Gaming Software run a device with onboard profiles from the PC (host mode: 0x8100 fn 2 answers 2, not 1)
     // and leave it there when ended, its onboard profiles, DPI stages and M keys ignored (seen on a G Pro Wireless and a G815). On
     // the work queue, for a device read in host mode: back to its onboard profiles (fn 1 01, its memory untouched), unless one of
-    // them runs and would take it again. Then those running, else none.
-    protected List<LogitechSoftware> LeaveHostMode(Hidpp hidpp)
+    // them runs and would take it again (running). Whether it was sent and taken; a device that refuses it stays in host mode.
+    protected bool LeaveHostMode(Hidpp hidpp, out List<LogitechSoftware> running)
     {
-        List<LogitechSoftware> running;
         try { running = LogitechSoftware.RunningHosts(); }
         catch (Exception ex)
         {
             Log.Add(DeviceLabel, "error", "Couldn't look for G HUB and Logitech Gaming Software: " + ex.Message);
             running = LogitechSoftware.ByIds(new[] { "ghub", "lgs" });
         }
-        if (running.Count > 0) return running;
-        hidpp.Call(hidpp.FeatureIndex(0x8100), 1, 1);
+        if (running.Count > 0) return false;
+        try { hidpp.Call(hidpp.FeatureIndex(0x8100), 1, 1); }
+        catch (HidppError ex)
+        {
+            Log.Add(DeviceLabel, "error", "In host mode, and it refused to go back to its onboard profiles: " + ex.Message);
+            return false;
+        }
         Log.Add(DeviceLabel, "found", "in host mode with neither G HUB nor LGS running: back on its onboard profiles");
-        return running;
+        return true;
     }
+
+    protected const string StillHost = "In software mode: it runs from the PC, not its onboard profiles.";
 
     protected const string BackOnboard = "Back on its onboard profiles: it was left in software mode.";
 
@@ -533,13 +539,17 @@ abstract class DevicePage : Control, IPage
             if (problem != null) Log.Add("", "error", "Stop " + names + ": " + problem);
             else Log.Add("", "services", "Stopped " + names);
             if (!IsHandleCreated || IsDisposed) { stoppingHosts = false; return; }
-            BeginInvoke((Action)(() =>
+            try
             {
-                stoppingHosts = false;
-                // Partly stopped, its programs may have ended all the same.
-                if (problem != null) { Note = "Couldn't stop " + names + ": " + problem; HostSoftwareStopped(); return; }
-                foreach (var item in software) LogitechSoftware.ReportStopped(item.Id);
-            }));
+                BeginInvoke((Action)(() =>
+                {
+                    stoppingHosts = false;
+                    // Partly stopped, its programs may have ended all the same.
+                    if (problem != null) { Note = "Couldn't stop " + names + ": " + problem; HostSoftwareStopped(); return; }
+                    foreach (var item in software) LogitechSoftware.ReportStopped(item.Id);
+                }));
+            }
+            catch (InvalidOperationException) { stoppingHosts = false; }
         });
     }
 

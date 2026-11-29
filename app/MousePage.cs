@@ -130,6 +130,8 @@ class MousePage : DevicePage
 
     // G HUB or LGS running the mouse in host mode (LeaveHostMode), else null.
     List<LogitechSoftware> hostSoftware;
+    // The profile whose edits a save found the mouse taken for (TakenSinceRead), else -1.
+    int editsSector = -1;
 
     readonly Label speedValue, brightValue, dpiValue;
     readonly SegmentedPicker stages, rates, profilePicker;
@@ -430,6 +432,7 @@ class MousePage : DevicePage
     {
         if (state == null) { ShowStatus(""); return; }
         if (hostSoftware != null) { ShowHostMode(hostSoftware, "mouse"); return; }
+        if (state.Host) { ShowStatus(StillHost, true); return; }
         if (!state.ProfileOk) { ShowBroken(); return; }
         if (state.ReadOnly) { ShowStatus("Read only: G-Lite shows this mouse's settings but can't change them yet"); return; }
         if (!Keepable) { ShowStatus("No button is set to Left click. Set one to save.", true); return; }
@@ -528,20 +531,21 @@ class MousePage : DevicePage
             mouse.Save(hidpp, deviceState, now, want);
         }, () =>
         {
+            if (taken) { editsSector = deviceState.Sector; Note = NotWritten; Load(); return; }
             lightSet = false;
-            Note = taken ? NotWritten : "Saved to the mouse";
+            Note = "Saved to the mouse";
             Load();
         });
     }
 
-    const string NotWritten = "Nothing written: the mouse left its onboard profiles since it was read.";
+    const string NotWritten = "Nothing changed on the mouse: it left its onboard profiles since it was read.";
 
     // G HUB takes the mouse off its onboard profiles when it starts, which this screen only sees when it reads the mouse. Written
     // then, the profile would race G HUB's own writes, and the mouse refuses to load it (fn 3 error 02, a G Pro Wireless, 2026-11-29).
     bool TakenSinceRead(Hidpp hidpp, MouseProtocol.State deviceState)
     {
         if (deviceState.ProfilesFeature == 0 || hidpp.Call(deviceState.ProfilesFeature, 2)[0] == 1) return false;
-        Log.Add(DeviceLabel, "found", "the mouse left its onboard profiles: nothing written");
+        Log.Add(DeviceLabel, "found", "the mouse left its onboard profiles: nothing changed on it");
         return true;
     }
 
@@ -559,7 +563,17 @@ class MousePage : DevicePage
         saveButton.Enabled = false;
         var deviceState = state;
         ShowStatus("Switching to P" + sector + "…");
-        RunOnDevice(hidpp => MouseProtocol.RunProfile(hidpp, deviceState, sector), () => Load(), message =>
+        bool taken = false;
+        RunOnDevice(hidpp =>
+        {
+            // Turning a profile on writes the directory.
+            taken = TakenSinceRead(hidpp, deviceState);
+            if (!taken) MouseProtocol.RunProfile(hidpp, deviceState, sector);
+        }, () =>
+        {
+            if (taken) Note = NotWritten;
+            Load();
+        }, message =>
         {
             ShowStatus(message, true);
             Load();
@@ -867,7 +881,7 @@ class MousePage : DevicePage
 
     protected override void HostSoftwareStopped()
     {
-        if (hostSoftware == null) return;
+        if (hostSoftware == null && (state == null || !state.Host)) return;
         hostSoftware = null;
         Load();
     }
@@ -879,18 +893,22 @@ class MousePage : DevicePage
         MouseProtocol.State read = null;
         List<LogitechSoftware> software = null;
         int startedAt = sequence;
+        bool switched = false;
         RunOnDevice(hidpp =>
         {
             read = mouse.Read(hidpp);
             if (!read.Host) return;
-            software = LeaveHostMode(hidpp);
-            if (software.Count == 0) read = mouse.Read(hidpp);
+            switched = LeaveHostMode(hidpp, out software);
+            if (switched) read = mouse.Read(hidpp);
         }, () =>
         {
             state = read;
             hostSoftware = software != null && software.Count > 0 ? software : null;
             if (hostSoftware != null) Log.Add(DeviceLabel, "found", "in host mode, run by " + Names(hostSoftware));
-            if (software != null && software.Count == 0 && Note == null) Note = BackOnboard;
+            if (switched && !read.Host && Note == null) Note = BackOnboard;
+            // Edits a save left unwritten stay while the mouse is off its profiles, and once back on the profile they were for.
+            bool keepEdits = editsSector >= 0 && (read.Host || read.Sector == editsSector);
+            if (!read.Host) editsSector = -1;
             fix = read.ProfileOk ? null : Backups.List(BackupId).FirstOrDefault(entry => Usable(entry) != null);
             int start = read.Stage >= 0 ? read.Stage
                 : read.Profile != null && read.Stages.Length > 0 ? Math.Min(mouse.DefaultStage(read.Profile), read.Stages.Length - 1)
@@ -900,7 +918,7 @@ class MousePage : DevicePage
                 Dpi = read.Dpi, Rate = read.Rate, Light = read.Light, Stage = start,
                 Buttons = Bindings.Copy(read.Buttons)
             };
-            if (startedAt == sequence)
+            if (startedAt == sequence && !keepEdits)
             {
                 current.Dpi = read.Dpi;
                 current.Rate = read.Rate;

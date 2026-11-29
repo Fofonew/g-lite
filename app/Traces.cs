@@ -1377,8 +1377,8 @@ static class Traces
     }
 
     // A G Pro Wireless G HUB left in host mode: while G HUB runs, the screen says so and its Stop G HUB stops it, then the mouse is
-    // switched back to its onboard profiles; G HUB taking it again before a save leaves the profile unwritten; once G HUB is gone,
-    // opening the screen switches it back.
+    // switched back to its onboard profiles; G HUB taking it again before a save leaves the profile unwritten and the edit kept,
+    // saved once Settings stopped G HUB; once G HUB is gone, opening the screen switches it back.
     static string ProWirelessHost()
     {
         var found = new FoundDevice
@@ -1396,8 +1396,16 @@ static class Traces
             script.Pick("DPI stage", "3200");
             script.Do("G HUB starts and takes the mouse", () => { hostRunning = true; device.Mode = 2; });
             script.Press("Save to P1");
+            script.Do("Settings stops G HUB", () => { hostRunning = false; LogitechSoftware.ReportStopped("ghub"); });
+            script.Press("Save to P1");
+            script.Do("check the picked stage is saved as P1's default", () =>
+            {
+                if (device.Sectors[1][MouseProtocol.DefaultStageAt] != 3)
+                    throw new InvalidOperationException("P1's default stage is " + device.Sectors[1][MouseProtocol.DefaultStageAt]);
+            });
             first = script.Text;
         }
+        hostRunning = false;
         var again = FakeMouse.ProWireless();
         again.Mode = 2;
         using (var script = Begin(() => DeviceTable.For(found).Make(found, again))) return first + "with G HUB stopped\n" + script.Text;
