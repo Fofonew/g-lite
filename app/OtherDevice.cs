@@ -14,7 +14,7 @@ class OtherSettings
     public const int Bright = 0, Dpi = 1, Shift = 2, Invert = 3, Thumb = 4, Light = 5, Auto = 6, Level = 7,
         Away = 8, Near = 9, Powered = 10, Effect = 11, Saver = 12, MediaKeys = 13, Disabled = 14, Crown = 15, Platform = 16,
         WheelMode = 17, Natural = 18, Count = 19;
-    // Stands for Buttons in a list of settings, like Apply's refused ones.
+    // Remap + a control id stands for that button in a list of settings, like Apply's refused ones.
     public const int Remap = Count;
     public static readonly int[] Delays = { Away, Near, Powered };
     static readonly string[] Keys =
@@ -47,17 +47,18 @@ class OtherSettings
         foreach (var pair in over.Buttons) Buttons[pair.Key] = pair.Value;
     }
 
-    // Back to what from has, for a setting the device refused; Remap takes back every button.
+    // Back to what from has, for a setting the device refused; a button (Remap + its id) only that one.
     public void Restore(int setting, OtherSettings from)
     {
-        if (setting != Remap) { values[setting] = from[setting]; return; }
-        Buttons.Clear();
-        foreach (var pair in from.Buttons) Buttons[pair.Key] = pair.Value;
+        if (setting < Remap) { values[setting] = from[setting]; return; }
+        int action;
+        if (from.Buttons.TryGetValue(setting - Remap, out action)) Buttons[setting - Remap] = action;
+        else Buttons.Remove(setting - Remap);
     }
 
     public void Forget(int setting)
     {
-        if (setting == Remap) Buttons.Clear();
+        if (setting >= Remap) Buttons.Remove(setting - Remap);
         else values[setting] = -1;
     }
 
@@ -470,7 +471,7 @@ static class OtherDevice
 
     public static string Name(int setting)
     {
-        if (setting == OtherSettings.Remap) return "button change";
+        if (setting >= OtherSettings.Remap) return "button change";
         return new[]
         {
             "brightness", "pointer speed", "SmartShift", "invert scrolling", "thumb wheel",
@@ -509,7 +510,7 @@ static class OtherDevice
             int before;
             if (sent.Buttons.TryGetValue(pair.Key, out before) && before == pair.Value) continue;
             try { device.Call(device.FeatureIndex(0x1B04), 3, (byte)(pair.Key >> 8), (byte)pair.Key, 0, (byte)(pair.Value >> 8), (byte)pair.Value); }
-            catch (HidppError) { if (!refused.Contains(OtherSettings.Remap)) refused.Add(OtherSettings.Remap); }
+            catch (HidppError) { refused.Add(OtherSettings.Remap + pair.Key); }
         }
         // Read just before writing: Logi Options+ may have diverted the wheel since (bit 0). Only bit 2 changes.
         // Bit 1 (high resolution) makes Windows scroll many times too fast.
@@ -654,7 +655,11 @@ static class OtherDevice
         {
             case 0: return new byte[] { 0x80, 0x00, 0, 0 };
             case 1: return new byte[] { 0x80, 0x02, action[6], action[5] };
-            case 2: return new byte[] { 0x80, 0x01, action[4], action[5] };
+            // A button number (usage page 9), shown as the bit the G mice's bindings use.
+            case 2:
+                int button = action[4] << 8 | action[5];
+                int bit = button >= 1 && button <= 16 ? 1 << (button - 1) : 0;
+                return new byte[] { 0x80, 0x01, (byte)(bit >> 8), (byte)bit };
             case 7: return new byte[] { 0x80, 0x03, action[4], action[5] };
             default: return new byte[] { 0xA0, action[3], action[4], action[5] };
         }
@@ -667,7 +672,13 @@ static class OtherDevice
         if (binding[0] == 0xFF) { action[7] = 0; return action; }
         action[3] = binding[1] == 0x02 ? (byte)1 : binding[1] == 0x03 ? (byte)7 : binding[1] == 0x01 ? (byte)2 : (byte)0;
         if (action[3] == 1) { action[5] = binding[3]; action[6] = binding[2]; }
-        if (action[3] == 2 || action[3] == 7) { action[4] = binding[2]; action[5] = binding[3]; }
+        if (action[3] == 7) { action[4] = binding[2]; action[5] = binding[3]; }
+        if (action[3] == 2)
+        {
+            int bits = binding[2] << 8 | binding[3], button = 1;
+            while (bits > 1) { bits >>= 1; button++; }
+            action[5] = (byte)(bits == 1 ? button : 0);
+        }
         return action;
     }
 

@@ -145,12 +145,24 @@ static class MouseProtocol
         if (directory[4 * entry + 2] == 1) return;
         if (!Valid(ReadSector(hidpp, sector, state.SectorSize)))
             throw new RefusedException("P" + sector + " holds no valid profile, so it wasn't turned on");
-        var before = BitConverter.ToString(directory).Replace("-", "");
+        var asRead = (byte[])directory.Clone();
         directory[4 * entry + 2] = 1;
         WriteChecksum(directory);
         if (hidpp.DeviceLabel != null)
-            Log.Add(hidpp.DeviceLabel, "backup", "Directory at 0000 before turning on profile " + sector.ToString("X4") + ": " + before, "");
-        Write(hidpp, 0x0000, directory);
+            Log.Add(hidpp.DeviceLabel, "backup", "Directory at 0000 before turning on profile " + sector.ToString("X4") + ": "
+                + BitConverter.ToString(asRead).Replace("-", ""), "");
+        // A write cut off halfway (the link dropping) would leave the list damaged: it goes back as read, as G9xRegisters.Store does.
+        try { Write(hidpp, 0x0000, directory); }
+        catch (Exception ex)
+        {
+            if (!(ex is IOException || ex is HidppError || ex is TimeoutException)) throw;
+            try { Write(hidpp, 0x0000, asRead); }
+            catch (Exception)
+            {
+                throw new IOException("Turning on P" + sector + " failed (" + ex.Message + ") and the profile list couldn't be put back; log.txt has it as it was.", ex);
+            }
+            throw new IOException("Turning on P" + sector + " failed (" + ex.Message + "), so the profile list as it was is back on the mouse.", ex);
+        }
         if (hidpp.DeviceLabel != null)
             Log.Add(hidpp.DeviceLabel, "sent", "Profile " + sector.ToString("X4") + " turned on in the directory at 0000", "ok");
     }

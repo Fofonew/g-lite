@@ -21,6 +21,9 @@ class OtherDevicePage : DevicePage
     // Buttons remapped here, which the mouse forgets when it resets: each time it connects again, the screen reads it, which sends
     // them again. Loaded is set after the first read, which opened the connection itself.
     volatile bool keepsButtons, loaded;
+    // Loads queued and not yet read: a connection one of them opens (or work queued before it) needs no other load, which would
+    // open the connection again, and again, while the mouse is away.
+    int loadsQueued;
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 };
 
@@ -71,7 +74,8 @@ class OtherDevicePage : DevicePage
     // From the work queue, when the connection opens or the receiver says the device is back.
     protected override void Opened(Hidpp hidpp)
     {
-        if ((switched || (keepsButtons && loaded)) && IsHandleCreated) BeginInvoke((Action)(() => { switched = false; Load(); }));
+        bool reload = switched || (keepsButtons && loaded && System.Threading.Thread.VolatileRead(ref loadsQueued) == 0);
+        if (reload && IsHandleCreated) BeginInvoke((Action)(() => { switched = false; Load(); }));
     }
 
     // The picture's effect moves only while the screen is shown.
@@ -410,33 +414,40 @@ class OtherDevicePage : DevicePage
         var at = state;
         int control = at.Keys[row];
         var want = OtherDevice.KeyAction(at, control, binding);
-        var before = at.Assigned[row];
+        var previous = at.Assigned[row];
         int picked = Bindings.Find(OtherDevice.KeyActions, binding);
         LogUserAction(OtherDevice.ButtonName(control) + ": " + (picked >= 0 ? OtherDevice.KeyActions[picked].Name : Bindings.Describe(binding)));
         storingKeys = true;
         at.Assigned[row] = want;
         RefreshControls();
         ShowStatus("Storing on the keyboard…");
-        byte[] stored = null;
+        byte[] readBack = null;
         RunOnDevice(device =>
         {
             var now = OtherDevice.ReadKeys(device, at);
             Backups.Save(BackupId, now, DeviceLabel);
             OtherDevice.StoreKey(device, at, control, want, now[control.ToString("X4")]);
-            stored = OtherDevice.ReadKey(device, at, control);
+            readBack = OtherDevice.ReadKey(device, at, control);
         }, () =>
         {
             storingKeys = false;
-            at.Assigned[row] = stored;
+            SetAssigned(control, readBack);
             RefreshControls();
             ShowStatus("Stored on the keyboard.");
         }, message =>
         {
             storingKeys = false;
-            at.Assigned[row] = before;
+            SetAssigned(control, previous);
             RefreshControls();
             ShowStatus(message, true);
         });
+    }
+
+    // In the state shown now: a load queued before the write may have replaced the one the write started from.
+    void SetAssigned(int control, byte[] action)
+    {
+        int index = state == null ? -1 : Array.IndexOf(state.Keys, control);
+        if (index >= 0) state.Assigned[index] = action;
     }
 
     void ShowBackups()
@@ -459,6 +470,7 @@ class OtherDevicePage : DevicePage
         var at = state;
         if (at == null || storingKeys) return;
         storingKeys = true;
+        RefreshControls();
         LogUserAction("Restore " + what);
         ShowStatus("Restoring " + what + "…");
         RunOnDevice(device =>
@@ -478,8 +490,10 @@ class OtherDevicePage : DevicePage
             Load();
         }, message =>
         {
+            // Some keys may be restored already: the screen reads them all again.
             storingKeys = false;
-            ShowStatus(message, true);
+            Note = "Restoring stopped: " + message;
+            Load();
         });
     }
 
@@ -853,19 +867,24 @@ class OtherDevicePage : DevicePage
         List<int> refused = null;
         OtherSettings before = null;
         int startedAt = sequence;
+        System.Threading.Interlocked.Increment(ref loadsQueued);
         RunOnDevice(device =>
         {
-            if (releasePending) { releasePending = false; ReleaseIfStopped(device); }
-            read = OtherDevice.Read(device, found);
-            before = read.Set.Clone();
-            var want = read.Set.Clone();
-            want.Merge(OtherDevice.KeepSupported(keep, read));
-            // With Automatic on, the level follows the room's light, so the one remembered from manual mode isn't sent.
-            if (want[OtherSettings.Auto] == 1) want[OtherSettings.Level] = read.Set[OtherSettings.Level];
-            if (want.Same(read.Set)) return;
-            refused = OtherDevice.Apply(device, read, want, read.Set);
-            foreach (var setting in refused) want.Restore(setting, before);
-            read.Set = want;
+            try
+            {
+                if (releasePending) { releasePending = false; ReleaseIfStopped(device); }
+                read = OtherDevice.Read(device, found);
+                before = read.Set.Clone();
+                var want = read.Set.Clone();
+                want.Merge(OtherDevice.KeepSupported(keep, read));
+                // With Automatic on, the level follows the room's light, so the one remembered from manual mode isn't sent.
+                if (want[OtherSettings.Auto] == 1) want[OtherSettings.Level] = read.Set[OtherSettings.Level];
+                if (want.Same(read.Set)) return;
+                refused = OtherDevice.Apply(device, read, want, read.Set);
+                foreach (var setting in refused) want.Restore(setting, before);
+                read.Set = want;
+            }
+            finally { System.Threading.Interlocked.Decrement(ref loadsQueued); }
         }, () =>
         {
             state = read;

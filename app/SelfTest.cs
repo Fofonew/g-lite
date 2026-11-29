@@ -682,6 +682,12 @@ static class SelfTest
                 && OtherDevice.KeepSupported(OtherSettings.FromText("button0053:00C3,button0056:0050,button0050:0051"), read).ToText()
                     == "button0056:0050",
                 "the first MX Master: its wheel mode, natural scrolling (0x6501 gesture 45) and the buttons it can remap within their groups");
+            var remaps = OtherSettings.FromText("button0053:0056,button00C3:0052");
+            remaps.Restore(OtherSettings.Remap + 0x00C3, OtherSettings.FromText("button00C3:00C3"));
+            string restored = remaps.ToText();
+            remaps.Forget(OtherSettings.Remap + 0x0053);
+            Check(restored == "button0053:0056,button00C3:00C3" && remaps.ToText() == "button00C3:00C3",
+                "a refused remap goes back and is forgotten alone, the other buttons' kept");
         }
         {
             var craft = new FoundDevice { Name = "Craft Advanced Keyboard", Kind = "keyboard", Features = new[] { 0x1814, 0x1982, 0x1C00 } };
@@ -694,7 +700,9 @@ static class SelfTest
                 && hex(OtherDevice.KeyAction(read, 0x00E7, OtherDevice.KeyActions[0].Bytes)) == "00 E7 00 00 00 00 00 00"
                 && hex(OtherDevice.KeyBinding(FakeHidpp.Hex("000A000100060301"))) == "80 02 03 06"
                 && hex(OtherDevice.KeyBinding(FakeHidpp.Hex("00E7000701920001"))) == "80 03 01 92"
-                && hex(OtherDevice.KeyBinding(read.Assigned[0])) == "FF 00 00 00",
+                && hex(OtherDevice.KeyBinding(read.Assigned[0])) == "FF 00 00 00"
+                && hex(OtherDevice.KeyBinding(FakeHidpp.Hex("000A000200030001"))) == "80 01 00 04"
+                && hex(OtherDevice.KeyAction(read, 0x000A, FakeHidpp.Hex("80010004"))) == "00 0A 00 02 00 03 00 01",
                 "the Craft: its backlight level read but not settable (0x1982 v0), its keys (0x1C00) read for this computer's Easy-Switch index, a binding stored as action, code and modifiers");
         }
         Check(OtherSettings.FromText("dpi:1600,shift:255,invert:1,level:3,bogus:2").ToText() == "dpi:1600,shift:255,invert:1,level:3"
