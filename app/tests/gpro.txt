@@ -58,6 +58,7 @@ slide Brightness 60
 pick Report rate 500
   = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=500 Effect=Static <Color FFD000> Brightness=60 Speed=63 (off) [Revert] [Save to mouse]
 press Save to mouse
+  8100 fn2
   8100 fn5  00 01
   8100 fn5  00 01 00 10
   8100 fn5  00 01 00 20
@@ -172,6 +173,7 @@ pick G-Lite preset –
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=500 Effect=Static <Your color> Brightness=60 Speed=79 (off) [Revert (off)] [Save to mouse (off)]
 menu Backups > Restore the factory profile
   menu: Restore the factory profile | Restore a backup (off) | <when>, 1600 DPI, Cycle, 1000 Hz, first backup | Open the backups folder
+  8100 fn2
   8100 fn5  00 01
   8100 fn5  00 01 00 10
   8100 fn5  00 01 00 20

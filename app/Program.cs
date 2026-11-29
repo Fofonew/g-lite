@@ -207,7 +207,7 @@ class MainWindow : Form
 
         var services = new ServicesBox(demo);
         // Keys Logi Options+ diverted are dead once it's gone (docs/mx-key-bindings.md).
-        services.Stopped += id => { if (id == "optionsplus") foreach (var page in pages.Values.OfType<OtherDevicePage>()) page.ReleaseKeys(); };
+        LogitechSoftware.Stopped += id => { if (id == "optionsplus") foreach (var page in pages.Values.OfType<OtherDevicePage>()) page.ReleaseKeys(); };
         Rows.Section(settings.Sheet, "Services", ref sectionTop, services, ServicesBox.DesignHeight);
 
         var logsBox = Rows.Section(settings.Sheet, "Logs", ref sectionTop, new RoundedBox(), 2 * rowHeight);
@@ -1029,7 +1029,12 @@ class MainWindow : Form
         bool fresh, demo = args.Contains("--demo");
         DemoDevices.Few = args.Contains("--few");
         // The demo's devices are made up: this PC's Logi Options+ didn't divert their keys.
-        if (demo) OtherDevicePage.OptionsPlusStopped = () => false;
+        if (demo)
+        {
+            OtherDevicePage.OptionsPlusStopped = () => false;
+            LogitechSoftware.Running = () => new List<LogitechSoftware>();
+            LogitechSoftware.StopHosts = software => null;
+        }
         using (var mutex = new Mutex(true, demo ? "GLiteDemo" : "GLite", out fresh))
         {
             if (!fresh && args.Contains("--restart"))

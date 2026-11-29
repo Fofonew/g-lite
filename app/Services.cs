@@ -165,6 +165,29 @@ class LogitechSoftware
 
     public static List<LogitechSoftware> ByIds(IEnumerable<string> ids) { return All.Where(item => ids.Contains(item.Id)).ToList(); }
 
+    // The software with a program running, an updater left out: it runs on its own and drives no device. Replaced in the demo and
+    // the traces, which mustn't look at or stop this PC's software.
+    public static Func<List<LogitechSoftware>> Running = () =>
+    {
+        var names = RunningProcesses().Where(name => name.IndexOf("updater", StringComparison.OrdinalIgnoreCase) < 0).ToList();
+        return All.Where(item => names.Any(item.Ours)).ToList();
+    };
+
+    // G HUB and Logitech Gaming Software, those running: they put a device with onboard profiles in host mode while they run it (G
+    // HUB's On-board memory mode off, LGS's Automatic game detection).
+    public static List<LogitechSoftware> RunningHosts() { return Running().Where(item => item.Id == "ghub" || item.Id == "lgs").ToList(); }
+
+    public static Func<List<LogitechSoftware>, string> StopHosts = software => Change(software, true);
+
+    // With a software's id once Stop worked, from Settings or a device screen, on the UI thread.
+    public static event Action<string> Stopped;
+
+    public static void ReportStopped(string id)
+    {
+        var handler = Stopped;
+        if (handler != null) handler(id);
+    }
+
     // From the screen, on a worker thread. Null, or what went wrong.
     public static string Change(List<LogitechSoftware> software, bool stop)
     {
@@ -267,8 +290,6 @@ class ServicesBox : RoundedBox
         { SoftwareState.Running, SoftwareState.NotInstalled, SoftwareState.NotInstalled, SoftwareState.Running };
     SoftwareState[] shown;
     bool lightingOn, busy, reading;
-    // A software's id (LogitechSoftware.Id) once Stop worked, on the UI thread.
-    public event Action<string> Stopped;
     // Bumped by each Stop or Start, so a read started before it is dropped.
     int sequence;
     DateTime problemsUntil;
@@ -377,7 +398,7 @@ class ServicesBox : RoundedBox
         {
             foreach (var row in rows) demoStates[row] = stop ? SoftwareState.Stopped : SoftwareState.Running;
             busy = false;
-            if (stop && Stopped != null) foreach (var item in software) Stopped(item.Id);
+            if (stop) foreach (var item in software) LogitechSoftware.ReportStopped(item.Id);
             Read();
             return;
         }
@@ -397,7 +418,7 @@ class ServicesBox : RoundedBox
                     foreach (var row in rows) problems[row] = problem;
                     problemsUntil = DateTime.UtcNow.AddSeconds(15);
                 }
-                else if (stop && Stopped != null) foreach (var item in software) Stopped(item.Id);
+                else if (stop) foreach (var item in software) LogitechSoftware.ReportStopped(item.Id);
                 Read();
             }));
         });

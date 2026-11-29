@@ -54,6 +54,7 @@ abstract class DevicePage : Control, IPage
     {
         found = device;
         session = new DeviceSession(device, fake, hidpp => Opened(hidpp), () => Lost());
+        LogitechSoftware.Stopped += SoftwareStopped;
         presets = new Presets(prefix, device);
         Size = Ui.PageSize;
         Ui.Style(this, () => BackColor = Theme.Background);
@@ -325,13 +326,13 @@ abstract class DevicePage : Control, IPage
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) session.Close();
+        if (disposing) { session.Close(); LogitechSoftware.Stopped -= SoftwareStopped; }
         base.Dispose(disposing);
     }
 
     public virtual void Shown() { Load(); }
 
-    internal virtual bool Busy { get { return false; } }
+    internal virtual bool Busy { get { return stoppingHosts; } }
 
     public static bool Manual;
 
@@ -483,6 +484,69 @@ abstract class DevicePage : Control, IPage
             else if (IsHandleCreated) BeginInvoke((Action)(() => failed(ex.Message)));
         });
     }
+
+    // G HUB and Logitech Gaming Software run a device with onboard profiles from the PC (host mode: 0x8100 fn 2 answers 2, not 1)
+    // and leave it there when ended, its onboard profiles, DPI stages and M keys ignored (seen on a G Pro Wireless and a G815). On
+    // the work queue, for a device read in host mode: back to its onboard profiles (fn 1 01, its memory untouched), unless one of
+    // them runs and would take it again. Then those running, else none.
+    protected List<LogitechSoftware> LeaveHostMode(Hidpp hidpp)
+    {
+        List<LogitechSoftware> running;
+        try { running = LogitechSoftware.RunningHosts(); }
+        catch (Exception ex)
+        {
+            Log.Add(DeviceLabel, "error", "Couldn't look for G HUB and Logitech Gaming Software: " + ex.Message);
+            running = LogitechSoftware.ByIds(new[] { "ghub", "lgs" });
+        }
+        if (running.Count > 0) return running;
+        hidpp.Call(hidpp.FeatureIndex(0x8100), 1, 1);
+        Log.Add(DeviceLabel, "found", "in host mode with neither G HUB nor LGS running: back on its onboard profiles");
+        return running;
+    }
+
+    protected const string BackOnboard = "Back on its onboard profiles: it was left in software mode.";
+
+    protected static string Names(List<LogitechSoftware> software) { return string.Join(" and ", software.Select(item => item.Name)); }
+
+    // While G HUB or LGS runs the device. Stop does what Settings' Services box does, then every screen in host mode reads its device
+    // again (HostSoftwareStopped), which switches it back.
+    protected void ShowHostMode(List<LogitechSoftware> running, string noun)
+    {
+        ShowStatus("In software mode: " + Names(running) + " runs the " + noun + ", not its onboard profiles.", true,
+            () => StopHostSoftware(running), "Stop " + Names(running));
+    }
+
+    bool stoppingHosts;
+
+    void StopHostSoftware(List<LogitechSoftware> software)
+    {
+        if (stoppingHosts) return;
+        stoppingHosts = true;
+        string names = Names(software);
+        LogUserAction("Stop " + names);
+        ShowStatus("Stopping " + names + "…");
+        Task.Run(() =>
+        {
+            string problem;
+            try { problem = LogitechSoftware.StopHosts(software); }
+            catch (Exception ex) { problem = ex.Message; }
+            if (problem != null) Log.Add("", "error", "Stop " + names + ": " + problem);
+            else Log.Add("", "services", "Stopped " + names);
+            if (!IsHandleCreated || IsDisposed) { stoppingHosts = false; return; }
+            BeginInvoke((Action)(() =>
+            {
+                stoppingHosts = false;
+                // Partly stopped, its programs may have ended all the same.
+                if (problem != null) { Note = "Couldn't stop " + names + ": " + problem; HostSoftwareStopped(); return; }
+                foreach (var item in software) LogitechSoftware.ReportStopped(item.Id);
+            }));
+        });
+    }
+
+    void SoftwareStopped(string id) { if (id == "ghub" || id == "lgs") HostSoftwareStopped(); }
+
+    // A screen whose device was in host mode reads it again.
+    protected virtual void HostSoftwareStopped() { }
 
     // The picked preset's name, with "=edited" (a name can't hold "=") once the settings moved away from it:
     // then the next start keeps what the device or lighting.<device> has and shows the dot, instead of sending the preset over it.

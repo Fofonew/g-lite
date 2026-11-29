@@ -310,6 +310,18 @@ static class Report
         Row(text, "Firmware", found.Firmware == "" ? "–" : found.Firmware);
         Row(text, "Battery", battery());
         Row(text, "Screen", screen);
+        Row(text, "Software", RunningSoftware());
+    }
+
+    // Running alongside, it may take the device: G HUB and LGS put it in host mode, Logi Options+ diverts its keys.
+    static string RunningSoftware()
+    {
+        try
+        {
+            var running = LogitechSoftware.Running();
+            return running.Count == 0 ? "no Logitech software running" : string.Join(", ", running.Select(item => item.Name)) + " running";
+        }
+        catch (Exception ex) { return "couldn't tell (" + ex.Message + ")"; }
     }
 
     static List<int> Features(Reader reader, FoundDevice found)
@@ -538,13 +550,14 @@ static class Report
     static void Profiles(Reader reader)
     {
         var info = reader.Show("info", 0x8100, 0);
-        reader.Show("mode", 0x8100, 2);
-        reader.Show("current", 0x8100, 4);
+        var mode = reader.Show("mode", 0x8100, 2);
+        var current = reader.Show("current", 0x8100, 4);
         reader.Show("dpi index", 0x8100, 0xB);
         if (info == null) return;
         int size = info[7] << 8 | info[8];
         if (size < 16 || size > 0x1000) { reader.Output.AppendLine("sector size " + size + ", not read"); return; }
         var directory = Sector(reader, 0x0000, size);
+        reader.Output.AppendLine("profiles shown=" + ShownProfiles(info, mode, current, directory));
         var sectors = new List<int>();
         for (int i = 0; directory != null && i + 1 < directory.Length && sectors.Count < 8; i += 4)
         {
@@ -556,6 +569,19 @@ static class Report
         Sector(reader, 0x0100, size);
         for (int profile = 1; profile <= Math.Min((int)info[4], 8); profile++) Sector(reader, 0x0100 + profile, size);
         OtherSectors(reader, Math.Min((int)info[6], 32), sectors, size);
+    }
+
+    // What a mouse screen shows in its footer, P1, P2 (off)…, or why nothing.
+    static string ShownProfiles(byte[] info, byte[] mode, byte[] current, byte[] directory)
+    {
+        if (mode == null || current == null) return "none, the mode or the running profile wasn't read";
+        if (mode[0] != 1) return "none, host mode";
+        int[] off;
+        string why;
+        int running = current[0] << 8 | current[1];
+        var shown = MouseProtocol.ShownProfiles(info, directory, running, out off, out why);
+        if (why != null) return "none, " + why;
+        return string.Join(" ", shown.Select(sector => "P" + sector + (off.Contains(sector) ? " (off)" : ""))) + ", running P" + running;
     }
 
     // Every other user sector, for the macros: a button entry 00 <sector> <offset> points to one, and a macro too long for a

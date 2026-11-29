@@ -574,6 +574,8 @@ class FakeMouse : Hidpp
     public byte LedControl;
     public byte[] LogoState = FakeHidpp.Hex("02800000FF");
     public byte WheelMode;
+    // 0x8100 fn 2: 1 onboard, 2 host (run from the PC, as G HUB leaves it).
+    public byte Mode = 1;
     public readonly byte[][] Zones = { new byte[12], new byte[12] };
     public readonly Dictionary<int, byte[]> Sectors = new Dictionary<int, byte[]>();
     static readonly byte[] Ids = { 0x00, 0x01, 0x03, 0x0A };
@@ -828,7 +830,8 @@ class FakeMouse : Hidpp
                 break;
             case 4:
                 if (fn == 0) FakeHidpp.Hex(Info).CopyTo(reply, 0);
-                if (fn == 2) reply[0] = 1;
+                if (fn == 1) Mode = parameters[0];
+                if (fn == 2) reply[0] = Mode;
                 if (fn == 3)
                 {
                     if (Off(readUInt16(0))) throw new HidppError(2, "HID++ error 0x02");

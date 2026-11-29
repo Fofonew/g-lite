@@ -43,6 +43,7 @@ pick View Bindings
 pick Button 4 DPI cycle
   = status "DPI, buttons and report rate change when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=Forward [Revert] [Save to mouse]
 press Save to mouse
+  8100 fn2
   8100 fn5  00 01
   8100 fn5  00 01 00 10
   8100 fn5  00 01 00 20
@@ -123,6 +124,7 @@ press Save to mouse
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=Forward [Revert (off)] [Save to mouse (off)]
 menu Backups > Restore the factory profile
   menu: Restore the factory profile | Restore a backup (off) | <when>, 800 DPI, first backup | Open the backups folder
+  8100 fn2
   8100 fn5  00 01
   8100 fn5  00 01 00 10
   8100 fn5  00 01 00 20

@@ -55,6 +55,7 @@ slide DPI 40
 pick Report rate 500
   = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2100 DPI=40 Report rate=500 Effect=Off Brightness=40 (off) Speed=80 (off) Onboard profile=P1 [Revert] [Save to P1]
 press Save to P1
+  8100 fn2
   8100 fn5  00 01
   8100 fn5  00 01 00 10
   8100 fn5  00 01 00 20
@@ -253,6 +254,7 @@ slide DPI 30
   2201 fn3  00 06 40
   = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Off Brightness=40 (off) Speed=80 (off) Onboard profile=P3 [Revert] [Save to P3]
 press Save to P3
+  8100 fn2
   8100 fn5  00 03
   8100 fn5  00 03 00 10
   8100 fn5  00 03 00 20
@@ -338,6 +340,7 @@ press Save to P3
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Off Brightness=40 (off) Speed=80 (off) Onboard profile=P3 [Revert (off)] [Save to P3 (off)]
 menu Backups > Restore the factory profile to P3
   menu: Restore the factory profile to P3 | Restore a backup (off) | <when>, P3, 7150 DPI, 1000 Hz | <when>, P1, 2400 DPI, 1000 Hz, first backup (off) | Open the backups folder
+  8100 fn2
   8100 fn5  00 03
   8100 fn5  00 03 00 10
   8100 fn5  00 03 00 20

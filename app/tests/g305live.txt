@@ -41,6 +41,7 @@ pick DPI stage 400
   8100 fnC
   = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFD000> Brightness=100 Speed=0 (off) [Revert] [Save to mouse]
 press Save to mouse
+  8100 fn2
   8100 fn5  01 01
   8100 fn5  01 01 00 10
   8100 fn5  01 01 00 20

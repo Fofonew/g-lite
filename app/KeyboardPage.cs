@@ -119,7 +119,7 @@ class KeyboardPage : DevicePage
     int previewSequence, edits;
     readonly Timer debounce = new Timer { Interval = 120 };
 
-    internal override bool Busy { get { return debounce.Enabled; } }
+    internal override bool Busy { get { return debounce.Enabled || base.Busy; } }
 
     readonly Label lightHead, speedValue, brightValue;
     readonly SegmentedPicker directions;
@@ -167,6 +167,8 @@ class KeyboardPage : DevicePage
     // The keyboard isn't running its onboard profiles (0x8100 fn 2 isn't 1): G HUB switches it off them while it runs (seen on the
     // G815, 2026-11-21), and then fn 4 answers 0, M1-M3 don't show and Save would be refused. Save is off until it runs them again.
     bool takenOver;
+    // G HUB or LGS running it then (LeaveHostMode); null when it couldn't be switched back.
+    List<LogitechSoftware> takenBy;
 
     public KeyboardPage(FoundDevice found, Hidpp fake, KeyboardKinds kind)
         : base(found, fake, kind.Keys.Name, "keyboard", kind.Prefix)
@@ -1332,26 +1334,35 @@ class KeyboardPage : DevicePage
         if (slotPicker == null || (slots.Count < 2 && !takenOver) || checkingSlot) return;
         checkingSlot = true;
         int now = 0;
-        bool host = false;
+        bool host = false, switched = false;
+        List<LogitechSoftware> software = null;
         RunOnDevice(hidpp =>
         {
             now = KeyboardCalls.RunningSector(hidpp, out host);
+            if (!host) return;
+            software = LeaveHostMode(hidpp);
+            switched = software.Count == 0;
+            if (switched) now = KeyboardCalls.RunningSector(hidpp, out host);
         }, () =>
         {
             checkingSlot = false;
             if (host && !takenOver)
             {
-                Log.Add(DeviceLabel, "found", "the keyboard left its onboard profiles");
+                Log.Add(DeviceLabel, "found", "the keyboard left its onboard profiles"
+                    + (software != null && software.Count > 0 ? ", run by " + Names(software) : ""));
                 takenOver = true;
+                takenBy = software != null && software.Count > 0 ? software : null;
                 slots = new List<int>();
                 RefreshControls();
                 ClearStatus();
                 return;
             }
-            if (now != 0 && takenOver)
+            if (now != 0 && (takenOver || switched))
             {
                 Log.Add(DeviceLabel, "found", "the keyboard runs its onboard profiles again");
                 takenOver = false;
+                takenBy = null;
+                if (switched) Note = BackOnboard;
                 RunOnDevice(SendGameKeys);
                 // Back on another profile than before is an M-key switch: the live lighting and the preset go.
                 if (running != 0 && now != running) SlotSwitched(now, false); else Load();
@@ -1423,7 +1434,8 @@ class KeyboardPage : DevicePage
     protected override void ClearStatus()
     {
         if (broken) { ShowBroken(); return; }
-        if (takenOver)
+        if (takenOver && takenBy != null) ShowHostMode(takenBy, "keyboard");
+        else if (takenOver)
             ShowError("G HUB or another app has taken over the keyboard. Close it to save.");
         else
         if (DynamicLightingOn())
@@ -1707,6 +1719,13 @@ class KeyboardPage : DevicePage
             () => { if (startedAt == previewSequence && level >= 0) { brightness = level; RefreshControls(); } });
     }
 
+    protected override void HostSoftwareStopped()
+    {
+        if (!takenOver || takenBy == null) return;
+        takenBy = null;
+        Load();
+    }
+
     void LoadLive()
     {
         dirty = false;
@@ -1730,7 +1749,8 @@ class KeyboardPage : DevicePage
         Lighting saved = null;
         var slotsRead = new List<int>();
         int runningRead = 0, keyEditsAtStart = gKeyEdits;
-        bool hostRead = false;
+        bool hostRead = false, switched = false;
+        List<LogitechSoftware> takenByRead = null;
         byte[][] keysRead = null;
         RunOnDevice(hidpp =>
         {
@@ -1745,6 +1765,13 @@ class KeyboardPage : DevicePage
                     slotsRead = G915Lighting.Slots(hidpp, out runningRead, out onboard);
                     profilesFeature = hidpp.FeatureIndex(0x8100);
                     hostRead = !onboard;
+                    if (hostRead)
+                    {
+                        takenByRead = LeaveHostMode(hidpp);
+                        switched = takenByRead.Count == 0;
+                        if (switched) slotsRead = G915Lighting.Slots(hidpp, out runningRead, out onboard);
+                        hostRead = !onboard;
+                    }
                 }
                 catch (Exception) { slotsRead = new List<int>(); }
             brightnessFeature = hidpp.FeatureIndex(0x8040);
@@ -1775,6 +1802,8 @@ class KeyboardPage : DevicePage
             slots = slotsRead;
             running = runningRead;
             takenOver = hostRead;
+            takenBy = hostRead && takenByRead != null && takenByRead.Count > 0 ? takenByRead : null;
+            if (switched && !hostRead) Note = BackOnboard;
             // Edits made during the read are kept, unless the keys are another slot's now.
             bool sameSlot = keysRead != null && runningRead == gKeysSector;
             storedGKeys = keysRead;

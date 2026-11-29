@@ -43,6 +43,8 @@ static class MouseProtocol
         public int Dpi, Stage = -1, Rate;
         public int[] Dpis = new int[0], Stages = new int[0], Rates = new int[0];
         public bool Onboard, ProfileOk = true, Flash, Fresh, CanInvert, Inverted, Wired;
+        // 0x8100 fn 2 answered other than 1: run from the PC, its onboard profiles ignored (DevicePage.LeaveHostMode).
+        public bool Host;
         // Shown, not changed: the G600, whose writes aren't tried yet.
         public bool ReadOnly;
         // Nothing is set live: every change waits for Save to mouse, which writes the whole profile (the G300's report).
@@ -172,6 +174,29 @@ static class MouseProtocol
         var directory = new List<byte>();
         for (int offset = 0; offset < 4 * count + 4; offset += 16) directory.AddRange(Memory(hidpp, feature, 0x0000, offset));
         return directory.ToArray();
+    }
+
+    // The profiles the footer shows, from fn 0's reply, the directory's first bytes (null when it couldn't be read) and the running
+    // sector; when none, why.
+    public static int[] ShownProfiles(byte[] info, byte[] directory, int running, out int[] off, out string why)
+    {
+        off = new int[0];
+        why = null;
+        if (info[3] < 2) why = "one profile";
+        else if (!State.ClassicFormat(info[1]) && !State.WideFormat(info[1])) why = "profile format " + info[1] + " isn't saved by G-Lite";
+        else if (directory == null) why = "no directory";
+        else
+        {
+            var listed = DirectoryProfiles(directory, info[3], out off);
+            // The running profile listed as off: the enabled byte means something else on this mouse (OMM writes 00 for on and FF
+            // for off on the original SUPERLIGHT, docs/research/more-references.md), so no list, and G-Lite never turns one on.
+            if (Array.IndexOf(off, running) >= 0) why = "the running profile reads as off, so on and off may mean something else";
+            else if (listed.Length == 0) why = "a directory entry isn't as expected";
+            else if (listed.Length == 1) why = "one profile listed";
+            else return listed;
+        }
+        off = new int[0];
+        return new int[0];
     }
 
     // fn 3 runs a profile, as the mouse's profile button does. A G Pro Wireless refuses one that's off (error 02, tried 2026-11-28), so
@@ -606,6 +631,7 @@ static class MouseProtocol
             byte profilesFeature = hidpp.FeatureIndex(0x8100);
             state.ProfilesFeature = profilesFeature;
             state.Onboard = hidpp.Call(profilesFeature, 2)[0] == 1;
+            state.Host = !state.Onboard;
             if (state.Onboard)
             {
                 var info = hidpp.Call(profilesFeature, 0);
@@ -625,12 +651,13 @@ static class MouseProtocol
                     state.ProfileOk = Valid(state.Profile) || state.Sector >= 0x100;
                     if (info[3] >= 2 && (State.ClassicFormat(state.Format) || State.WideFormat(state.Format)))
                     {
-                        try
-                        {
-                            state.Profiles = DirectoryProfiles(ReadDirectory(hidpp, profilesFeature, info[3]), info[3], out state.OffProfiles);
-                        }
+                        byte[] directory = null;
+                        try { directory = ReadDirectory(hidpp, profilesFeature, info[3]); }
                         catch (HidppError) { }
-                        if (state.Profiles.Length < 2) { state.Profiles = new int[0]; state.OffProfiles = new int[0]; }
+                        string why;
+                        state.Profiles = ShownProfiles(info, directory, state.Sector, out state.OffProfiles, out why);
+                        if (why != null && directory != null && hidpp.DeviceLabel != null)
+                            Log.Add(hidpp.DeviceLabel, "found", "profiles not shown: " + why);
                     }
                     if (state.Format >= 6)
                     {

@@ -149,6 +149,7 @@ pick DPI stage 3200
   8100 fnC  03
   = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Cycle Brightness=100 Speed=63 Onboard profile=P2 [Revert] [Save to P2]
 press Save to P2
+  8100 fn2
   8100 fn5  00 02
   8100 fn5  00 02 00 10
   8100 fn5  00 02 00 20

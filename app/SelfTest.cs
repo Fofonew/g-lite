@@ -244,6 +244,13 @@ static class SelfTest
             && MouseProtocol.DirectoryProfiles(FakeHidpp.Hex("000101FF000100FF"), 5, out offSlots).Length == 0,
             "the profile directory lists every profile, those turned off too (G HUB), and an odd entry makes it no list");
 
+        var dex = FakeMouse.Dex();
+        dex.Sectors[0x0000] = FakeHidpp.Hex("000101FF000201FF").Concat(Enumerable.Repeat((byte)0xFF, 247)).ToArray();
+        var dexListed = MouseProtocol.Read(dex).Profiles;
+        dex.Sectors[0x0000] = FakeHidpp.Hex("000100FF000200FF").Concat(Enumerable.Repeat((byte)0xFF, 247)).ToArray();
+        Check(dexListed.SequenceEqual(new[] { 1, 2 }) && MouseProtocol.Read(dex).Profiles.Length == 0,
+            "a format 7 mouse (the DEX) lists its profiles, but none when the one running reads as off, the byte meaning something else");
+
         var headset = new FakeHeadset();
         var headsetState = HeadsetProtocol.Read(headset, true);
         Check(headsetState.HasSidetone && headsetState.HasOff && headsetState.Set.Sidetone == 30 && headsetState.Set.AutoOffMinutes == 30
@@ -1061,8 +1068,11 @@ static class SelfTest
         Check(mouseReport.Contains("ID 4079, USB 046D:C547") && mouseReport.Contains("0000=0001")
             && mouseReport.Contains("0001=" + BitConverter.ToString(mouseSpy.Inner.Sectors[1]).Replace("-", ""))
             && mouseReport.Contains("0101=") && mouseReport.Contains("dpi list=")
-            && mouseReport.Contains("zone 1 effect 3=") && !mouseReport.Contains("abc"),
-            "the mouse report has its features, profiles and no device path");
+            && mouseReport.Contains("zone 1 effect 3=") && !mouseReport.Contains("abc")
+            && mouseReport.Contains("profiles shown=none, one profile listed") && mouseReport.Contains("\nSoftware  ")
+            && Report.Build(FakeMouse.ProWireless(), new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Kind = "mouse", Features = new[] { 0x8100 } },
+                "MousePage").Contains("profiles shown=P1 P2 (off) P3 (off) P4 (off) P5 (off), running P1"),
+            "the mouse report has its features, profiles, the profiles G-Lite shows and no device path");
         Check(mouseSpy.Calls.Count > 20
             && mouseSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3)),
             "the mouse report only reads");

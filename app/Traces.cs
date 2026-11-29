@@ -286,6 +286,8 @@ static class Traces
     }
 
     static Script last;
+    // Whether the traces' G HUB runs (LogitechSoftware.Running); its Stop ends it.
+    static bool hostRunning;
 
     static string G515()
     {
@@ -426,9 +428,16 @@ static class Traces
             script.Press("Clear");
             script.Click("K");
             script.Pick("View", "Settings");
-            script.Do("G HUB takes the keyboard off its onboard profiles", () => { keyboard.Modes.Add(2); page.CheckKeyboard(); });
+            script.Do("G HUB takes the keyboard off its onboard profiles", () =>
+            {
+                hostRunning = true;
+                keyboard.Modes.Add(2);
+                page.CheckKeyboard();
+            });
             script.Pick("Effect", "Breathe");
-            script.Do("G HUB closes", () => { keyboard.Modes.Add(1); page.CheckKeyboard(); });
+            script.Do("G HUB closes", () => { hostRunning = false; keyboard.Modes.Add(1); page.CheckKeyboard(); });
+            script.Do("G HUB takes it again", () => { hostRunning = true; keyboard.Modes.Add(2); page.CheckKeyboard(); });
+            script.Press("Stop G HUB");
             script.Pick("Effect", "Wave");
             script.Pick("Direction", "Up");
             script.Do("quit", () => page.Exiting());
@@ -1367,6 +1376,33 @@ static class Traces
         }
     }
 
+    // A G Pro Wireless G HUB left in host mode: while G HUB runs, the screen says so and its Stop G HUB stops it, then the mouse is
+    // switched back to its onboard profiles; G HUB taking it again before a save leaves the profile unwritten; once G HUB is gone,
+    // opening the screen switches it back.
+    static string ProWirelessHost()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|gprohost", Name = "G Pro Wireless Gaming Mouse", Kind = "mouse", Link = "LIGHTSPEED", Index = 1,
+            WirelessId = 0x4079, Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x2201, 0x8060, 0x8070, 0x8100 }
+        };
+        var device = FakeMouse.ProWireless();
+        device.Mode = 2;
+        hostRunning = true;
+        string first;
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Press("Stop G HUB");
+            script.Pick("DPI stage", "3200");
+            script.Do("G HUB starts and takes the mouse", () => { hostRunning = true; device.Mode = 2; });
+            script.Press("Save to P1");
+            first = script.Text;
+        }
+        var again = FakeMouse.ProWireless();
+        again.Mode = 2;
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, again))) return first + "with G HUB stopped\n" + script.Text;
+    }
+
     // Read only: feature reports F0 and the active mode's, every control off, 20 buttons in the Bindings view.
     static string G600()
     {
@@ -1518,6 +1554,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);
         yield return new KeyValuePair<string, Func<string>>("gproslots", ProWirelessSlots);
+        yield return new KeyValuePair<string, Func<string>>("gprohost", ProWirelessHost);
         yield return new KeyValuePair<string, Func<string>>("g600", G600);
         yield return new KeyValuePair<string, Func<string>>("g300", G300);
         yield return new KeyValuePair<string, Func<string>>("gpro", () => Mouse("G Pro Wireless Gaming Mouse", new FakeMouse(),
@@ -1555,9 +1592,12 @@ static class Traces
         Directory.CreateDirectory(folder);
         // Not this PC's Logi Options+: the trace that wants it stopped says so.
         OtherDevicePage.OptionsPlusStopped = () => false;
+        LogitechSoftware.Running = () => hostRunning ? LogitechSoftware.ByIds(new[] { "ghub" }) : new List<LogitechSoftware>();
+        LogitechSoftware.StopHosts = software => { hostRunning = false; return null; };
         foreach (var trace in All())
         {
             Fresh();
+            hostRunning = false;
             Script.ShotName = trace.Key;
             var began = DateTime.UtcNow;
             string text;
