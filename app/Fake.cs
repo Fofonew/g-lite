@@ -1030,15 +1030,32 @@ class FakeOther : Hidpp
     static readonly Dictionary<int, byte> Index = new Dictionary<int, byte>
     {
         { 0x8040, 2 }, { 0x2201, 3 }, { 0x2110, 4 }, { 0x2121, 5 }, { 0x2150, 6 }, { 0x1982, 7 }, { 0x1814, 8 }, { 0x1815, 9 }, { 0x4540, 10 }, { 0x40A3, 11 },
-        { 0x4521, 12 }, { 0x1B04, 13 }
+        { 0x4521, 12 }, { 0x1B04, 13 }, { 0x4600, 14 }, { 0x4531, 15 }, { 0x6501, 16 }, { 0x1C00, 17 }
     };
-    // 0x1B04: five of the MX Mechanical Mini's controls (docs/mx-key-bindings.md), as Logi Options+ left them: F1 (Easy-Switch, not
-    // divertable), F4, F5, Vol- and Page Up, with F4, Vol- and Page Up diverted.
-    static readonly int[] ControlIds = { 0x00D1, 0x00E2, 0x00E3, 0x00E8, 0x011A };
-    static readonly byte[] ControlFlags = { 0x0A, 0x3A, 0x3A, 0x34, 0x30 };
-    public readonly byte[] Reporting = { 0x00, 0x01, 0x00, 0x01, 0x01 };
+    // 0x1B04's fn 1 rows: five of the MX Mechanical Mini's controls (docs/mx-key-bindings.md), as Logi Options+ left them: F1
+    // (Easy-Switch, not divertable), F4, F5, Vol- and Page Up, with F4, Vol- and Page Up diverted. Remaps holds what fn 3 remapped
+    // each to (0: itself).
+    byte[][] Controls = new[] { 0x00D1, 0x00E2, 0x00E3, 0x00E8, 0x011A }
+        .Zip(new byte[] { 0x0A, 0x3A, 0x3A, 0x34, 0x30 }, (id, flags) => new byte[] { (byte)(id >> 8), (byte)id, 0, 0, flags, 0, 0, 0, 0x04 })
+        .ToArray();
+    public byte[] Reporting = { 0x00, 0x01, 0x00, 0x01, 0x01 };
+    public int[] Remaps = new int[5];
+    // 0x6501: natural scrolling (gesture 45, on) and the thumb wheel (gesture 46, on, divertable), as Solaar's dump of an MX Master
+    // lists them; a bit each in fn 1 (on) and fn 3 (diverted).
+    public byte Gestures = 0x03, DivertedGestures;
+    public byte WheelMode = 2;
+    // 0x1982 fn 2 b0, the backlight's levels.
+    public byte Levels = 8;
+    // 0x1C00: a key each, with what fn 3 reads for it from b3: action, code (2 bytes), modifiers, status (bit 0: changed).
+    public int[] PersistentKeys = new int[0];
+    public byte[][] Persistent = new byte[0][];
+    byte[][] persistentDefaults = new byte[0][];
     static readonly string[] Names = { "Desk PC", "MacBook" };
     public int Bright = 100, Dpi = 1000, Shift = 10, Wheel, ThumbInvert, Level = 3, Host, Effect, MediaKeys = 1, DisabledKeys;
+    // The Craft's crown, reporting natively (2: diverted to software, as Logi Options+ leaves it) with its ratchet on; and its layout
+    // for each computer (0x4531: Windows, macOS, iOS, as in Solaar issue #1644).
+    public byte CrownReporting = 1, CrownRatchet = 2;
+    public readonly byte[] Platforms = { 0, 0, 0 };
     public bool RefuseDpi;
     // Out of reach (switched to another computer, off): every call times out, as a real device's would.
     public bool Away;
@@ -1050,6 +1067,53 @@ class FakeOther : Hidpp
 
     public FakeOther() : base(false) { }
 
+    // The MX Master's eight controls and how they report, from its report (docs/reports/mxmaster-4069.txt): Logi Options+ left Back,
+    // Forward, the gesture button (raw XY too) and the wheel mode button diverted.
+    public static FakeOther MxMaster()
+    {
+        var device = new FakeOther();
+        device.Controls = new[]
+        {
+            "005000380100010100", "005100390100010100", "0052003A3100030701", "0053003C3100020301",
+            "0056003E3100020301", "00C300A93100030701", "00C4009D3100030701", "00D700B4A000040003"
+        }.Select(FakeHidpp.Hex).ToArray();
+        device.Reporting = new byte[] { 0x00, 0x00, 0x00, 0x01, 0x01, 0x11, 0x01, 0x00 };
+        device.Remaps = new int[8];
+        return device;
+    }
+
+    // The Craft (docs/reports/craft-4066.txt): its 24 controls and how they report, Logi Options+ having diverted all 17 keys but the
+    // backlight's two; its backlight only on and off; and 0x1C00's 17 keys, in 0x1B04's order (Solaar's dump of a Craft lists the same).
+    // What fn 3 reads for a key no one changed isn't in a report: these are what Logi Options+ shows the keys doing on Windows.
+    public static FakeOther Craft()
+    {
+        var device = new FakeOther();
+        device.Controls = new[]
+        {
+            "00D100AE6400000000", "00D200AF6400000000", "00D300B06400000000", "00C700A37A01000000", "00C800A47A02000000",
+            "00E000BF7A03000000", "00E100C07A04000000", "006E00437A05000000", "00E200C17A06000000", "00E300C27A07000000",
+            "00E400067A08000000", "00E500047A09000000", "00E600057A0A000000", "00E700037A0B000000", "00E800027A0C000000",
+            "00E900017400000000", "000A000A7400000000", "00BF009B7400000000", "00EA00C37400000000", "006F00447400000000",
+            "00EC00B86400000000", "00EB00B66400000000", "00DE00620200000000", "003400620400000000"
+        }.Select(FakeHidpp.Hex).ToArray();
+        device.Reporting = Enumerable.Range(0, 24).Select(index => (byte)(index >= 3 && index < 20 && index != 8 && index != 9 ? 1 : 0)).ToArray();
+        device.Remaps = new int[24];
+        device.Backlight = new byte[] { 0x01, 0x01, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        device.Levels = 16;
+        device.Level = 9;
+        device.PersistentKeys = new[] { 0xC7, 0xC8, 0xE0, 0xE1, 0x6E, 0xE2, 0xE3, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8, 0xE9, 0x0A, 0xBF, 0xEA, 0x6F };
+        // Brightness, Task View (Win+Tab), Action Center (Win+A), Show desktop (Win+D), the backlight (the keyboard's own), the media
+        // keys, Calculator, Print Screen, the context menu key, Lock (Win+L).
+        device.persistentDefaults = new[]
+        {
+            "0700700000", "07006F0000", "01002B0800", "0100040800", "0100070800", "0800010000", "0800020000", "0700B60000",
+            "0700CD0000", "0700B50000", "0700E20000", "0700EA0000", "0700E90000", "0701920000", "0100460000", "0100650000",
+            "01000F0800"
+        }.Select(FakeHidpp.Hex).ToArray();
+        device.Persistent = device.persistentDefaults.Select(action => (byte[])action.Clone()).ToArray();
+        return device;
+    }
+
     // The MX Mechanical Mini's 0x1982 on firmware 72.00 (v2), from its first report: on, and neither automatic nor set by
     // software in what it supports.
     public static readonly byte[] FirstMiniBacklight = { 0x01, 0x05, 0x05, 0x7F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1057,6 +1121,7 @@ class FakeOther : Hidpp
     // The MX Mechanical Mini on firmware 72.03 (v3), from its report: manual, level 7, the seven effects, fading after 10 min.
     public static FakeOther For(FoundDevice found)
     {
+        if (OtherDevice.Picture(found) == "craft.json") return Craft();
         var device = new FakeOther();
         if (OtherDevice.Picture(found) != "mx-mechanical-mini.json") return device;
         device.Backlight = new byte[] { 0x01, 0x1D, 0x3D, 0x7F, 0x00, 0x07, 0x78, 0x00, 0x78, 0x00, 0x78, 0x00, 0, 0, 0, 0 };
@@ -1095,8 +1160,16 @@ class FakeOther : Hidpp
                 if (fn == 3) Dpi = parameters[1] << 8 | parameters[2];
                 break;
             case 0x2110:
+                if (fn == 1 && parameters[0] != 0) WheelMode = parameters[0];
                 if (fn == 1 && parameters[1] != 0) Shift = parameters[1];
-                reply[0] = 2; reply[1] = (byte)Shift; reply[2] = 10;
+                reply[0] = WheelMode; reply[1] = (byte)Shift; reply[2] = 10;
+                break;
+            case 0x6501:
+                if (fn == 0 && parameters[1] == 0) { reply[0] = 0xA1; reply[1] = 45; reply[2] = 0xA3; reply[3] = 46; reply[4] = 0x01; }
+                if (fn == 2) Gestures = (byte)(Gestures & ~parameters[2] | parameters[3] & parameters[2]);
+                if (fn == 4) DivertedGestures = (byte)(DivertedGestures & ~parameters[2] | parameters[3] & parameters[2]);
+                if (fn == 1 || fn == 2) reply[0] = Gestures;
+                if (fn == 3 || fn == 4) reply[0] = DivertedGestures;
                 break;
             case 0x2121:
                 if (fn == 0) { reply[0] = 15; reply[1] = 0x0C; reply[2] = 24; reply[3] = 26; }
@@ -1118,7 +1191,7 @@ class FakeOther : Hidpp
                 }
                 if (fn == 2)
                 {
-                    reply[0] = 8; reply[1] = (byte)Level;
+                    reply[0] = Levels; reply[1] = (byte)Level;
                     reply[2] = (byte)((Backlight[0] & 1) == 0 ? 0 : (Backlight[1] >> 3 & 3) == 1 ? 2 : 5);
                     reply[3] = (byte)Effect;
                 }
@@ -1135,16 +1208,45 @@ class FakeOther : Hidpp
                 break;
             case 0x1B04:
                 {
-                    if (fn == 0) { reply[0] = (byte)ControlIds.Length; break; }
-                    int control = fn == 1 ? parameters[0] : Array.IndexOf(ControlIds, parameters[0] << 8 | parameters[1]);
-                    reply[0] = (byte)(ControlIds[control] >> 8);
-                    reply[1] = (byte)ControlIds[control];
-                    if (fn == 1) { reply[4] = ControlFlags[control]; reply[8] = 0x04; }
+                    if (fn == 0) { reply[0] = (byte)Controls.Length; break; }
+                    int control = fn == 1 ? parameters[0]
+                        : Array.FindIndex(Controls, row => row[0] == parameters[0] && row[1] == parameters[1]);
+                    if (fn == 1) { Array.Copy(Controls[control], reply, Controls[control].Length); break; }
+                    reply[0] = Controls[control][0];
+                    reply[1] = Controls[control][1];
+                    if (fn == 3 && (parameters[3] != 0 || parameters[4] != 0))
+                        Remaps[control] = parameters[3] << 8 | parameters[4];
                     // fn 3: each flag (bits 0, 2, 4, 6) changes only with its valid bit, one above.
                     if (fn == 3)
                         for (int flag = 1; flag < 0x100; flag <<= 2)
                             if ((parameters[2] & flag << 1) != 0) Reporting[control] = (byte)(Reporting[control] & ~flag | parameters[2] & flag);
-                    if (fn == 2 || fn == 3) { reply[2] = Reporting[control]; reply[3] = reply[0]; reply[4] = reply[1]; }
+                    int remap = Remaps[control] != 0 ? Remaps[control] : reply[0] << 8 | reply[1];
+                    if (fn == 2 || fn == 3) { reply[2] = Reporting[control]; reply[3] = (byte)(remap >> 8); reply[4] = (byte)remap; }
+                    break;
+                }
+            case 0x4600:
+                if (fn == 2 && parameters[0] != 0) CrownReporting = parameters[0];
+                if (fn == 2 && parameters[1] != 0) CrownRatchet = parameters[1];
+                if (fn == 0) { reply[0] = 0x07; reply[1] = 0x0F; reply[3] = 24; reply[5] = 24; }
+                if (fn == 1) { reply[0] = CrownReporting; reply[1] = CrownRatchet; reply[2] = 0x40; }
+                break;
+            case 0x4531:
+                if (fn == 0) { reply[0] = 0x03; reply[2] = 3; reply[3] = 3; reply[4] = 3; reply[5] = (byte)Host; reply[6] = Platforms[Host]; }
+                if (fn == 1) { reply[0] = parameters[0]; reply[1] = parameters[0]; reply[2] = new byte[] { 0x01, 0x20, 0x40 }[parameters[0]]; }
+                if (fn == 3) Platforms[parameters[0]] = parameters[1];
+                if (fn == 2 || fn == 3) { reply[0] = parameters[0]; reply[2] = Platforms[parameters[0]]; reply[3] = 3; }
+                break;
+            case 0x1C00:
+                {
+                    // fn 0: keys and consumer codes (0x0041), as Solaar's settings take the Craft's.
+                    if (fn == 0) { reply[1] = 0x41; break; }
+                    if (fn == 1) { reply[0] = (byte)PersistentKeys.Length; reply[1] = 3; break; }
+                    if (fn == 2) { reply[1] = (byte)PersistentKeys[parameters[0]]; break; }
+                    int key = Array.IndexOf(PersistentKeys, parameters[0] << 8 | parameters[1]);
+                    if (key < 0) throw new HidppError(2, "invalid argument");
+                    if (fn == 4) Persistent[key] = new[] { parameters[3], parameters[4], parameters[5], parameters[6], (byte)1 };
+                    if (fn == 5) Persistent[key] = (byte[])persistentDefaults[key].Clone();
+                    if (fn == 3) { reply[0] = parameters[0]; reply[1] = parameters[1]; reply[2] = parameters[2]; Array.Copy(Persistent[key], 0, reply, 3, 5); }
                     break;
                 }
             case 0x4521:
@@ -1276,6 +1378,9 @@ static class DemoDevices
             new FoundDevice { Key = "demo|mxmini", Name = "MX Mechanical Mini", Kind = "keyboard",
                 Link = "Bluetooth", Index = 0xFF, Battery = 50, Firmware = "RBK 72.03, build 0014",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1814, 0x1815, 0x1982, 0x40A3, 0x4521, 0x4540 } },
+            new FoundDevice { Key = "demo|craft", Name = "Craft Advanced Keyboard", Kind = "keyboard",
+                Link = "Unifying", Index = 1, WirelessId = 0x4066, Battery = 90, Firmware = "MPK 07.01, build 0015",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x1814, 0x1815, 0x1982, 0x1B04, 0x1C00, 0x40A3, 0x4521, 0x4531, 0x4600 } },
             new FoundDevice { Key = "demo|keypad", Name = "MX Creative Keypad", Kind = "device",
                 Link = "USB", Index = 0xFF, Firmware = "U1 66.00, build 0017",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1B04, 0x8040 } },

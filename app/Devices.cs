@@ -401,7 +401,7 @@ static class Devices
             device.Name = Regex.Replace(Product(port.LongPath), @"^Logitech\s+", "", RegexOptions.IgnoreCase);
         byte firmwareFeature = probe.Feature(index, 0x0003);
         var entities = firmwareFeature == 0 ? null : probe.Call(index, firmwareFeature, 0);
-        device.Models = FoundDevice.ModelText(entities);
+        device.Models = FoundDevice.ModelText(entities, link == "Unifying" || link == "Bolt" ? link : "LIGHTSPEED");
         // The running firmware is the main application (type 0) marked active, byte 8 bit 0: "exactly one entity will return 1"
         // (spec x0003 v4).
         byte[] info = null;

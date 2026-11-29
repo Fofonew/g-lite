@@ -5,7 +5,7 @@ using System.Collections.Generic;
 static class SelfTest
 {
     static readonly string[] LayoutFiles =
-        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-keys-s.json" };
+        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-keys-s.json", "craft.json" };
 
     static bool LightsM3(FakeG510 keyboard)
     {
@@ -674,6 +674,29 @@ static class SelfTest
                     Name = "K295 Silent Wireless Keyboard", BatteryGoodOrLowOnly = true, Features = new[] { 0x40A0, 0x1814 }
                 }) == null,
             "a device that isn't a G device gets the other devices' screen only with a setting it can change, and one with media keys keeps the info page");
+        {
+            var original = new FoundDevice { Name = "Wireless Mouse MX Master", Kind = "mouse", Features = new[] { 0x1B04, 0x2110, 0x6501 } };
+            var read = OtherDevice.Read(FakeOther.MxMaster(), original);
+            Check(read.Set.ToText() == "shift:10,wheelmode:1,natural:1,button0052:0052,button0053:0053,button0056:0056,button00C3:00C3,button00C4:00C4"
+                && read.ActionsOf(0x0053).SequenceEqual(new[] { 0x0050, 0x0051, 0x0053, 0x0056 })
+                && OtherDevice.KeepSupported(OtherSettings.FromText("button0053:00C3,button0056:0050,button0050:0051"), read).ToText()
+                    == "button0056:0050",
+                "the first MX Master: its wheel mode, natural scrolling (0x6501 gesture 45) and the buttons it can remap within their groups");
+        }
+        {
+            var craft = new FoundDevice { Name = "Craft Advanced Keyboard", Kind = "keyboard", Features = new[] { 0x1814, 0x1982, 0x1C00 } };
+            var read = OtherDevice.Read(FakeOther.Craft(), craft);
+            Func<byte[], string> hex = bytes => BitConverter.ToString(bytes).Replace("-", " ");
+            Check(read.Keys.Length == 17 && read.Keys[0] == 0x00C7 && read.KeysHost == 0
+                && read.Levels == 16 && read.LevelNow == 9 && read.Set[OtherSettings.Level] < 0 && read.Set[OtherSettings.Light] == 1
+                && hex(OtherDevice.KeyAction(read, 0x000A, Bindings.Key(3, 0x06))) == "00 0A 00 01 00 06 03 01"
+                && hex(OtherDevice.KeyAction(read, 0x00E7, OtherDevice.KeyActions[1].Bytes)) == "00 E7 00 07 00 CD 00 01"
+                && hex(OtherDevice.KeyAction(read, 0x00E7, OtherDevice.KeyActions[0].Bytes)) == "00 E7 00 00 00 00 00 00"
+                && hex(OtherDevice.KeyBinding(FakeHidpp.Hex("000A000100060301"))) == "80 02 03 06"
+                && hex(OtherDevice.KeyBinding(FakeHidpp.Hex("00E7000701920001"))) == "80 03 01 92"
+                && hex(OtherDevice.KeyBinding(read.Assigned[0])) == "FF 00 00 00",
+                "the Craft: its backlight level read but not settable (0x1982 v0), its keys (0x1C00) read for this computer's Easy-Switch index, a binding stored as action, code and modifiers");
+        }
         Check(OtherSettings.FromText("dpi:1600,shift:255,invert:1,level:3,bogus:2").ToText() == "dpi:1600,shift:255,invert:1,level:3"
             && OtherSettings.FromText("").ToText() == "", "other devices' settings read back as written, skipping what isn't known");
         {
@@ -683,7 +706,7 @@ static class SelfTest
             var want = read.Set.Clone();
             want.Merge(OtherDevice.KeepSupported(OtherSettings.FromText("dpi:1625,invert:1,shift:120,thumb:1,bright:30,level:2"), read));
             var refusedSettings = OtherDevice.Apply(device, read, want, read.Set);
-            Check(want.ToText() == "dpi:1600,shift:10,invert:1" && refusedSettings.SequenceEqual(new[] { OtherSettings.Dpi })
+            Check(want.ToText() == "dpi:1600,shift:10,invert:1,wheelmode:1" && refusedSettings.SequenceEqual(new[] { OtherSettings.Dpi })
                 && device.Wheel == 0x04 && device.Shift == 10,
                 "other devices: a setting the device lacks or out of range isn't sent, and a refused one doesn't stop the others");
         }
@@ -796,6 +819,7 @@ static class SelfTest
             && !new FoundDevice { Path = @"\\?\hid#vid_046d&pid_c066" }.IsG9x, "G9x profile 2 and detection");
         Check(FoundDevice.ModelText(FakeHidpp.Hex("0400000000000EB38940B4C35500")) == "USB C355, LIGHTSPEED 40B4, Bluetooth B389"
             && FoundDevice.ModelText(FakeHidpp.Hex("0300000000000C4079C0880000")) == "USB C088, LIGHTSPEED 4079"
+            && FoundDevice.ModelText(FakeHidpp.Hex("02000000000005B35040660000"), "Unifying") == "Unifying 4066, Bluetooth B350"
             && FoundDevice.ModelText(FakeHidpp.Hex("01000000000003000000000ABA")) == "0ABA",
             "product IDs from 0x0003 as the G515, G Pro Wireless and PRO X Wireless answer");
         var g9xSaver = new FakeG9x();

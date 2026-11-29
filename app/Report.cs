@@ -21,16 +21,22 @@ static class Report
         { 0x1815, new[] { 0, 1 } },
         { 0x1982, new[] { 0, 2 } },
         { 0x1B04, new[] { 0, 1, 2 } },
+        // 0x1C00, 0x2100, 0x4531, 0x4600 and 0x6501: the getters in OpenLogi's openlogi-hidpp (0BSD), for the Craft and the MX Master.
+        { 0x1C00, new[] { 0, 1, 2, 3 } },
         { 0x1F20, new[] { 0, 1 } },
         { 0x2110, new[] { 0 } },
         { 0x2111, new[] { 0, 1 } },
         { 0x2121, new[] { 0, 1, 3 } },
         { 0x2150, new[] { 0, 1 } },
+        { 0x2100, new[] { 0 } },
         { 0x2201, new[] { 0, 1, 2 } },
         { 0x2202, new[] { 0, 1, 2, 3, 4, 5 } },
         { 0x40A3, new[] { 0 } },
         { 0x4521, new[] { 0, 1 } },
+        { 0x4531, new[] { 0, 1, 2 } },
         { 0x4540, new[] { 0 } },
+        { 0x4600, new[] { 0, 1 } },
+        { 0x6501, new[] { 0 } },
         { 0x8010, new[] { 0 } },
         { 0x8020, new[] { 0 } },
         { 0x8040, new[] { 0, 1 } },
@@ -65,7 +71,8 @@ static class Report
         { 0x1990, "illumination" }, { 0x1B04, "controls" }, { 0x1D4B, "wireless status" }, { 0x1F20, "battery and auto-off" },
         { 0x2110, "SmartShift" }, { 0x2111, "SmartShift" }, { 0x2121, "scroll wheel" }, { 0x2150, "thumb wheel" },
         { 0x2201, "DPI" }, { 0x2202, "DPI, X and Y" }, { 0x8061, "report rate, to 8 kHz" }, { 0x4540, "keyboard layout" },
-        { 0x40A3, "F1–F12" }, { 0x4521, "disable keys" },
+        { 0x40A3, "F1–F12" }, { 0x4521, "disable keys" }, { 0x4531, "layout for each computer" }, { 0x4600, "crown" },
+        { 0x1C00, "key assignments" }, { 0x2100, "vertical scrolling" }, { 0x6501, "gestures" },
         { 0x8010, "G keys" }, { 0x8020, "M keys" }, { 0x8030, "MR key" }, { 0x8040, "brightness" }, { 0x8060, "report rate" },
         { 0x8070, "LED effects" }, { 0x8071, "RGB effects" }, { 0x8080, "per-key lighting" }, { 0x8081, "per-key lighting" },
         { 0x8100, "onboard profiles" }, { 0x8101, "onboard files" }, { 0x8110, "button spy" }, { 0x8300, "sidetone" },
@@ -406,6 +413,39 @@ static class Report
                 for (int host = 0; host < 3; host++) reader.Show("computer " + (host + 1), id, 0, (byte)host);
                 break;
             case 0x4521: reader.Show("can disable", id, 0); reader.Show("disabled", id, 1); break;
+            case 0x4600: reader.Show("info", id, 0); reader.Show("mode", id, 1); break;
+            case 0x2100: reader.Show("roller", id, 0); break;
+            case 0x4531:
+                {
+                    var info = reader.Show("info", id, 0);
+                    for (int descriptor = 0; info != null && descriptor < Math.Min((int)info[3], 16); descriptor++)
+                        reader.Show("descriptor " + descriptor, id, 1, (byte)descriptor);
+                    for (int host = 0; info != null && host < Math.Min((int)info[4], 8); host++)
+                        reader.Show("computer " + (host + 1), id, 2, (byte)host);
+                    break;
+                }
+            case 0x1C00:
+                {
+                    reader.Show("capabilities", id, 0);
+                    var count = reader.Show("count", id, 1);
+                    // FF: the computer in use.
+                    for (int key = 0; count != null && key < Math.Min((int)count[0], 32); key++)
+                    {
+                        var control = reader.Show("key " + key, id, 2, (byte)key, 0xFF);
+                        if (control != null) reader.Show("key " + key + " action", id, 3, control[0], control[1], 0xFF);
+                    }
+                    break;
+                }
+            case 0x6501:
+                {
+                    // 8 two-byte fields a page; a field whose first byte is 01 ends the list.
+                    for (int field = 0; field < 64; field += 8)
+                    {
+                        var page = reader.Show("fields " + field, id, 0, (byte)(field >> 8), (byte)field);
+                        if (page == null || Enumerable.Range(0, 8).Any(i => page[2 * i] == 0x01)) break;
+                    }
+                    break;
+                }
             case 0x1300:
                 {
                     var count = reader.Show("count", id, 0);

@@ -948,6 +948,71 @@ static class Traces
         finally { OtherDevicePage.OptionsPlusStopped = () => false; }
     }
 
+    // The Craft (docs/reports/craft-4066.txt): its keys and crown given back from Logi Options+ when the screen opens, its backlight
+    // only on and off (0x1982 v0), the crown's ratchet, its layout for this computer; then its keys (0x1C00): one given a media key,
+    // one a recorded shortcut, each stored after a backup, one given its own back, and the factory ones restored from the backups menu.
+    static string Craft()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|craft", Name = "Craft Advanced Keyboard", Kind = "keyboard", Link = "Unifying", Index = 1,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x1814, 0x1815, 0x1982, 0x1B04, 0x1C00, 0x40A3, 0x4521, 0x4531, 0x4600 }
+        };
+        var device = FakeOther.Craft();
+        device.CrownReporting = 2;
+        OtherDevicePage.OptionsPlusStopped = () => true;
+        try
+        {
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+            {
+                var page = (OtherDevicePage)script.Page;
+                script.Pick("Crown mode", "Free spin");
+                script.Pick("Layout", "macOS");
+                script.Press("Backlight");
+                script.Press("Revert changes");
+                script.Pick("View", "Bindings");
+                script.Pick("Mute", "Play or pause");
+                script.Pick("Calculator", "Keystroke…");
+                script.Do("keys Ctrl + Shift + C", () => page.RecordedKeys(Keys.Control | Keys.Shift | Keys.C));
+                script.Pick("Mute", "Default");
+                script.Menu("Backups of the keyboard's key assignments", "Restore the factory key assignments");
+                return script.Text;
+            }
+        }
+        finally { OtherDevicePage.OptionsPlusStopped = () => false; }
+    }
+
+    // The first MX Master (docs/reports/mxmaster-4069.txt): its thumb wheel and buttons given back from Logi Options+ when the screen
+    // opens, its wheel mode, natural scrolling (0x6501), two buttons remapped (0x1B04 fn 3), sent again when it resets and connects
+    // again, then one back to its own action.
+    static string MxMasterOriginal()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|mxmasteroriginal", Name = "Wireless Mouse MX Master", Kind = "mouse", Link = "Unifying", Index = 1,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x1814, 0x1B04, 0x2100, 0x2110, 0x2121, 0x2201, 0x6501 }
+        };
+        var device = FakeOther.MxMaster();
+        device.DivertedGestures = 0x01;
+        OtherDevicePage.OptionsPlusStopped = () => true;
+        try
+        {
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+            {
+                var page = (DevicePage)script.Page;
+                script.Pick("Wheel mode", "Free spin");
+                script.Press("Natural scrolling");
+                script.Pick("View", "Bindings");
+                script.Pick("Back", "Forward");
+                script.Pick("Gesture button", "Middle click");
+                script.Do("the mouse resets and connects again", () => { device.Remaps = new int[8]; page.Reconnected(); });
+                script.Pick("Back", "Back");
+                return script.Text;
+            }
+        }
+        finally { OtherDevicePage.OptionsPlusStopped = () => false; }
+    }
+
     static string Keypad()
     {
         var found = new FoundDevice
@@ -1468,6 +1533,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("session", Session);
         yield return new KeyValuePair<string, Func<string>>("screenframes", ScreenFrames);
         yield return new KeyValuePair<string, Func<string>>("mxkeys", MxKeys);
+        yield return new KeyValuePair<string, Func<string>>("craft", Craft);
+        yield return new KeyValuePair<string, Func<string>>("mxmasteroriginal", MxMasterOriginal);
         yield return new KeyValuePair<string, Func<string>>("mxmini", MxMini);
         yield return new KeyValuePair<string, Func<string>>("keypad", Keypad);
     }

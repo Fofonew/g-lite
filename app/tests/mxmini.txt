@@ -54,17 +54,17 @@ open
   4521 fn0
   4521 fn1
   4540 fn0
-  = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Effect=Static Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off [Revert (off)] Disable Windows key=off Computer=1: Desk PC
+  = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Level=7 (off) Effect=Static Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off [Revert (off)] Disable Insert=off Disable Windows key=off Computer=1: Desk PC
 press Backlight
   1982 fn0
   1982 fn1  00 05 FF
-  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=off Effect=Static (off) Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off [Revert] Disable Windows key=off Computer=1: Desk PC
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=off Level=7 (off) Effect=Static (off) Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off [Revert] Disable Insert=off Disable Windows key=off Computer=1: Desk PC
 press Backlight
   1982 fn0
   1982 fn1  01 05 FF
-  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=on Effect=Static Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off [Revert] Disable Windows key=off Computer=1: Desk PC
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=on Level=7 (off) Effect=Static Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off [Revert] Disable Insert=off Disable Windows key=off Computer=1: Desk PC
 press Revert changes
-  = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Effect=Static Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off [Revert (off)] Disable Windows key=off Computer=1: Desk PC
+  = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Level=7 (off) Effect=Static Battery saving=on F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off [Revert (off)] Disable Insert=off Disable Windows key=off Computer=1: Desk PC
 with Logi Options+ stopped
 open
   1B04 fn0

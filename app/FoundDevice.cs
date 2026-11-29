@@ -133,17 +133,19 @@ class FoundDevice
         }
     }
 
-    public static string ModelText(byte[] info)
+    // The transport bit for a receiver's wireless covers Unifying and Bolt as well as LIGHTSPEED (a Craft and an MX Master through a
+    // Unifying receiver set it, docs/reports/craft-4066.txt), so the caller names it after the receiver the device came through.
+    public static string ModelText(byte[] info, string wireless = "LIGHTSPEED")
     {
         if (info == null || info.Length < 13) return "";
         int transports = info[5] << 8 | info[6];
         var ids = Enumerable.Range(0, 3).Select(i => info[7 + 2 * i] << 8 | info[8 + 2 * i]).ToList();
-        var names = new[] { "Bluetooth", "Bluetooth", "LIGHTSPEED", "USB" };
+        var names = new[] { "Bluetooth", "Bluetooth", wireless, "USB" };
         var labels = Enumerable.Range(0, 4).Where(bit => (transports >> bit & 1) != 0).Select(bit => names[bit]).ToList();
         bool matches = labels.Count > 0 && labels.Count <= 3
             && ids.Take(labels.Count).All(id => id != 0) && ids.Skip(labels.Count).All(id => id == 0);
         if (!matches) return string.Join(", ", ids.Where(id => id != 0).Select(id => id.ToString("X4")));
-        var order = new[] { "USB", "LIGHTSPEED", "Bluetooth" };
+        var order = new[] { "USB", wireless, "Bluetooth" };
         return string.Join(", ", labels
             .Select((label, i) => new { label, id = ids[i] })
             .OrderBy(pair => Array.IndexOf(order, pair.label))
