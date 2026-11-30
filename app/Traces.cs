@@ -662,6 +662,35 @@ static class Traces
         }
     }
 
+    // The G19 on the G510's screen: its colour in feature 07, its M keys lit in 05, 12 G keys and no Game mode switch to read.
+    static string G19()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g19", Name = "G19 Gaming Keyboard", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c229&mi_01&col02"
+        };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeG510.G19())))
+        {
+            script.Press("Color FF2020");
+            script.Slide("Brightness", 50);
+            script.Pick("Effect", "Off");
+            script.Pick("Effect", "Static");
+            script.Pick("M key", "M2");
+            script.Press("Color 3080FF");
+            script.Pick("View", "Bindings");
+            script.Pick("G12", "Volume up");
+            script.Pick("G11", "Disabled");
+            script.Press("Reset the G keys");
+            script.Pick("G1", "Mute");
+            script.Pick("View", "Game");
+            script.Pick("View", "Settings");
+            script.Pick("M key", "M1");
+            script.Press("Revert changes");
+            return script.Text;
+        }
+    }
+
     static string G560()
     {
         var found = new FoundDevice
@@ -1555,6 +1584,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g213", G213);
         yield return new KeyValuePair<string, Func<string>>("g413", G413);
         yield return new KeyValuePair<string, Func<string>>("g510", G510);
+        yield return new KeyValuePair<string, Func<string>>("g19", G19);
         yield return new KeyValuePair<string, Func<string>>("prox60", Generic);
         yield return new KeyValuePair<string, Func<string>>("litra", Litra);
         yield return new KeyValuePair<string, Func<string>>("superlight", Superlight);

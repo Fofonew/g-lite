@@ -35,8 +35,10 @@ class FoundDevice
     public bool IsLedKeyboard { get { return Kind == "keyboard" && Has(0x8070) && !Has(0x8071); } }
     public bool IsG510
     {
-        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C22[DE]", RegexOptions.IgnoreCase); }
+        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C22[DE9]", RegexOptions.IgnoreCase); }
     }
+    // The G19 and G19s (C229, its G keys' and LCD's component) get G510Page too: see docs/G19.md.
+    public bool IsG19 { get { return IsG510 && Regex.IsMatch(Path, @"PID_C229", RegexOptions.IgnoreCase); } }
     public bool IsG560 { get { return Name.ToUpper().Contains("G560") && Has(0x8070); } }
     public bool IsMouse { get { return Kind == "mouse" && (Has(0x2201) || Has(0x2202)); } }
 

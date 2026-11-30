@@ -26,7 +26,7 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - Mice: `app/MousePage.cs`, `MouseShapes.cs` (the pictures' shapes), `Mouse.cs` (`IMouse`, `MouseSettings`), `MouseProtocol.cs`, `G9x.cs` (HID++ 1.0 mice), `G600.cs` (the G600's feature reports), `G300.cs` (the G300's)
 - Button bindings, for mice and the G815's G keys: `app/Buttons.cs`
 - Headsets: `app/HeadsetPage.cs`, `HeadsetProtocol.cs`
-- G510: `app/G510Page.cs`, `G510.cs`
+- G510 and G19: `app/G510Page.cs`, `G510.cs`
 - Litra lights: `app/LightPage.cs`, `LitraProtocol.cs`
 - Other Logitech devices: `app/OtherDevicePage.cs`, `OtherDevice.cs`
 - `app/Screen.cs`: the Screen effect

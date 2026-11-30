@@ -5,12 +5,12 @@ using System.Collections.Generic;
 static class SelfTest
 {
     static readonly string[] LayoutFiles =
-        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-keys-s.json", "craft.json" };
+        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-keys-s.json", "craft.json" };
 
     static bool LightsM3(FakeG510 keyboard)
     {
-        G510Keys.LightBank(keyboard, 2);
-        return keyboard.Features[0x04][1] == 0x20 && G510Keys.LitBank(keyboard, 0) == 2;
+        G510Keys.LightBank(keyboard, G510Model.G510, 2);
+        return keyboard.Features[0x04][1] == 0x20 && G510Keys.LitBank(keyboard, G510Model.G510, 0) == 2;
     }
 
     static byte[] Hex(string hex)
@@ -896,15 +896,49 @@ static class SelfTest
                 .Same(new G510Settings { Effect = G510Settings.Cycle, Period = 3000 })
             && G510Settings.FromText("1,FF0000,100").Effect == G510Settings.Static,
             "the G510 gets its screen only when its vendor collection was found, and its backlight is the colour scaled by brightness");
-        var g510Keys = G510Keys.FromText("80020105 800300E9 nonsense");
+        var g510Keys = G510Keys.FromText("80020105 800300E9 nonsense", 18);
         var g510Switch = new FakeG510 { GameMode = true };
         Check(g510Keys.Length == 18 && G510Keys.ToText(g510Keys).StartsWith("80020105 800300E9 80000000 ")
-            && G510Keys.FromText(G510Keys.ToText(g510Keys)).Zip(g510Keys, (x, y) => x.SequenceEqual(y)).All(same => same)
+            && G510Keys.FromText(G510Keys.ToText(g510Keys), 18).Zip(g510Keys, (x, y) => x.SequenceEqual(y)).All(same => same)
             && G510Keys.GameMode(g510Switch) && !G510Keys.GameMode(new FakeG510())
-            && G510Keys.LitBank(g510Switch, 2) == 0 && LightsM3(g510Switch)
+            && G510Keys.LitBank(g510Switch, G510Model.G510, 2) == 0 && LightsM3(g510Switch)
             && KeyLayout.Load("g510.json").KeyIds().Count(id => id >= 0) == 18 + 104,
             "the G510's G key bindings read back from their text, unbound keys as Disabled; its Game mode switch is bit 2 of byte 3 of "
                 + "input report 03; M1 to M3 light as 80, 40 and 20 in feature 04; its picture lights the 18 G keys and the 104 others");
+        var g19 = new FoundDevice
+        {
+            Name = "G19 Gaming Keyboard", Kind = "keyboard", Link = "USB",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c229&mi_01&col02"
+        };
+        var g19Keyboard = FakeG510.G19();
+        G510Keys.LightBank(g19Keyboard, G510Model.G19, 2);
+        G510Lighting.Set(g19Keyboard, G510Model.G19, 0x3080FF);
+        Check(g19.IsG19 && !g510.IsG19 && DeviceTable.For(g19).Screen == typeof(G510Page) && G510Model.For(g19) == G510Model.G19
+            && G510Model.For(g510) == G510Model.G510
+            && g19Keyboard.Features[0x05].SequenceEqual(new byte[] { 0x05, 0x20 }) && G510Keys.LitBank(g19Keyboard, G510Model.G19, 0) == 2
+            && g19Keyboard.Features[0x07].SequenceEqual(new byte[] { 0x07, 0x30, 0x80, 0xFF })
+            && G510Lighting.Read(g19Keyboard, G510Model.G19) == 0x3080FF
+            && G510Keys.FromText("", G510Model.G19.GKeys).Length == 12 && G510Model.G19.Names.Last() == "G12"
+            && KeyLayout.Load("g19.json").KeyIds().Count(id => id >= 0) == 12 + 104,
+            "the G19 gets the G510's screen, with its colour in feature 07 and its M keys lit in 05 (M3 as 20); 12 G keys, all lit in "
+                + "its picture with the 104 others");
+        int g19Keys, g19Banks, g510KeysDown, g510Banks, otherKeys, otherBanks;
+        Check(G510Model.G19.Decode(new byte[] { 0x02, 0x01, 0x18, 0x40 }, 4, out g19Keys, out g19Banks) && g19Keys == 0x801 && g19Banks == 1
+            && G510Model.G510.Decode(new byte[] { 0x03, 0x01, 0x00, 0x22, 0x00 }, 5, out g510KeysDown, out g510Banks)
+            && g510KeysDown == (1 | 1 << 17) && g510Banks == 2
+            && !G510Model.G19.Decode(new byte[] { 0x03, 0x01, 0x00, 0x22 }, 4, out otherKeys, out otherBanks)
+            && BindingInput.Acts(Hex("800300CD")) && BindingInput.Acts(Hex("80020329")) && BindingInput.Acts(Bindings.Key(0, 0x04))
+            && BindingInput.Acts(Hex("80010010")) && !BindingInput.Acts(Hex("80000000")) && !BindingInput.Acts(Hex("90030000"))
+            && Bindings.Find(G510Model.G19.Actions, G510Keys.Unbound) >= 0
+            && G510Model.G19.Actions[Bindings.Find(G510Model.G19.Actions, G510Keys.Unbound)].Name == "Default"
+            && G510Model.G19.Actions[Bindings.Find(G510Model.G19.Actions, G510Keys.Disabled)].Name == "Disabled"
+            && G510Model.G510.Actions[Bindings.Find(G510Model.G510.Actions, G510Keys.Unbound)].Name == "Disabled"
+            && Bindings.Describe(G510Keys.Disabled) == "Disabled" && G510Keys.ToText(G510Keys.FromText("90000000", 12)).StartsWith("90000000 ")
+            && G510Model.G19.Handles(G510Keys.Disabled) && !G510Model.G19.Handles(G510Keys.Unbound)
+            && !G510Model.G510.Handles(G510Keys.Disabled) && G510Model.G510.Handles(Hex("800300CD")),
+            "the G keys' reports: the G19's 02 with G1, G12 and M1 down, the G510's 03 with G1, G18 and M2; G-Lite sends media keys, "
+                + "keystrokes and clicks, not Disabled or the mouse's specials; the G19's unbound keys are Default (their F key), its Disabled (90 00) is kept apart and "
+                + "taken by G-Lite to swallow the F key");
         var g500s = FakeG9x.G500s();
         var g500sState = G9xRegisters.Read(g500s, G9xModel.G500s);
         G9xRegisters.SetDpi(g500s, 8200, G9xModel.G500s);

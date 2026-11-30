@@ -251,6 +251,16 @@ class FakeG510 : Hidpp
 
     public FakeG510() : base(false) { }
 
+    // A G19 with the feature reports G19Control read on one (docs/G19.md): M1 lit in 05, the colour in 07.
+    public static FakeG510 G19()
+    {
+        var keyboard = new FakeG510();
+        keyboard.Features.Clear();
+        keyboard.Features[0x05] = new byte[] { 0x05, 0x80 };
+        keyboard.Features[0x07] = new byte[] { 0x07, 0xFF, 0x00, 0xFF };
+        return keyboard;
+    }
+
     public override void Dispose() { }
 
     protected override byte[] ReadInput(byte id)
@@ -1341,6 +1351,8 @@ static class DemoDevices
                 Features = new[] { 0x0001, 0x0003, 0x4522, 0x0005, 0x4540, 0x8060, 0x8080, 0x8070 } },
             new FoundDevice { Key = "demo|g510", Name = "G510s Gaming Keyboard", Kind = "keyboard",
                 Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c22d&mi_01&col02" },
+            new FoundDevice { Key = "demo|g19", Name = "G19 Gaming Keyboard", Kind = "keyboard",
+                Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c229&mi_01&col02" },
             new FoundDevice { Key = "demo|mouse", Name = "G Pro Wireless Gaming Mouse", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4079, Battery = 54, BatteryFromVoltage = true, Millivolts = 3824,
                 Firmware = "MPM 15.02, build 0017",

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- G19 and G19s: the G510's screen, with the backlight Off, Static, Breathe or Cycle, its colour, brightness and speed, M1–M3 each with its own lighting and G key bindings, and presets, on a picture of the keyboard. Built from G19Control's measurements on a real one; untried here. The LCD is left out: it needs a driver G-Lite doesn't install.
+- G510 and G19: the G key bindings work. G-Lite sends the bound click, keystroke or media key while it runs, and the keyboard's M1, M2 and M3 switch the set, as in Logitech Gaming Software. On the G19, a G key left on Default types its F key, as it does without Logitech software; Disabled makes it do nothing, and G-Lite hides that F key for the keys it acts on. Untried on real keyboards.
+
 ## [0.1.2-beta] - 2026-11-29
 
 ### Added
