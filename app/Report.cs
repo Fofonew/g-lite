@@ -42,7 +42,7 @@ static class Report
         { 0x8040, new[] { 0, 1 } },
         { 0x8060, new[] { 0, 1 } },
         { 0x8061, new[] { 0, 1, 2 } },
-        { 0x8070, new[] { 0, 1, 2 } },
+        { 0x8070, new[] { 0, 1, 2, 4 } },
         { 0x8071, new[] { 0 } },
         { 0x8081, new[] { 0 } },
         { 0x8100, new[] { 0, 2, 4, 5, 0xB } },
@@ -52,9 +52,22 @@ static class Report
         { 0x8310, new[] { 0, 1, 2 } },
     };
 
-    // Functions that read when their first byte is 0 and write when it's 1: 0x8071 fn 5 (software control), fn 7 (power-mode
-    // settings) and fn 8 (power mode), per docs/lighting-control.md. The report calls them with 0 only.
-    public static readonly Dictionary<int, int[]> GetOrSet = new Dictionary<int, int[]> { { 0x8071, new[] { 5, 7, 8 } } };
+    // Functions that read when their first byte is 0 and write when it's 1: 0x8071 fn 3 (NV settings, the startup effect's among them),
+    // fn 5 (software control), fn 7 (power-mode settings) and fn 8 (power mode), per docs/lighting-control.md and StartupEffect. The
+    // report calls them with 0 only.
+    public static readonly Dictionary<int, int[]> GetOrSet = new Dictionary<int, int[]> { { 0x8071, new[] { 3, 5, 7, 8 } } };
+
+    // The NV settings fn 0 can advertise (0x8070 bytes 1-2, 0x8071 bytes 3-4), from Logitech's descriptions (StartupEffect).
+    static readonly Dictionary<int, string> NvSettings = new Dictionary<int, string>
+    {
+        { 0x0001, "startup effect" }, { 0x0002, "demo" }, { 0x0004, "demo at startup" }, { 0x0008, "events display" },
+        { 0x0010, "active dimming" }, { 0x0020, "ramp down to off" }, { 0x0040, "shutdown effect" }
+    };
+
+    static IEnumerable<int> Advertised(int capabilities)
+    {
+        return NvSettings.Keys.Where(setting => (capabilities & setting) != 0);
+    }
 
     public static bool IsRead(int feature, int fn, byte[] parameters)
     {
@@ -482,9 +495,18 @@ static class Report
                         for (int effect = 0; zone != null && effect < Math.Min((int)zone[3], 32); effect++)
                             reader.Show("zone " + zoneIndex + " effect " + effect, id, 2, (byte)zoneIndex, (byte)effect, 0xFF, 0);
                     }
+                    if (info != null)
+                        foreach (int setting in Advertised(info[1] << 8 | info[2]))
+                            reader.Show(NvSettings[setting], id, 4, (byte)(setting >> 8), (byte)setting);
                     break;
                 }
             case 0x8071:
+                {
+                    var device = reader.Show("device", id, 0, 0xFF, 0xFF, 0);
+                    if (device != null)
+                        foreach (int setting in Advertised(device[3] << 8 | device[4]))
+                            reader.Show(NvSettings[setting], id, 3, 0, (byte)(setting >> 8), (byte)setting);
+                }
                 for (int cluster = 0; cluster < 8; cluster++)
                 {
                     var where = reader.ReadOnlyCall(id, 0, (byte)cluster, 0xFF, 0);

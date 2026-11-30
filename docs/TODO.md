@@ -11,7 +11,7 @@ The larger pieces have their own plans:
 G HUB has these for the G Pro Wireless (4079, firmware 15.2.26) and G-Lite doesn't yet. Which HID++ feature holds each is still to find: the report's features first ([reports/gprowireless-4079.txt](reports/gprowireless-4079.txt)), then libratbag, Solaar and OMM.
 
 - DPI lighting: Always on (a checkbox).
-- Device startup effect: Enable (a checkbox).
+- Device startup effect: Enable (a checkbox). Done for any device that advertises it in 0x8070 or 0x8071 ([startup-effect.md](startup-effect.md)); the G Pro Wireless's report shows whether it does.
 - Low battery mode: Auto (on or off), then Breathing red, Breathing red (primary only), Fixed red or Off.
 
 G HUB's screen also shows Button layout (which side buttons are fitted, four pictures) and "Restore all profile slots to default".

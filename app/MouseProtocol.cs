@@ -29,6 +29,11 @@ static class MouseProtocol
 
     public static EffectInfo EffectById(byte id) { return Effects.FirstOrDefault(effect => effect.Id == id); }
 
+    // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (the G203 LIGHTSYNC's three
+    // along its strip). Kept by G-Lite only, like every 0x8071 mouse light.
+    public const byte EachLed = 0xF0;
+    static readonly EffectInfo EachLedEffect = new EffectInfo { Id = EachLed, Name = "Each LED", Color = true };
+
     // A 0x1300 logo light that only takes breathing (the original G502's, docs/G502.md), without colour: breathing with a period of 0
     // is static (it read so as the mouse came, lit steadily), and Off is taken to be a brightness of 0.
     public static readonly EffectInfo[] LogoEffects =
@@ -62,7 +67,11 @@ static class MouseProtocol
         public int[] Profiles = new int[0], OffProfiles = new int[0];
         // A mouse without 0x8070 whose 0x1300 has a logo LED that breathes: its index, or -1.
         public int LedLogo = -1;
-        public bool HasLight { get { return Zones.Count > 0 || LedLogo >= 0; } }
+        // A mouse whose lights are 0x8071 (the G203 LIGHTSYNC, the G502 X PLUS): each cluster's effect ids, by effect index; and
+        // 0x8081's LED ids, which take a colour each (Each LED).
+        public List<byte[]> Clusters = new List<byte[]>();
+        public int[] Leds = new int[0];
+        public bool HasLight { get { return Zones.Count > 0 || LedLogo >= 0 || Clusters.Count > 0; } }
         public byte[][] Buttons;
         public byte[] Current, Profile;
 
@@ -601,8 +610,22 @@ static class MouseProtocol
         catch (NotSupportedException) { }
         catch (HidppError) { state.Zones.Clear(); }
         if (logo < 0) logo = state.Zones.Count - 1;
-        // 0x1300 fn 1: the LED, its type (4 the logo) and the modes it takes (big-endian bits, 0x80 breathing), per libratbag's hidpp20.h.
         if (state.Zones.Count == 0)
+        {
+            try
+            {
+                state.Clusters = G915Lighting.Clusters(hidpp);
+                try { state.Leds = KeyLights.Present(hidpp).OrderBy(id => id).ToArray(); }
+                catch (NotSupportedException) { }
+                catch (HidppError) { }
+                state.Effects = Effects.Where(effect => state.Clusters.Any(ids => RgbIndex(effect.Id, ids) >= 0))
+                    .Concat(state.Leds.Length > 0 ? new[] { EachLedEffect } : new EffectInfo[0]).ToArray();
+            }
+            catch (NotSupportedException) { state.Clusters.Clear(); }
+            catch (HidppError) { state.Clusters.Clear(); }
+        }
+        // 0x1300 fn 1: the LED, its type (4 the logo) and the modes it takes (big-endian bits, 0x80 breathing), per libratbag's hidpp20.h.
+        if (state.Zones.Count == 0 && state.Clusters.Count == 0)
         {
             try
             {
@@ -743,6 +766,7 @@ static class MouseProtocol
     public static void SetLight(Hidpp hidpp, State state, MouseLight light)
     {
         if (state.LedLogo >= 0) { TakeLeds(hidpp); SetLogo(hidpp, state.LedLogo, light); return; }
+        if (state.Clusters.Count > 0) { SetRgbLight(hidpp, state, light); return; }
         byte feature = hidpp.FeatureIndex(0x8070);
         foreach (var zone in state.Zones)
         {
@@ -766,6 +790,63 @@ static class MouseProtocol
     }
 
     public static void TakeLeds(Hidpp hidpp) { hidpp.Call(hidpp.FeatureIndex(0x1300), 3, 0x01); }
+
+    // Where a cluster lists an effect: Cycle is the older 0x03 or the smooth 0x15 the keyboards have; Each LED runs on Static.
+    public static int RgbIndex(byte effect, byte[] ids)
+    {
+        if (effect == EachLed) effect = 0x01;
+        int index = Array.IndexOf(ids, effect);
+        return index >= 0 || effect != 0x03 ? index : Array.IndexOf(ids, (byte)0x15);
+    }
+
+    // A 0x8071 mouse: software control first, as smasty/g203-led, libg203lightsync and lghub-linux do on a G203 LIGHTSYNC (fn 5
+    // `01 03 05`), then fn 1 on each cluster with the effect's index, its parameters and 01 at byte 12 (the same tools). Static's colour
+    // is scaled by the brightness, which Breathe and Cycle take as their intensity (the keyboards' encoding, G515Profile and
+    // G915Lighting). Each LED then sends a colour per LED on 0x8081, fn 1 `<id> R G B` and fn 7 (g203-led's "triple", ids 1 to 3 left
+    // to right). The mouse doesn't keep any of it (g203-led's note): G-Lite does, and sends it again (MousePage.LiveOnly).
+    static void SetRgbLight(Hidpp hidpp, State state, MouseLight light)
+    {
+        byte feature = hidpp.FeatureIndex(0x8071);
+        hidpp.Call(feature, 5, 0x01, 0x03, 0x05);
+        bool each = light.Effect == EachLed && light.Leds != null && state.Leds.Length > 0;
+        int bright = Math.Max(1, Math.Min(100, light.Bright));
+        for (int cluster = 0; cluster < state.Clusters.Count; cluster++)
+        {
+            int index = RgbIndex(light.Effect, state.Clusters[cluster]);
+            if (index < 0) continue;
+            byte id = state.Clusters[cluster][index];
+            var lighting = new Lighting
+            {
+                Effect = id, Color = each ? light.Leds[0] : light.Color, Period = light.Period, Intensity = bright
+            };
+            var parameters = new byte[13];
+            parameters[0] = (byte)cluster;
+            parameters[1] = (byte)index;
+            var encoded = id == 0x01 ? G515Profile.Encode(lighting, bright) : id == 0x00 ? new byte[10] : G915Lighting.Encode(id, lighting);
+            Array.Copy(encoded, 0, parameters, 2, 10);
+            parameters[12] = 0x01;
+            hidpp.Call(feature, 1, parameters);
+        }
+        if (!each) return;
+        // fn 1 only, four LEDs to a message, the last repeated to fill one (the keyboards' fn 6 groups aren't known on a mouse).
+        byte strip = hidpp.FeatureIndex(0x8081);
+        for (int start = 0; start < state.Leds.Length; start += 4)
+        {
+            var entries = new List<byte>();
+            for (int led = start; led < start + 4; led++)
+            {
+                int at = Math.Min(led, state.Leds.Length - 1), color = Scale(at < light.Leds.Length ? light.Leds[at] : light.Color, bright);
+                entries.AddRange(new[] { (byte)state.Leds[at], (byte)(color >> 16), (byte)(color >> 8), (byte)color });
+            }
+            hidpp.Call(strip, 1, entries.ToArray());
+        }
+        KeyLights.ShowFrame(hidpp, strip);
+    }
+
+    static int Scale(int color, int percent)
+    {
+        return ((color >> 16 & 0xFF) * percent / 100) << 16 | ((color >> 8 & 0xFF) * percent / 100) << 8 | (color & 0xFF) * percent / 100;
+    }
 
     public static void ReleaseLeds(Hidpp hidpp) { hidpp.Call(hidpp.FeatureIndex(0x1300), 3, 0x00); }
 }

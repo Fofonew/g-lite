@@ -30,6 +30,7 @@ open
   8100 fn5  01 01 00 EF
   8100 fn5
   8100 fnB
+  8070 fn0
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=800 DPI=14 Report rate=1k Effect=Off Brightness=100 (off) Speed=0 (off) [Revert (off)] [Save to mouse (off)]
 pick Effect Static
   8070 fn3  00 01 FF FF FF
@@ -157,6 +158,7 @@ press Save to mouse
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8100 fnB
+  8070 fn0
   8070 fn3  00 01 FF D0
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFD000> Brightness=100 Speed=0 (off) [Revert (off)] [Save to mouse (off)]
 the mouse reconnects, switched off and on
@@ -193,6 +195,7 @@ the screen loads again
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8100 fnB
+  8070 fn0
   8070 fn3  00 01 FF D0
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFD000> Brightness=100 Speed=0 (off) [Revert (off)] [Save to mouse (off)]
 the mouse's DPI button

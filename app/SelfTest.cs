@@ -922,6 +922,30 @@ static class SelfTest
             && KeyLayout.Load("g19.json").KeyIds().Count(id => id >= 0) == 12 + 104,
             "the G19 gets the G510's screen, with its colour in feature 07 and its M keys lit in 05 (M3 as 20); 12 G keys, all lit in "
                 + "its picture with the 104 others");
+        var eachLed = new MouseLight { Effect = MouseProtocol.EachLed, Color = 0xFF2020, Bright = 50, Leds = new[] { 0xFF2020, 0x3080FF, 0x30D050 } };
+        var eachPreset = new MouseSettings { Dpi = 1600, Rate = 1000, Light = eachLed }.ToText();
+        Check(MouseLight.FromText(eachLed.ToText()).Same(eachLed) && !MouseLight.FromText("240,FF2020,5000,50,FF2020 3080FF 000000").Same(eachLed)
+            && MouseSettings.FromText(eachPreset).Light.Same(eachLed) && MouseSettings.FromText(eachPreset).Buttons == null
+            && MouseLight.FromText("1,FF2020,5000,50").Leds == null && new MouseLight().ToText() == "1,FFFFFF,5000,100"
+            && MouseProtocol.RgbIndex(0x03, new byte[] { 0x00, 0x01, 0x15 }) == 2 && MouseProtocol.RgbIndex(MouseProtocol.EachLed, new byte[] { 0x00, 0x01 }) == 1,
+            "a mouse light with a colour per LED reads back from its text and from a preset without buttons; older text has none; "
+                + "Cycle falls back to 0x8071's smooth cycle and Each LED runs on Static");
+        var startupMouse = new FakeMouse { Rgb = true };
+        var startupFound = new FoundDevice { Name = "G203 LIGHTSYNC Gaming Mouse", Kind = "mouse", Features = new[] { 0x2201, 0x8071, 0x8100 } };
+        var startupColors = (byte[])startupMouse.StartupColors.Clone();
+        var startupWas = StartupEffect.Read(startupMouse, startupFound);
+        StartupEffect.Set(startupMouse, startupFound, StartupEffect.Effect, false);
+        StartupEffect.Set(startupMouse, startupFound, StartupEffect.Demo, false);
+        var startupNow = StartupEffect.Read(startupMouse, startupFound);
+        Check(startupWas.Count == 2 && startupWas[StartupEffect.Effect] && startupWas[StartupEffect.Demo]
+            && !startupNow[StartupEffect.Effect] && !startupNow[StartupEffect.Demo]
+            && startupMouse.StartupState == 2 && startupMouse.DemoState == 2 && startupMouse.StartupColors.SequenceEqual(startupColors)
+            && StartupEffect.Read(new FakeMouse(), new FoundDevice { Kind = "mouse", Features = new[] { 0x2201, 0x8070 } }).Count == 0
+            && Report.IsRead(0x8071, 3, new byte[] { 0x00, 0x00, 0x01 }) && !Report.IsRead(0x8071, 3, new byte[] { 0x01, 0x00, 0x01, 0x02 })
+            && Report.IsRead(0x8070, 4, new byte[] { 0x00, 0x01 }) && !Report.IsRead(0x8070, 5, new byte[] { 0x00, 0x01, 0x02 }),
+            "the startup effect and demo at startup: 0x8071 fn 3 sets 2 (off) and sends the colours back as read; a device that advertises "
+                + "neither has none; "
+                + "the report reads it (0x8070 fn 4, 0x8071 fn 3 with 00) and never sets it");
         int g19Keys, g19Banks, g510KeysDown, g510Banks, otherKeys, otherBanks;
         Check(G510Model.G19.Decode(new byte[] { 0x02, 0x01, 0x18, 0x40 }, 4, out g19Keys, out g19Banks) && g19Keys == 0x801 && g19Banks == 1
             && G510Model.G510.Decode(new byte[] { 0x03, 0x01, 0x00, 0x22, 0x00 }, 5, out g510KeysDown, out g510Banks)

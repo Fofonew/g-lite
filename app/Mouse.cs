@@ -6,9 +6,21 @@ class MouseLight
 {
     public byte Effect = 0x01;
     public int Color = 0xFFFFFF, Period = 5000, Bright = 100, Direction = 6;
-    public MouseLight Clone() { return (MouseLight)MemberwiseClone(); }
+    // Each LED's colour for MouseProtocol.EachLed, in the order of 0x8081's ids; null otherwise.
+    public int[] Leds;
 
-    public string ToText() { return string.Join(",", Effect, Color.ToString("X6"), Period, Bright); }
+    public MouseLight Clone()
+    {
+        var copy = (MouseLight)MemberwiseClone();
+        if (Leds != null) copy.Leds = (int[])Leds.Clone();
+        return copy;
+    }
+
+    // The LEDs' colours after the others, space-separated, only when there are some, so older text stays the same.
+    public string ToText()
+    {
+        return string.Join(",", Effect, Color.ToString("X6"), Period, Bright) + (Leds == null ? "" : "," + LedsText(Leds));
+    }
 
     public static MouseLight FromText(string text)
     {
@@ -16,14 +28,24 @@ class MouseLight
         return new MouseLight
         {
             Effect = byte.Parse(parts[0]), Color = int.Parse(parts[1], NumberStyles.HexNumber),
-            Period = int.Parse(parts[2]), Bright = int.Parse(parts[3])
+            Period = int.Parse(parts[2]), Bright = int.Parse(parts[3]), Leds = parts.Length > 4 ? LedsFrom(parts[4]) : null
         };
+    }
+
+    public static string LedsText(int[] leds) { return string.Join(" ", leds.Select(color => color.ToString("X6"))); }
+
+    public static int[] LedsFrom(string text)
+    {
+        var colors = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        return colors.Length == 0 ? null : colors.Select(color => int.Parse(color, NumberStyles.HexNumber) & 0xFFFFFF).ToArray();
     }
 
     public bool Same(MouseLight other)
     {
         return other != null && Effect == other.Effect && Color == other.Color && Period == other.Period && Bright == other.Bright
-            && (Effect != 0x04 || Direction == other.Direction);
+            && (Effect != 0x04 || Direction == other.Direction)
+            && (Effect != MouseProtocol.EachLed
+                || (Leds == null ? other.Leds == null : other.Leds != null && Leds.SequenceEqual(other.Leds)));
     }
 }
 
@@ -43,11 +65,14 @@ class MouseSettings
         };
     }
 
+    // Each LED's colours (MouseLight.Leds) after the buttons, which are left empty when there are none.
     public string ToText()
     {
         var light = Light ?? new MouseLight();
         var text = string.Join(",", Dpi, light.Effect, light.Color.ToString("X6"), light.Period, light.Bright, Rate);
-        if (Buttons != null) text += "," + string.Concat(Buttons.Select(binding => BitConverter.ToString(binding).Replace("-", "")));
+        if (Buttons != null || light.Leds != null)
+            text += "," + (Buttons == null ? "" : string.Concat(Buttons.Select(binding => BitConverter.ToString(binding).Replace("-", ""))));
+        if (light.Leds != null) text += "," + MouseLight.LedsText(light.Leds);
         return text;
     }
 
@@ -60,7 +85,7 @@ class MouseSettings
             Light = new MouseLight
             {
                 Effect = byte.Parse(parts[1]), Color = int.Parse(parts[2], NumberStyles.HexNumber),
-                Period = int.Parse(parts[3]), Bright = int.Parse(parts[4])
+                Period = int.Parse(parts[3]), Bright = int.Parse(parts[4]), Leds = parts.Length > 7 ? MouseLight.LedsFrom(parts[7]) : null
             },
             Rate = parts.Length > 5 ? int.Parse(parts[5]) : 0,
             Buttons = parts.Length > 6 && parts[6].Length % 8 == 0 && parts[6].Length > 0

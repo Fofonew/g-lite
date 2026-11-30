@@ -47,6 +47,10 @@ class MousePicture : DrawnControl
             case 0x01: return KeyboardView.Scale(color, brightness);
             case 0x0A: return KeyboardView.Scale(color, brightness * (0.5 - 0.5 * Math.Cos(2 * Math.PI * seconds / period)));
             case 0x03: return KeyboardView.Scale(KeyboardView.Hsv(seconds / period, 1, 1), brightness);
+            // One colour stands for them all: the first LED's.
+            case MouseProtocol.EachLed:
+                int first = light.Leds != null && light.Leds.Length > 0 ? light.Leds[0] : light.Color;
+                return KeyboardView.Scale(Color.FromArgb(first >> 16 & 0xFF, first >> 8 & 0xFF, first & 0xFF), brightness);
             default: return Color.Black;
         }
     }
@@ -111,12 +115,14 @@ class MousePage : DevicePage
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 }, watch = new Timer { Interval = 5000 },
         ledRelease = new Timer { Interval = 1000 };
-    readonly Toggle invert;
+    readonly Toggle invert, startupToggle, demoToggle;
+    // The power-on settings the mouse has, as read (StartupEffect); null before. Kept on the mouse, apart from Save to mouse.
+    Dictionary<int, bool> powerOn;
     readonly SegmentedPicker viewPick;
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
     readonly RoundedBox sensitivity, lighting, buttonsBox;
-    readonly int stageRow, rateRow, invertRow, noteRow, effectRowY, colorRow, brightRow, speedRow;
+    readonly int stageRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow;
     readonly RowText stageText, rateText, effectText, colorText, brightText, speedText;
     readonly Label buttonsHeading;
     const int PictureHeight = 168, PickerWidth = 336, NotePadding = 14;
@@ -134,7 +140,9 @@ class MousePage : DevicePage
     int editsSector = -1;
 
     readonly Label speedValue, brightValue, dpiValue;
-    readonly SegmentedPicker stages, rates, profilePicker;
+    readonly SegmentedPicker stages, rates, profilePicker, ledPicker;
+    // Each LED: the LED the colour row edits, by its place in the state's Leds.
+    int pickedLed;
     readonly Dropdown effects;
     readonly ColorRow colors;
     readonly Slider speed, bright, dpi;
@@ -198,14 +206,25 @@ class MousePage : DevicePage
             var effect = Effects[index];
             var edited = Light();
             edited.Effect = effect.Id;
+            if (effect.Id == MouseProtocol.EachLed && state != null && (edited.Leds == null || edited.Leds.Length != state.Leds.Length))
+                edited.Leds = Enumerable.Repeat(edited.Color, state.Leds.Length).ToArray();
             if (effect.Speed && (edited.Period < effect.MinPeriod || edited.Period > effect.MaxPeriod))
                 edited.Period = effect.DefaultPeriod;
             Changed(true);
         };
+        ledRow = layout.Row(lighting);
+        Rows.Row(lighting, ledRow, "LED", "The one the colour sets");
+        ledPicker = Rows.Picker(lighting, ledRow, "LED", new[] { "–" });
+        ledPicker.Picked += index => { pickedLed = Math.Max(0, index); RefreshControls(); };
         colorRow = layout.Row(lighting);
         colorText = Rows.Row(lighting, colorRow, "Color", "");
         colors = new ColorRow(lighting, Rows.Width - Rows.Inset - ColorRow.Widest, colorRow + (Ui.RowHeight - ColorRow.Size) / 2, true);
-        colors.Picked += color => { Light().Color = color; Changed(true); };
+        colors.Picked += color =>
+        {
+            var edited = Light();
+            if (EachLed(edited)) edited.Leds[pickedLed] = color; else edited.Color = color;
+            Changed(true);
+        };
         brightRow = layout.Row(lighting);
         brightText = Rows.Row(lighting, brightRow, "Brightness", "");
         bright = Rows.Slider(lighting, brightRow, "Brightness", out brightValue);
@@ -221,6 +240,14 @@ class MousePage : DevicePage
             edited.Period = SpeedScale.Period(speed.Value, effect.MinPeriod, effect.MaxPeriod);
             Changed(false);
         };
+        startupRow = layout.Row(lighting);
+        Rows.Row(lighting, startupRow, "Startup effect", "Plays when the mouse powers on; kept on the mouse");
+        startupToggle = Rows.Toggle(lighting, startupRow, "Startup effect");
+        startupToggle.Changed += () => SetPowerOn(StartupEffect.Effect, startupToggle.Checked);
+        demoRow = layout.Row(lighting);
+        Rows.Row(lighting, demoRow, "Demo at startup", "Plays from power-on until an effect is set; kept on the mouse");
+        demoToggle = Rows.Toggle(lighting, demoRow, "Demo at startup");
+        demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
         effectRowY = effectRow;
         watch.Tick += (s, e) => Watch();
         if (!Manual) watch.Start();
@@ -251,6 +278,18 @@ class MousePage : DevicePage
     }
 
     EffectInfo[] Effects { get { return state != null ? state.Effects : mouse.Effects; } }
+
+    // The light gives each LED its own colour, and pickedLed is one of them.
+    bool EachLed(MouseLight light)
+    {
+        return light != null && light.Effect == MouseProtocol.EachLed && light.Leds != null && pickedLed < light.Leds.Length;
+    }
+
+    // The G203 LIGHTSYNC's three, from left to right (g203-led); other counts by number.
+    static string[] LedNames(int count)
+    {
+        return count == 3 ? new[] { "Left", "Middle", "Right" } : Enumerable.Range(1, count).Select(number => number.ToString()).ToArray();
+    }
 
     MouseLight Light()
     {
@@ -320,12 +359,15 @@ class MousePage : DevicePage
         layout.ShowRow(sensitivity, stageRow, !ready || hasStages);
         layout.ShowRow(sensitivity, rateRow, !ready || state.Rates.Length > 0);
         layout.ShowRow(sensitivity, invertRow, ready && state.CanInvert);
-        layout.ShowSection(lighting, lightRows || unsupported);
+        layout.ShowSection(lighting, lightRows || unsupported || (ready && powerOn != null && powerOn.Count > 0));
         layout.ShowRow(lighting, noteRow, unsupported);
         foreach (int row in new[] { effectRowY, speedRow }) layout.ShowRow(lighting, row, lightRows);
+        layout.ShowRow(lighting, ledRow, ready && state.Leds.Length > 0 && light != null && light.Effect == MouseProtocol.EachLed);
         layout.ShowRow(lighting, colorRow, lightRows && (!ready || Effects.Any(info => info.Color)));
         // The G300 (SaveOnly) has no brightness at all.
         layout.ShowRow(lighting, brightRow, lightRows && !(ready && state.SaveOnly));
+        ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
+        ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
         bool canBind = ready && state.ButtonCount > 0 && state.Buttons != null;
         if (!canBind && showingButtons) ShowView(false);
         PlaceView();
@@ -339,7 +381,16 @@ class MousePage : DevicePage
         effects.Index = known ? Array.FindIndex(Effects, info => info.Id == light.Effect) : -1;
         effects.Invalidate();
         colorText.Enable(color);
-        colors.RefreshControls(light == null ? 0xFFFFFF : light.Color, color, live);
+        colors.RefreshControls(light == null ? 0xFFFFFF : EachLed(light) ? light.Leds[pickedLed] : light.Color, color, live);
+        if (ready && state.Leds.Length > 0)
+        {
+            var names = LedNames(state.Leds.Length);
+            if (!names.SequenceEqual(ledPicker.Items)) ledPicker.Items = names;
+            if (pickedLed >= names.Length) pickedLed = 0;
+            ledPicker.Index = pickedLed;
+            ledPicker.Enabled = live;
+            ledPicker.Invalidate();
+        }
         brightText.Enable(hasBrightness);
         bright.Enabled = hasBrightness && live;
         // At 0 only when it doesn't apply, its value blank then; a read-only mouse's shows its value.
@@ -768,6 +819,31 @@ class MousePage : DevicePage
 
     string InvertKey { get { return "wheel.invert." + found.SettingsKey; } }
 
+    void ShowPowerOn(int setting, int row, Toggle toggle)
+    {
+        bool has = state != null && powerOn != null && powerOn.ContainsKey(setting);
+        layout.ShowRow(lighting, row, has);
+        toggle.Checked = has && powerOn[setting];
+    }
+
+    // Written to the mouse at once: it isn't part of a profile, so Save to mouse has nothing to do with it.
+    void SetPowerOn(int setting, bool on)
+    {
+        bool was;
+        if (loading || powerOn == null || !powerOn.TryGetValue(setting, out was) || was == on) return;
+        string name = setting == StartupEffect.Effect ? "Startup effect" : "Demo at startup";
+        LogUserAction(name + (on ? " on" : " off"));
+        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on), () =>
+        {
+            powerOn[setting] = on;
+            RefreshControls();
+        }, message =>
+        {
+            ShowStatus("The mouse didn't take " + name + ": " + message, true);
+            RefreshControls();
+        });
+    }
+
     void SetInvert(bool on)
     {
         if (state == null) return;
@@ -843,7 +919,15 @@ class MousePage : DevicePage
 
     // A light G-Lite keeps and sends again, the mouse keeping none in its profile: the G305's (0x8070) and a 0x1300 logo's, like the
     // original G502's, which is known before the mouse is read.
-    bool LiveOnly { get { return found.LightIsLiveOnly || found.IsOriginalG502 || (state != null && state.LedLogo >= 0); } }
+    // And a mouse whose lights are 0x8071 (MouseProtocol.SetRgbLight): known from its features before it's read.
+    bool LiveOnly
+    {
+        get
+        {
+            return found.LightIsLiveOnly || found.IsOriginalG502 || (found.Has(0x8071) && !found.Has(0x8070))
+                || (state != null && (state.LedLogo >= 0 || state.Clusters.Count > 0));
+        }
+    }
 
     MouseLight KeptLight()
     {
@@ -894,15 +978,21 @@ class MousePage : DevicePage
         List<LogitechSoftware> software = null;
         int startedAt = sequence;
         bool switched = false;
+        Dictionary<int, bool> powerOnRead = null;
         RunOnDevice(hidpp =>
         {
             read = mouse.Read(hidpp);
+            try { powerOnRead = StartupEffect.Read(hidpp, found); }
+            catch (HidppError) { }
+            catch (NotSupportedException) { }
+            catch (TimeoutException) { }
             if (!read.Host) return;
             switched = LeaveHostMode(hidpp, out software);
             if (switched) read = mouse.Read(hidpp);
         }, () =>
         {
             state = read;
+            powerOn = powerOnRead;
             hostSoftware = software != null && software.Count > 0 ? software : null;
             if (hostSoftware != null) Log.Add(DeviceLabel, "found", "in host mode, run by " + Names(hostSoftware));
             if (switched && !read.Host && Note == null) Note = BackOnboard;

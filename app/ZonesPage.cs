@@ -169,7 +169,11 @@ class ZonesPage : DevicePage
     readonly ColorRow colors;
     readonly Slider speed, bright, boost, rate;
     readonly ScreenPreview preview;
-    readonly Toggle smoothToggle, lockToggle;
+    readonly Toggle smoothToggle, lockToggle, startupToggle, demoToggle;
+    // The power-on settings the device has, as read (StartupEffect); null before. Kept on the device, in the Saving section.
+    Dictionary<int, bool> powerOn;
+    readonly RoundedBox saving;
+    readonly int startupRow, demoRow;
     // Lighting's rows in design units, those a device may not have (no zones to pick, no colour, no Wave, the Screen effect's) left
     // out through rows; then Saving's note.
     readonly RowLayout rows;
@@ -327,11 +331,20 @@ class ZonesPage : DevicePage
         lockToggle = Rows.Toggle(lighting, pauseRow, "Pause when screen off or locked");
         lockToggle.Changed += () => { setup.PauseWhenLocked = lockToggle.Checked; ScreenChanged(); };
 
-        var saving = rows.Section("Saving", out heading);
+        saving = rows.Section("Saving", out heading);
         string noteText = "G-Lite can't save to " + (keyboard ? "this keyboard" : "these speakers")
             + " yet. It keeps your lighting and sets it again when G-Lite starts and when you open this screen.";
         int noteRow = rows.Row(saving, Rows.NoteHeight(noteText) + 2 * NotePadding);
         Rows.Note(saving, noteRow + NotePadding, noteText);
+        startupRow = rows.Row(saving);
+        Rows.Row(saving, startupRow, "Startup effect", "Plays at power-on; kept on the " + (keyboard ? "keyboard" : "speakers"));
+        startupToggle = Rows.Toggle(saving, startupRow, "Startup effect");
+        startupToggle.Changed += () => SetPowerOn(StartupEffect.Effect, startupToggle.Checked);
+        demoRow = rows.Row(saving);
+        Rows.Row(saving, demoRow, "Demo at startup",
+            "Plays from power-on until an effect is set; kept on the " + (keyboard ? "keyboard" : "speakers"));
+        demoToggle = Rows.Toggle(saving, demoRow, "Demo at startup");
+        demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
 
         gameMode = keyboard && picture != null && !zonesModel && found.Has(0x4522);
         if (gameMode)
@@ -842,6 +855,8 @@ class ZonesPage : DevicePage
         rows.ShowRow(lighting, zoneRow, listed == null || segZones.Count > 1);
         foreach (int row in new[] { screenRow, monitorRow, boostRow, rateRow, smoothRow }) rows.ShowRow(lighting, row, !keyboard && screening);
         rows.ShowRow(lighting, pauseRow, !keyboard);
+        ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
+        ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
         rows.ShowRow(lighting, colorRow, !monochrome);
         rows.ShowRow(lighting, directionRow, listed == null
             || ZoneLighting.Effects.Any(info => info.Direction && listed.Any(zone => zone.ContainsKey(info.Id))));
@@ -1092,17 +1107,47 @@ class ZonesPage : DevicePage
         }
     }
 
+    void ShowPowerOn(int setting, int row, Toggle toggle)
+    {
+        bool has = powerOn != null && powerOn.ContainsKey(setting);
+        rows.ShowRow(saving, row, has);
+        toggle.Checked = has && powerOn[setting];
+    }
+
+    // Written to the device at once, like G HUB's "Device startup effect".
+    void SetPowerOn(int setting, bool on)
+    {
+        bool was;
+        if (loading || powerOn == null || !powerOn.TryGetValue(setting, out was) || was == on) return;
+        string name = setting == StartupEffect.Effect ? "Startup effect" : "Demo at startup";
+        LogUserAction(name + (on ? " on" : " off"));
+        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on), () =>
+        {
+            powerOn[setting] = on;
+            RefreshControls();
+        }, message =>
+        {
+            ShowStatus("The " + noun + " didn't take " + name + ": " + message, true);
+            RefreshControls();
+        });
+    }
+
     public override void Load()
     {
         debounce.Stop();
         ShowStatus("Reading the " + noun + "…");
         List<Dictionary<int, int>> read = null;
+        Dictionary<int, bool> powerOnRead = null;
         var want = current == null || screening ? null
             : current.Select(zoneLight => zoneLight == null ? null : zoneLight.Clone()).ToArray();
         RunOnDevice(hidpp =>
         {
             bool oneColor;
             read = ZoneLighting.Zones(hidpp, out oneColor);
+            try { powerOnRead = StartupEffect.Read(hidpp, found); }
+            catch (HidppError) { }
+            catch (NotSupportedException) { }
+            catch (TimeoutException) { }
             monochrome = oneColor;
             if (picture != null && layout < 0 && found.Has(0x4540))
                 try { layout = KeyboardCalls.LayoutCode(hidpp); } catch (HidppError) { layout = 0; }
@@ -1111,6 +1156,7 @@ class ZonesPage : DevicePage
         }, () =>
         {
             zones = read;
+            powerOn = powerOnRead;
             framed = null;
             if (picture != null) keyZones = KeyZones();
             if (keyboard)

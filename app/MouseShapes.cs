@@ -32,6 +32,7 @@ abstract class MouseShape
         string upper = name.ToUpperInvariant();
         if (upper.Contains("G502")) return new G502Shape();
         if (upper.Contains("G305") || upper.Contains("G304")) return new G305Shape();
+        if (upper.Contains("G203") || upper.Contains("G102")) return new G203Shape();
         if (Regex.IsMatch(upper, @"\bDEX\b")) return new DexShape();
         if (Regex.IsMatch(upper, @"\bPRO\b")) return new ProShape();
         return new PlainShape();
@@ -351,13 +352,17 @@ class G305Shape : MouseShape
         Ui.Fill(graphics, new RectangleF(at(0.455f, 0.338f), new SizeF(body.Width * 0.092f, body.Height * 0.072f)), body.Width * 0.04f,
             Theme.KeyOff, Theme.Border);
         // Two small rings behind the strip, then the logo, not lit.
-        using (var pen = new Pen(Theme.Border, 1 * Scale))
-            foreach (var down in new[] { 0.532f, 0.561f })
-                graphics.DrawEllipse(pen, at(0.503f, down).X - 2 * Scale, at(0.503f, down).Y - 2 * Scale, 4 * Scale, 4 * Scale);
-        float logo = body.Width * 0.105f;
-        var palm = at(0.503f, 0.791f);
+        if (Rings)
+            using (var pen = new Pen(Theme.Border, 1 * Scale))
+                foreach (var down in new[] { 0.532f, 0.561f })
+                    graphics.DrawEllipse(pen, at(0.503f, down).X - 2 * Scale, at(0.503f, down).Y - 2 * Scale, 4 * Scale, 4 * Scale);
+        float logo = body.Width * LogoRadius;
+        var palm = at(0.503f, LogoDown);
         Logo.Paint(graphics, new RectangleF(palm.X - logo, palm.Y - logo, 2 * logo, 2 * logo), Theme.Border, Theme.KeyOff);
     }
+
+    protected virtual bool Rings { get { return true; } }
+    protected const float LogoDown = 0.791f, LogoRadius = 0.105f;
 
     // The outline's leftmost x at a height, from its flattened points.
     static float LeftEdge(PointF[] points, float y)
@@ -376,5 +381,30 @@ class G305Shape : MouseShape
     public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)
     {
         using (var brush = new SolidBrush(fill)) graphics.FillEllipse(brush, light);
+    }
+}
+
+// The G203 and G102 (one mouse, sold under both names), on the G305's outline, which is close: the lit logo on the palm and the strip
+// along the rear edge, from the sides by the side buttons round the back (from a product photo of the LIGHTSYNC), both in the light's
+// colour; no rings behind the wheel.
+class G203Shape : G305Shape
+{
+    public override PointF LightAt { get { return new PointF(0.503f, LogoDown); } }
+    public override float LightRadius { get { return LogoRadius; } }
+    public override float GlowReach { get { return 2.4f; } }
+
+    protected override bool Rings { get { return false; } }
+
+    public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)
+    {
+        using (var outline = Outline(body))
+        {
+            graphics.SetClip(outline);
+            var rear = new RectangleF(body.X - body.Width, body.Y + body.Height * 0.55f, 3 * body.Width, body.Height);
+            graphics.SetClip(rear, CombineMode.Intersect);
+            using (var pen = new Pen(fill, 5 * Scale)) graphics.DrawPath(pen, outline);
+            graphics.ResetClip();
+        }
+        Logo.Paint(graphics, light, fill, Theme.KeyOff);
     }
 }

@@ -157,6 +157,8 @@ class FakeSpeaker : Hidpp
     public readonly byte[][] Live = new byte[6][];
     public int Count = 4;
     public bool G213, G413, PerKey;
+    // The G413's startup effect (its fn 0 advertises it): fn 4 reads it, fn 5 sets it, 1 on, 2 off (docs/G413.md).
+    public byte StartupState = 1;
     public readonly SortedSet<int> GameKeys = new SortedSet<int>();
     // 0x8080: colours by USB usage as fn 3 left them, and the frames fn 5 showed.
     public readonly Dictionary<int, int> KeyColors = new Dictionary<int, int>();
@@ -212,6 +214,11 @@ class FakeSpeaker : Hidpp
                 if (parameters[0] >= Count || parameters[1] >= ZoneEffects(parameters[0]).Length)
                     throw new HidppError(2, "invalid argument");
                 Live[parameters[0]] = parameters.Take(12).ToArray();
+            }
+            else if ((fn == 4 || fn == 5) && G413)
+            {
+                if (fn == 5) StartupState = parameters[2];
+                reply[0] = 0x00; reply[1] = 0x01; reply[2] = StartupState;
             }
         }
         else if (featureIndex == Index[0x4540] && (G213 || G413 || PerKey)) reply[0] = 0x0D;
@@ -586,6 +593,28 @@ class FakeMouse : Hidpp
     public byte WheelMode;
     // 0x8100 fn 2: 1 onboard, 2 host (run from the PC, as G HUB leaves it).
     public byte Mode = 1;
+    // The startup effect and the demo at startup (StartupEffect): advertised in 0x8070's nvCapabilities, or with Rgb on a 0x8071
+    // at index 11 (the G203 LIGHTSYNC's lights are 0x8071, per lghub-linux); 1 on, 2 off, and the colours a set must send back as read.
+    // That 0x8071 has one cluster with g203-led's effects, in its order (Off, Static, Cycle, Wave, Breathe), and takes fn 5 and fn 1
+    // (Control, Cluster); with Strip, a 0x8081 at index 12 lists LEDs 1 to 3 and takes their colours (LedColors, Frames).
+    public bool LedStartup, Rgb, Strip;
+    public byte Control;
+    public byte[] Cluster;
+    public readonly Dictionary<int, int> LedColors = new Dictionary<int, int>();
+    public int Frames;
+    static readonly byte[] RgbEffects = { 0x00, 0x01, 0x03, 0x04, 0x0A };
+    public byte StartupState = 1, DemoState = 1;
+    public byte[] StartupColors = FakeHidpp.Hex("FF00000000FF");
+
+    byte[] PowerOn(int setting, byte[] parameters, bool set)
+    {
+        if (setting != StartupEffect.Effect && setting != StartupEffect.Demo) throw new HidppError(2, "HID++ error 0x02");
+        if (set && setting == StartupEffect.Effect) StartupState = parameters[0];
+        if (set && setting == StartupEffect.Demo) DemoState = parameters[0];
+        if (set && setting == StartupEffect.Effect && parameters.Length > 1) StartupColors = parameters.Skip(1).Take(6).ToArray();
+        return new[] { setting == StartupEffect.Effect ? StartupState : DemoState }
+            .Concat(setting == StartupEffect.Effect ? StartupColors : new byte[6]).ToArray();
+    }
     public readonly byte[][] Zones = { new byte[12], new byte[12] };
     public readonly Dictionary<int, byte[]> Sectors = new Dictionary<int, byte[]>();
     static readonly byte[] Ids = { 0x00, 0x01, 0x03, 0x0A };
@@ -667,8 +696,17 @@ class FakeMouse : Hidpp
             : found.WirelessId == 0x4079 ? ProWireless()
             : found.WirelessId == 0x4093 ? Superlight()
             : found.WirelessId == 0x4099 ? G502XPlus()
+            : found.Models.Contains("C084") ? G203()
+            : found.Models.Contains("C092") ? G203Lightsync()
             : new FakeMouse();
     }
+
+    // The G203s, for their power-on settings (docs/startup-effect.md): the first one (C084) with its light on 0x8070, the LIGHTSYNC
+    // (C092) with its lights on 0x8071 only (lghub-linux), each advertising the startup effect and the demo at startup. Neither has been
+    // read: the rest is the default fake's.
+    public static FakeMouse G203() { return new FakeMouse { ZoneCount = 1, LedStartup = true }; }
+
+    public static FakeMouse G203Lightsync() { return new FakeMouse { ZoneCount = 0, Rgb = true, Strip = true }; }
 
     // A G502 X PLUS: profile format 5 with the G502 X LIGHTSPEED's counts, stages and factory bindings (docs/G502X.md), a write
     // counter at 0x12 and lights on 0x8071 only, so no 0x8070 zones (Solaar's G502 X PLUS 4099 report).
@@ -778,7 +816,8 @@ class FakeMouse : Hidpp
             case 0:
                 int id = readUInt16(0);
                 reply[0] = (byte)(id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
-                    : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds ? 10 : 0);
+                    : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds ? 10 : id == 0x8071 && Rgb ? 11
+                    : id == 0x8081 && Strip ? 12 : 0);
                 if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : 0);
                 if (HiddenLight && id == 0x8070) reply[1] = 0x60;
                 break;
@@ -828,8 +867,43 @@ class FakeMouse : Hidpp
                 if (fn == 1) reply[0] = (byte)Rate;
                 if (fn == 2) throw new HidppError(5, "HID++ error 0x05");
                 break;
+            case 11:
+                if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex("FF000100050002").CopyTo(reply, 0);
+                else if (fn == 0)
+                {
+                    if (parameters[0] > 0 || (parameters[1] != 0xFF && parameters[1] >= RgbEffects.Length))
+                        throw new HidppError(2, "HID++ error 0x02");
+                    reply[0] = parameters[0]; reply[1] = parameters[1];
+                    if (parameters[1] == 0xFF) { reply[3] = 0x01; reply[4] = (byte)RgbEffects.Length; }
+                    else reply[3] = RgbEffects[parameters[1]];
+                }
+                if (fn == 1)
+                {
+                    if (Control == 0) throw new HidppError(5, "HID++ error 0x05");
+                    Cluster = parameters.Take(13).ToArray();
+                }
+                if (fn == 5) Control = parameters[1];
+                if (fn == 3)
+                {
+                    var answer = PowerOn(readUInt16(1), parameters.Skip(3).ToArray(), parameters[0] == 1);
+                    new byte[] { parameters[0], parameters[1], parameters[2] }.Concat(answer).ToArray().CopyTo(reply, 0);
+                }
+                break;
+            case 12:
+                if (fn == 0) reply[2] = (byte)(parameters[1] == 0 ? 0x0E : 0x00);
+                if (fn == 1)
+                    for (int entry = 0; entry + 3 < 16; entry += 4)
+                        LedColors[parameters[entry]] = parameters[entry + 1] << 16 | parameters[entry + 2] << 8 | parameters[entry + 3];
+                if (fn == 7) Frames++;
+                break;
             case 3:
-                if (fn == 0) reply[0] = (byte)ZoneCount;
+                if (fn == 0) { reply[0] = (byte)ZoneCount; reply[2] = (byte)(LedStartup ? 0x05 : 0x00); }
+                if (fn == 4 || fn == 5)
+                {
+                    if (!LedStartup) throw new HidppError(7, "HID++ error 0x07");
+                    var answer = PowerOn(readUInt16(0), parameters.Skip(2).Take(1).ToArray(), fn == 5);
+                    reply[0] = parameters[0]; reply[1] = parameters[1]; reply[2] = answer[0];
+                }
                 if (fn == 1) { reply[0] = parameters[0]; reply[2] = (byte)(parameters[0] + 1); reply[3] = 4; }
                 if (fn == 2)
                 {
@@ -1369,6 +1443,10 @@ static class DemoDevices
             new FoundDevice { Key = "demo|dex", Name = "PRO X 2 DEX", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 6, WirelessId = 0x40B8, Battery = 88, Firmware = "MPM 33.00, build 0010",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 } },
+            new FoundDevice { Key = "demo|g203", Name = "G203 Prodigy Gaming Mouse", Kind = "mouse", Models = "USB C084",
+                Link = "USB", Index = 0xFF, Features = new[] { 0x0001, 0x0003, 0x0005, 0x2201, 0x8060, 0x8070, 0x8100 } },
+            new FoundDevice { Key = "demo|g203lightsync", Name = "G203 LIGHTSYNC Gaming Mouse", Kind = "mouse", Models = "USB C092",
+                Link = "USB", Index = 0xFF, Features = new[] { 0x0001, 0x0003, 0x0005, 0x2201, 0x8060, 0x8071, 0x8100 } },
             new FoundDevice { Key = "demo|g502core", Name = "Tunable FPS Gaming Mouse G502", Kind = "mouse", Models = "USB C07D",
                 Link = "USB", Index = 0xFF, Firmware = "U 88.02, build 0017",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1300, 0x2201, 0x2230, 0x2240, 0x8060, 0x8100, 0x8110 } },

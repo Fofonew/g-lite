@@ -1460,6 +1460,81 @@ static class Traces
         }
     }
 
+    // The startup effect, kept on the mouse: a G203 LIGHTSYNC (C092) with its lights on 0x8071 (lghub-linux), then a mouse on 0x8070.
+    static string Startup()
+    {
+        var text = "";
+        var rgb = new FakeMouse { Rgb = true };
+        var lightsync = new FoundDevice
+        {
+            Key = "trace|g203", Name = "G203 LIGHTSYNC Gaming Mouse", Kind = "mouse", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x2201, 0x8060, 0x8071, 0x8100 }
+        };
+        var colors = (byte[])rgb.StartupColors.Clone();
+        using (var script = Begin(() => DeviceTable.For(lightsync).Make(lightsync, rgb)))
+        {
+            script.Press("Startup effect");
+            script.Press("Demo at startup");
+            text += script.Text + "startup effect " + rgb.StartupState + ", demo " + rgb.DemoState + ", colours "
+                + (rgb.StartupColors.SequenceEqual(colors) ? "kept" : "changed") + "\n";
+        }
+        var led = new FakeMouse { LedStartup = true };
+        var g502 = new FoundDevice
+        {
+            Key = "trace|g502hero", Name = "G502 HERO Gaming Mouse", Kind = "mouse", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x2201, 0x8060, 0x8070, 0x8100 }
+        };
+        using (var script = Begin(() => DeviceTable.For(g502).Make(g502, led)))
+        {
+            script.Press("Startup effect");
+            script.Press("Startup effect");
+            script.Press("Demo at startup");
+            text += script.Text + "startup effect " + led.StartupState + ", demo " + led.DemoState + "\n";
+        }
+        var g413 = FakeSpeaker.G413Silver();
+        var keyboard = new FoundDevice
+        {
+            Key = "trace|g413startup", Name = "G413 Silver Mechanical Gaming Keyboard", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x4522, 0x4540, 0x8070 }
+        };
+        using (var script = Begin(() => DeviceTable.For(keyboard).Make(keyboard, g413)))
+        {
+            script.Press("Startup effect");
+            text += script.Text + "state " + g413.StartupState + "\n";
+        }
+        return text;
+    }
+
+    // A G203 LIGHTSYNC's lights on 0x8071, and its strip's three LEDs on 0x8081 (Each LED); the light kept and sent again on open.
+    static string Lightsync()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|lightsync", Name = "G203 LIGHTSYNC Gaming Mouse", Kind = "mouse", Link = "USB", Index = 0xFF, Models = "USB C092",
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 }
+        };
+        var text = "";
+        var device = FakeMouse.G203Lightsync();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Slide("Brightness", 50);
+            script.Pick("Effect", "Each LED");
+            script.Pick("LED", "Middle");
+            script.Press("Color 3080FF");
+            text += script.Text + "LEDs " + string.Join(" ", device.LedColors.OrderBy(pair => pair.Key)
+                .Select(pair => pair.Key + "=" + pair.Value.ToString("X6"))) + ", frames " + device.Frames + "\n";
+        }
+        var again = FakeMouse.G203Lightsync();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, again)))
+        {
+            script.Pick("Effect", "Breathe");
+            text += script.Text + "cluster " + BitConverter.ToString(again.Cluster).Replace("-", " ") + "\n";
+        }
+        return text;
+    }
+
     static string Wheel()
     {
         var device = new FakeMouse { Wheel = true };
@@ -1601,6 +1676,8 @@ static class Traces
             new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x2201, 0x8060, 0x8070, 0x8100 }));
         yield return new KeyValuePair<string, Func<string>>("g305live", LiveLightMouse);
         yield return new KeyValuePair<string, Func<string>>("wheel", Wheel);
+        yield return new KeyValuePair<string, Func<string>>("startup", Startup);
+        yield return new KeyValuePair<string, Func<string>>("lightsync", Lightsync);
         yield return new KeyValuePair<string, Func<string>>("buttons", Buttons);
         yield return new KeyValuePair<string, Func<string>>("g9x", G9x);
         yield return new KeyValuePair<string, Func<string>>("headset", Headset);
