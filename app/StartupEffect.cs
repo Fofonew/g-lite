@@ -50,7 +50,10 @@ static class StartupEffect
         advertised = 0;
         if (!found.Has(0x8071)) return false;
         feature = hidpp.FeatureIndex(0x8071);
-        var reply = hidpp.Call(feature, 0, 0xFF, 0xFF, 0x00);
+        // A 0x8071 that refuses the device's info leaves 0x8070 to try.
+        byte[] reply;
+        try { reply = hidpp.Call(feature, 0, 0xFF, 0xFF, 0x00); }
+        catch (HidppError) { return false; }
         int capabilities = reply[3] << 8 | reply[4];
         advertised = capabilities;
         return Offered.Any(setting => (capabilities & setting) != 0);

@@ -615,9 +615,7 @@ static class MouseProtocol
             try
             {
                 state.Clusters = G915Lighting.Clusters(hidpp);
-                try { state.Leds = KeyLights.Present(hidpp).OrderBy(id => id).ToArray(); }
-                catch (NotSupportedException) { }
-                catch (HidppError) { }
+                state.Leds = LedIds(hidpp);
                 state.Effects = Effects.Where(effect => state.Clusters.Any(ids => RgbIndex(effect.Id, ids) >= 0))
                     .Concat(state.Leds.Length > 0 ? new[] { EachLedEffect } : new EffectInfo[0]).ToArray();
             }
@@ -809,7 +807,7 @@ static class MouseProtocol
         byte feature = hidpp.FeatureIndex(0x8071);
         hidpp.Call(feature, 5, 0x01, 0x03, 0x05);
         bool each = light.Effect == EachLed && light.Leds != null && state.Leds.Length > 0;
-        int bright = Math.Max(1, Math.Min(100, light.Bright));
+        int brightness = Math.Max(1, Math.Min(100, light.Bright));
         for (int cluster = 0; cluster < state.Clusters.Count; cluster++)
         {
             int index = RgbIndex(light.Effect, state.Clusters[cluster]);
@@ -817,12 +815,14 @@ static class MouseProtocol
             byte id = state.Clusters[cluster][index];
             var lighting = new Lighting
             {
-                Effect = id, Color = each ? light.Leds[0] : light.Color, Period = light.Period, Intensity = bright
+                Effect = id, Color = each ? light.Leds[0] : light.Color, Period = light.Period, Intensity = brightness
             };
             var parameters = new byte[13];
             parameters[0] = (byte)cluster;
             parameters[1] = (byte)index;
-            var encoded = id == 0x01 ? G515Profile.Encode(lighting, bright) : id == 0x00 ? new byte[10] : G915Lighting.Encode(id, lighting);
+            // G915Lighting.Encode gives the smooth cycle and wave (0x15, 0x16) a full intensity, which the keyboards set with 0x8040.
+            var encoded = id == 0x01 || id == 0x15 || id == 0x16 ? G515Profile.Encode(lighting, brightness)
+                : id == 0x00 ? new byte[10] : G915Lighting.Encode(id, lighting);
             Array.Copy(encoded, 0, parameters, 2, 10);
             parameters[12] = 0x01;
             hidpp.Call(feature, 1, parameters);
@@ -835,12 +835,33 @@ static class MouseProtocol
             var entries = new List<byte>();
             for (int led = start; led < start + 4; led++)
             {
-                int at = Math.Min(led, state.Leds.Length - 1), color = Scale(at < light.Leds.Length ? light.Leds[at] : light.Color, bright);
+                int at = Math.Min(led, state.Leds.Length - 1);
+                int color = Scale(at < light.Leds.Length ? light.Leds[at] : light.Color, brightness);
                 entries.AddRange(new[] { (byte)state.Leds[at], (byte)(color >> 16), (byte)(color >> 8), (byte)color });
             }
             hidpp.Call(strip, 1, entries.ToArray());
         }
         KeyLights.ShowFrame(hidpp, strip);
+    }
+
+    // 0x8081's LED ids, page by page (fn 0 `00 <page> 00`, a bit per id from byte 2, 112 to a page), keeping those read before a page
+    // the mouse refuses; none without 0x8081.
+    static int[] LedIds(Hidpp hidpp)
+    {
+        var ids = new List<int>();
+        byte feature;
+        try { feature = hidpp.FeatureIndex(0x8081); }
+        catch (NotSupportedException) { return new int[0]; }
+        for (int page = 0; page < 3; page++)
+        {
+            byte[] bits;
+            try { bits = hidpp.Call(feature, 0, 0, (byte)page, 0); }
+            catch (HidppError) { break; }
+            for (int i = 0; i < 14; i++)
+                for (int bit = 0; bit < 8; bit++)
+                    if ((bits[2 + i] >> bit & 1) != 0) ids.Add(page * 112 + i * 8 + bit);
+        }
+        return ids.ToArray();
     }
 
     static int Scale(int color, int percent)

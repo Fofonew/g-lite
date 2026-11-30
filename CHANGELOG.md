@@ -2,13 +2,14 @@
 
 ## [Unreleased]
 
+## [0.1.3-beta] - 2026-11-30
+
 ### Added
 
 - Startup effect and Demo at startup: on mice, the G560 and the keyboards with 0x8070, rows turn off the light show a device plays when it powers on (G HUB's "Device startup effect") and the demo some play from power-on until software sets their lighting, each shown when the device has the setting. They're kept on the device, so they hold at every boot without G-Lite running. The startup effect tried on a G413; untried on a mouse. Device reports read them, and the device's other power-on lighting settings. The demo has both G203s.
 - Lighting on mice that light through 0x8071 (the G203 LIGHTSYNC, and the G502 X PLUS): Off, Static, Breathe and Cycle, with colour, brightness and speed, set live and kept by G-Lite, which sends it again when the screen opens, since the mouse doesn't keep it. On a mouse with separate LEDs (the G203 LIGHTSYNC's three along its strip), Each LED gives each its own colour. Built from g203-led and lghub-linux; untried on a real one.
-
 - G19 and G19s: the G510's screen, with the backlight Off, Static, Breathe or Cycle, its colour, brightness and speed, M1–M3 each with its own lighting and G key bindings, and presets, on a picture of the keyboard. Built from G19Control's measurements on a real one; untried here. The LCD is left out: it needs a driver G-Lite doesn't install.
-- G510 and G19: the G key bindings work. G-Lite sends the bound click, keystroke or media key while it runs, and the keyboard's M1, M2 and M3 switch the set, as in Logitech Gaming Software. On the G19, a G key left on Default types its F key, as it does without Logitech software; Disabled makes it do nothing, and G-Lite hides that F key for the keys it acts on. Untried on real keyboards.
+- G510 and G19: the G key bindings work. G-Lite sends the bound click, keystroke or media key while it runs, and the keyboard's M1, M2 and M3 switch the set, as in Logitech Gaming Software. On the G19, a G key left on Default types its F key, as it does without Logitech software; Disabled makes it do nothing, and G-Lite hides that F key for the keys it acts on. Untried on real keyboards. A Reset row puts the G keys of the M set shown back to unbound.
 
 ## [0.1.2-beta] - 2026-11-29
 

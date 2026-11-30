@@ -883,7 +883,7 @@ class MousePage : DevicePage
     public void Heard(byte feature, int fn)
     {
         if (state == null) return;
-        if (found.LightIsLiveOnly && fn == 0 && feature != state.ProfilesFeature) { Reconnected(feature); return; }
+        if (LiveOnly && fn == 0 && feature != state.ProfilesFeature) { Reconnected(feature); return; }
         if (state.ProfilesFeature == 0 || feature != state.ProfilesFeature) return;
         if (fn == 0) { Load(); return; }
         if (fn != 1) return;

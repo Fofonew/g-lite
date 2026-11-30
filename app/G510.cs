@@ -201,13 +201,18 @@ class GKeyListener : IDisposable
     {
         var handle = Devices.Open(path);
         if (handle.IsInvalid) throw new IOException("Can't listen to the G keys (error " + Marshal.GetLastWin32Error() + ")");
+        // One report a read: a larger buffer gets every report queued since the last, and only the first would be decoded, so a quick
+        // tap's release could be lost with its key left held.
+        reportLength = Hidpp.InputLength(handle);
         stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
         Listen(model, gKey, mKey, ended);
     }
 
+    readonly int reportLength;
+
     async void Listen(G510Model model, Action<int, bool> gKey, Action<int> mKey, Action<string> ended)
     {
-        var buffer = new byte[64];
+        var buffer = new byte[Math.Max(4, reportLength)];
         int keysDown = 0, banksDown = 0;
         string why = "the keyboard stopped answering";
         while (!done)
