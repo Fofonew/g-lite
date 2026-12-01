@@ -43,3 +43,4 @@ The report reads every NV setting fn 0 advertises, on both features (0x8070 fn 4
 
 1. On the G203 LIGHTSYNC: turn the startup effect off, shut the PC down and start it: does the boot light show stop?
 2. If it doesn't: its demo (0x0002) reads off, so the light show may be the onboard profile's or the firmware's own.
+3. The demo (0x0002, a store display mode) isn't offered. The G203 LIGHTSYNC advertises it and reads it (`00 00 02 02 3F`, off), so it could be set like the startup effect (0x8071 fn 3 `01 00 02 <state>` and the six parameters read). If it's added, show its row only while a device reads it on, so it can be turned off but not on: nothing says how each firmware behaves in that mode or leaves it.
