@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.1.4-beta] - 2026-12-01
+
+### Added
+
+- G203 LIGHTSYNC and other format 4 mice that light through 0x8071 (the G903 HERO): Save to mouse keeps the lighting in the onboard profile, with a dimmer copy for power save, at the places Logitech's Onboard Memory Manager uses for format 4. The mouse then shows it from power-on, on the login screen and without G-Lite, and the screen shows the saved effect when it opens. A save that doesn't change the light leaves the profile's lighting as it was. Each LED stays live only, marked Live in the Effect list: the profile has one colour per light, so picking it doesn't turn Save on. A light G-Lite 0.1.3 kept for one of these mice comes back once as an unsaved change, to save or drop. Untried on a real mouse.
+
+### Changed
+
+- Mice: the Report rate row is named Report rate (Hz), and on a mouse running its onboard profile it says "Must be saved to take effect". The Startup effect row has no subtitle.
+- The demo G203 LIGHTSYNC has the real one's four LEDs and seven effects, from a user's report.
+
+### Fixed
+
+- G203 LIGHTSYNC: the Startup effect row shows. The mouse refuses to say whether its startup effect is on, and that one refusal hid every power-on row. A setting the device won't read now shows as G-Lite last set it, else on, and is set as g203-led sets it. The demo at startup row stays hidden on this mouse, which doesn't have it. From a user's report; whether turning it off stops the boot light show is still to try.
+- G915, G915 TKL and G815 saved with Cycle or Wave: the power-save copy of the lighting lowers the effect's intensity, as for Breathe, instead of its colour saturation, and reads back as saved.
+
 ## [0.1.3-beta] - 2026-11-30
 
 ### Added

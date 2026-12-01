@@ -29,8 +29,8 @@ static class MouseProtocol
 
     public static EffectInfo EffectById(byte id) { return Effects.FirstOrDefault(effect => effect.Id == id); }
 
-    // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (the G203 LIGHTSYNC's three
-    // along its strip). Kept by G-Lite only, like every 0x8071 mouse light.
+    // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (the G203 LIGHTSYNC's four,
+    // per its report). Never saved: a profile record has one colour.
     public const byte EachLed = 0xF0;
     static readonly EffectInfo EachLedEffect = new EffectInfo { Id = EachLed, Name = "Each LED", Color = true };
 
@@ -97,19 +97,29 @@ static class MouseProtocol
         // Format 2 (G502 HERO, G303, G502 Proteus Spectrum) has format 3's layout up to the LED blocks at 0xD0 and 0xDB:
         // libratbag, Solaar and cvuchener's hidpp agree (summed up in g502-hub's docs/protocol.md). Format 1 ends at 0xD0; 4 keeps
         // the same records at 0xD0 and 0xDB and adds power-save copies at 0xE6 and 0xF1, and 5 has 0x8071 records there and flags at
-        // 0xFC (OMM's builders, docs/research/omm), which G-Lite doesn't write. Only these get their LED records written and a profile
-        // set up from the factory one.
+        // 0xFC (OMM's builders, docs/research/omm). Only these get their 0x8070 LED records written (format 4's 0x8071 ones:
+        // SavesRgbLight) and a profile set up from the factory one.
         public static bool KnownFormat(int format) { return format == 2 || format == 3; }
 
         // Format 4 (the original PRO X SUPERLIGHT) has format 3's layout up to 0xD0: GFlick (wrote one and read it back) and
         // onboard-lite (saved on one, wired and over LIGHTSPEED) both use it, and with g502-hub and libratbag treat formats 1–5 alike
         // there. So does format 5 (the G502 X PLUS: GOMM), per OMM's layout builders too (docs/research/omm). Both have a write counter
-        // at 0x12 and timeouts at 0x1C and 0x1E, which G-Lite doesn't touch, and their LED records are left as they are
-        // (docs/newer-mice.md). Format 1 (the original G502, C07D) has it too, with nothing from 0xD0 (its lights are 0x1300) and
-        // 256-byte sectors: its report (docs/reports/g502-c07d.txt) has the live DPI at the default stage, the buttons at 0x20, the name
+        // at 0x12 and timeouts at 0x1C and 0x1E, which G-Lite doesn't touch, and their LED records are left as they are, but for
+        // format 4's on a mouse that lights through 0x8071 (SavesRgbLight) (docs/newer-mice.md). Format 1 (the original G502, C07D)
+        // has it too, with nothing from 0xD0 (its lights are 0x1300) and 256-byte sectors: its report (docs/reports/g502-c07d.txt) has the live DPI at the default stage, the buttons at 0x20, the name
         // at 0xA0 and a valid CRC in the last two bytes; libratbag and g502-hub read formats 1 to 5 alike there.
         public static bool ClassicFormat(int format) { return KnownFormat(format) || format == 1 || format == 4 || format == 5; }
         public bool Savable { get { return Writable && ProfileOk; } }
+
+        // Format 4 on a mouse that lights through 0x8071 (the G203 LIGHTSYNC, the G903 HERO): its light is saved in the profile, a
+        // record per cluster at 0xD0 and 0xDB and a power-save copy of each at 0xE6 and 0xF1. OMM's builders put format 4's records
+        // there, its effect parameters the same on 0x8070 and 0x8071 (docs/research/omm), and G-Lite saves a G915's the same way
+        // (G915Lighting.Build); which record a second cluster takes isn't checked on a mouse. The records reach 0xFB, before the CRC
+        // of a 254-byte sector.
+        public bool SavesRgbLight
+        {
+            get { return Format == 4 && Clusters.Count > 0 && Zones.Count == 0 && Writable && SectorSize >= 0xFE; }
+        }
         public string Key { get { return Sector.ToString("X4"); } }
     }
 
@@ -307,7 +317,8 @@ static class MouseProtocol
             + ", " + (interval > 0 ? 1000 / interval + " Hz" : "");
     }
 
-    public static byte[] Build(byte[] old, MouseSettings want, int zones)
+    // clusters: a format 4 mouse's 0x8071 clusters, whose light goes in its records (WriteRgbLight); null leaves them.
+    public static byte[] Build(byte[] old, MouseSettings want, int zones, List<byte[]> clusters = null)
     {
         var built = (byte[])old.Clone();
         var stages = StagesOf(built);
@@ -325,6 +336,7 @@ static class MouseProtocol
                 built[LightRecordsAt + LightRecordLength * zone] = want.Light.Effect;
                 Encode(want.Light).CopyTo(built, LightRecordsAt + 1 + LightRecordLength * zone);
             }
+        if (want.Light != null && clusters != null) WriteRgbLight(built, clusters, want.Light);
         WriteChecksum(built);
         return built;
     }
@@ -555,6 +567,20 @@ static class MouseProtocol
         return light;
     }
 
+    // A 0x8071 record (RgbParameters) has Off, Static, Breathe and the older Cycle where an 0x8070 one does; the smooth cycle 0x15
+    // has its period at 7 and its intensity at 9. Null for an effect G-Lite doesn't offer (the G203 LIGHTSYNC's factory profile
+    // holds 0x04, a colour wave).
+    public static MouseLight DecodeRgb(byte[] record)
+    {
+        if (record[0] != 0x15) return Decode(record);
+        var cycle = EffectById(0x03);
+        return new MouseLight
+        {
+            Effect = 0x03, Period = Math.Max(cycle.MinPeriod, Math.Min(cycle.MaxPeriod, ReadUInt16BigEndian(record, 7))),
+            Bright = record[9] == 0 ? 100 : Math.Min(100, (int)record[9])
+        };
+    }
+
     static byte[] Memory(Hidpp hidpp, byte feature, int sector, int offset)
     {
         return hidpp.Call(feature, 5, (byte)(sector >> 8), (byte)sector, (byte)(offset >> 8), (byte)offset);
@@ -701,6 +727,8 @@ static class MouseProtocol
                         if (logo >= 0 && logo < 2)
                             state.Light = Decode(
                                 state.Profile.Skip(LightRecordsAt + LightRecordLength * logo).Take(LightRecordLength).ToArray());
+                        else if (state.Format == 4 && state.Clusters.Count > 0)
+                            state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
                     }
                 }
                 if (state.Sector >= 0x100 && State.KnownFormat(state.Format) && info[3] >= 1
@@ -801,7 +829,8 @@ static class MouseProtocol
     // `01 03 05`), then fn 1 on each cluster with the effect's index, its parameters and 01 at byte 12 (the same tools). Static's colour
     // is scaled by the brightness, which Breathe and Cycle take as their intensity (the keyboards' encoding, G515Profile and
     // G915Lighting). Each LED then sends a colour per LED on 0x8081, fn 1 `<id> R G B` and fn 7 (g203-led's "triple", ids 1 to 3 left
-    // to right). The mouse doesn't keep any of it (g203-led's note): G-Lite does, and sends it again (MousePage.LiveOnly).
+    // to right). The mouse doesn't keep any of it (g203-led's note), so G-Lite does and sends it again (MousePage.LiveOnly), unless
+    // it's saved in the profile (State.SavesRgbLight).
     static void SetRgbLight(Hidpp hidpp, State state, MouseLight light)
     {
         byte feature = hidpp.FeatureIndex(0x8071);
@@ -813,17 +842,10 @@ static class MouseProtocol
             int index = RgbIndex(light.Effect, state.Clusters[cluster]);
             if (index < 0) continue;
             byte id = state.Clusters[cluster][index];
-            var lighting = new Lighting
-            {
-                Effect = id, Color = each ? light.Leds[0] : light.Color, Period = light.Period, Intensity = brightness
-            };
             var parameters = new byte[13];
             parameters[0] = (byte)cluster;
             parameters[1] = (byte)index;
-            // G915Lighting.Encode gives the smooth cycle and wave (0x15, 0x16) a full intensity, which the keyboards set with 0x8040.
-            var encoded = id == 0x01 || id == 0x15 || id == 0x16 ? G515Profile.Encode(lighting, brightness)
-                : id == 0x00 ? new byte[10] : G915Lighting.Encode(id, lighting);
-            Array.Copy(encoded, 0, parameters, 2, 10);
+            RgbParameters(id, light).CopyTo(parameters, 2);
             parameters[12] = 0x01;
             hidpp.Call(feature, 1, parameters);
         }
@@ -842,6 +864,41 @@ static class MouseProtocol
             hidpp.Call(strip, 1, entries.ToArray());
         }
         KeyLights.ShowFrame(hidpp, strip);
+    }
+
+    // The ten parameter bytes of a 0x8071 effect, sent live (SetRgbLight) and saved in a profile record (WriteRgbLight). Each LED
+    // runs on Static with the first LED's colour. G915Lighting.Encode gives the smooth cycle and wave (0x15, 0x16) a full intensity,
+    // which the keyboards set with 0x8040, so they go through G515Profile.Encode with Static.
+    static byte[] RgbParameters(byte id, MouseLight light)
+    {
+        int brightness = Math.Max(1, Math.Min(100, light.Bright));
+        var lighting = new Lighting
+        {
+            Effect = id, Color = light.Effect == EachLed && light.Leds != null && light.Leds.Length > 0 ? light.Leds[0] : light.Color,
+            Period = light.Period, Intensity = brightness
+        };
+        return id == 0x01 || id == 0x15 || id == 0x16 ? G515Profile.Encode(lighting, brightness)
+            : id == 0x00 ? new byte[10] : G915Lighting.Encode(id, lighting);
+    }
+
+    // Format 4 on a 0x8071 mouse (State.SavesRgbLight): the effect id and its parameters at 0xD0 for cluster 0 (0xDB for a second),
+    // and the same at half intensity, or half the colour, at 0xE6 (0xF1) for power save, where OMM's format 4 layout has them. A cluster without the
+    // effect keeps its records. Each LED isn't saved: a record holds one colour per cluster.
+    static void WriteRgbLight(byte[] profile, List<byte[]> clusters, MouseLight light)
+    {
+        if (light.Effect == EachLed) return;
+        for (int cluster = 0; cluster < Math.Min(2, clusters.Count); cluster++)
+        {
+            int index = RgbIndex(light.Effect, clusters[cluster]);
+            if (index < 0) continue;
+            byte id = clusters[cluster][index];
+            var parameters = RgbParameters(id, light);
+            int recordAt = LightRecordsAt + LightRecordLength * cluster, powerSaveAt = LightRecordsAt + LightRecordLength * (2 + cluster);
+            profile[recordAt] = id;
+            parameters.CopyTo(profile, recordAt + 1);
+            profile[powerSaveAt] = id;
+            G915Lighting.Dimmed(id, parameters, 50).CopyTo(profile, powerSaveAt + 1);
+        }
     }
 
     // 0x8081's LED ids, page by page (fn 0 `00 <page> 00`, a bit per id from byte 2, 112 to a page), keeping those read before a page

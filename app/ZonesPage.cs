@@ -170,8 +170,9 @@ class ZonesPage : DevicePage
     readonly Slider speed, bright, boost, rate;
     readonly ScreenPreview preview;
     readonly Toggle smoothToggle, lockToggle, startupToggle, demoToggle;
-    // The power-on settings the device has, as read (StartupEffect); null before. Kept on the device, in the Saving section.
-    Dictionary<int, bool> powerOn;
+    // The power-on settings the device has, as read (StartupEffect), a setting null when the device wouldn't say; null before. Kept
+    // on the device, in the Saving section.
+    Dictionary<int, bool?> powerOn;
     readonly RoundedBox saving;
     readonly int startupRow, demoRow;
     // Lighting's rows in design units, those a device may not have (no zones to pick, no colour, no Wave, the Screen effect's) left
@@ -337,12 +338,11 @@ class ZonesPage : DevicePage
         int noteRow = rows.Row(saving, Rows.NoteHeight(noteText) + 2 * NotePadding);
         Rows.Note(saving, noteRow + NotePadding, noteText);
         startupRow = rows.Row(saving);
-        Rows.Row(saving, startupRow, "Startup effect", "Plays at power-on; kept on the " + (keyboard ? "keyboard" : "speakers"));
+        Rows.Row(saving, startupRow, "Startup effect", "");
         startupToggle = Rows.Toggle(saving, startupRow, "Startup effect");
         startupToggle.Changed += () => SetPowerOn(StartupEffect.Effect, startupToggle.Checked);
         demoRow = rows.Row(saving);
-        Rows.Row(saving, demoRow, "Demo at startup",
-            "Plays from power-on until an effect is set; kept on the " + (keyboard ? "keyboard" : "speakers"));
+        Rows.Row(saving, demoRow, "Demo at startup", "Plays from power-on until an effect is set; kept on the " + noun);
         demoToggle = Rows.Toggle(saving, demoRow, "Demo at startup");
         demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
 
@@ -1111,19 +1111,21 @@ class ZonesPage : DevicePage
     {
         bool has = powerOn != null && powerOn.ContainsKey(setting);
         rows.ShowRow(saving, row, has);
-        toggle.Checked = has && powerOn[setting];
+        toggle.Checked = has && StartupEffect.Shown(powerOn, setting, found);
     }
 
     // Written to the device at once, like G HUB's "Device startup effect".
     void SetPowerOn(int setting, bool on)
     {
-        bool was;
-        if (loading || powerOn == null || !powerOn.TryGetValue(setting, out was) || was == on) return;
+        if (loading || powerOn == null || !powerOn.ContainsKey(setting) || StartupEffect.Shown(powerOn, setting, found) == on) return;
         string name = setting == StartupEffect.Effect ? "Startup effect" : "Demo at startup";
         LogUserAction(name + (on ? " on" : " off"));
-        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on), () =>
+        bool readable = powerOn[setting] != null;
+        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on, readable), () =>
         {
-            powerOn[setting] = on;
+            StartupEffect.Remember(setting, found, on);
+            // A load queued before the set may have replaced powerOn by now, without this setting or without any.
+            if (powerOn != null && powerOn.ContainsKey(setting) && powerOn[setting] != null) powerOn[setting] = on;
             RefreshControls();
         }, message =>
         {
@@ -1137,7 +1139,7 @@ class ZonesPage : DevicePage
         debounce.Stop();
         ShowStatus("Reading the " + noun + "…");
         List<Dictionary<int, int>> read = null;
-        Dictionary<int, bool> powerOnRead = null;
+        Dictionary<int, bool?> powerOnRead = null;
         var want = current == null || screening ? null
             : current.Select(zoneLight => zoneLight == null ? null : zoneLight.Clone()).ToArray();
         RunOnDevice(hidpp =>

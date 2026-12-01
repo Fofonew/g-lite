@@ -937,8 +937,8 @@ static class SelfTest
         StartupEffect.Set(startupMouse, startupFound, StartupEffect.Effect, false);
         StartupEffect.Set(startupMouse, startupFound, StartupEffect.Demo, false);
         var startupNow = StartupEffect.Read(startupMouse, startupFound);
-        Check(startupWas.Count == 2 && startupWas[StartupEffect.Effect] && startupWas[StartupEffect.Demo]
-            && !startupNow[StartupEffect.Effect] && !startupNow[StartupEffect.Demo]
+        Check(startupWas.Count == 2 && startupWas[StartupEffect.Effect] == true && startupWas[StartupEffect.Demo] == true
+            && startupNow[StartupEffect.Effect] == false && startupNow[StartupEffect.Demo] == false
             && startupMouse.StartupState == 2 && startupMouse.DemoState == 2 && startupMouse.StartupColors.SequenceEqual(startupColors)
             && StartupEffect.Read(new FakeMouse(), new FoundDevice { Kind = "mouse", Features = new[] { 0x2201, 0x8070 } }).Count == 0
             && Report.IsRead(0x8071, 3, new byte[] { 0x00, 0x00, 0x01 }) && !Report.IsRead(0x8071, 3, new byte[] { 0x01, 0x00, 0x01, 0x02 })
@@ -946,6 +946,57 @@ static class SelfTest
             "the startup effect and demo at startup: 0x8071 fn 3 sets 2 (off) and sends the colours back as read; a device that advertises "
                 + "neither has none; "
                 + "the report reads it (0x8070 fn 4, 0x8071 fn 3 with 00) and never sets it");
+        var lightsyncMouse = FakeMouse.G203Lightsync();
+        var lightsyncFound = new FoundDevice { Key = "selftest|g203", Name = "G203 LIGHTSYNC Gaming Mouse", Kind = "mouse",
+            Features = new[] { 0x2201, 0x8071, 0x8100 } };
+        var lightsyncWas = StartupEffect.Read(lightsyncMouse, lightsyncFound);
+        bool readFailureFails = false;
+        try { StartupEffect.Set(lightsyncMouse, lightsyncFound, StartupEffect.Effect, false); }
+        catch (HidppError) { readFailureFails = true; }
+        bool untouched = lightsyncMouse.StartupState == 1;
+        StartupEffect.Set(lightsyncMouse, lightsyncFound, StartupEffect.Effect, false, false);
+        Check(readFailureFails && untouched && lightsyncWas.Count == 1 && lightsyncWas.ContainsKey(StartupEffect.Effect) && lightsyncWas[StartupEffect.Effect] == null
+            && StartupEffect.Shown(lightsyncWas, StartupEffect.Effect, lightsyncFound)
+            && lightsyncMouse.StartupState == 2 && lightsyncMouse.StartupColors.All(value => value == 0),
+            "a G203 LIGHTSYNC: the startup effect it won't read shows, as on, and is set with zero colours, as g203-led does; "
+                + "its demo (0x0002) isn't the demo at startup; a setting read at load whose read fails at the set isn't written");
+        var lightsyncProfile = FakeMouse.G203Lightsync().Sectors[0x0001];
+        var rgbClusters = new List<byte[]> { new byte[] { 0x00, 0x01, 0x03, 0x0A }, new byte[] { 0x00, 0x01 } };
+        var smoothClusters = new List<byte[]> { new byte[] { 0x00, 0x01, 0x15 } };
+        Func<byte[], int, string> recordAt = (profile, at) => BitConverter.ToString(profile, at, 11).Replace("-", "");
+        var breatheSaved = MouseProtocol.Build(lightsyncProfile, new MouseSettings
+        {
+            Dpi = 3200, Stage = 4, Light = new MouseLight { Effect = 0x0A, Color = 0xFF2020, Period = 5000, Bright = 50 }
+        }, 0, rgbClusters);
+        var cycleSaved = MouseProtocol.Build(lightsyncProfile, new MouseSettings
+        {
+            Dpi = 3200, Stage = 4, Light = new MouseLight { Effect = 0x03, Period = 8000, Bright = 80 }
+        }, 0, rgbClusters);
+        var smoothSaved = MouseProtocol.Build(lightsyncProfile, new MouseSettings
+        {
+            Dpi = 3200, Stage = 4, Light = new MouseLight { Effect = 0x03, Period = 8000, Bright = 80 }
+        }, 0, smoothClusters);
+        var eachSaved = MouseProtocol.Build(lightsyncProfile, new MouseSettings
+        {
+            Dpi = 3200, Stage = 4, Light = new MouseLight { Effect = MouseProtocol.EachLed, Leds = new[] { 0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF } }
+        }, 0, rgbClusters);
+        var savedCycle = MouseProtocol.DecodeRgb(smoothSaved.Skip(0xD0).Take(11).ToArray());
+        Check(MouseProtocol.Valid(lightsyncProfile)
+            && recordAt(breatheSaved, 0xD0) == "0AFF2020138800320000" + "00" && recordAt(breatheSaved, 0xE6) == "0AFF2020138800190000" + "00"
+            && recordAt(breatheSaved, 0xDB) == recordAt(lightsyncProfile, 0xDB) && recordAt(breatheSaved, 0xF1) == recordAt(lightsyncProfile, 0xF1)
+            && recordAt(cycleSaved, 0xD0) == "030000000000" + "1F4050" + "0000" && recordAt(cycleSaved, 0xE6) == "030000000000" + "1F4028" + "0000"
+            && MouseProtocol.Valid(breatheSaved) && MouseProtocol.Valid(cycleSaved)
+            && breatheSaved.Take(0xD0).SequenceEqual(lightsyncProfile.Take(0xD0))
+            && recordAt(smoothSaved, 0xD0) == "1500FF000000001F4050" + "00" && recordAt(smoothSaved, 0xE6) == "1500FF000000001F4028" + "00"
+            && savedCycle != null && savedCycle.Effect == 0x03 && savedCycle.Period == 8000 && savedCycle.Bright == 80
+            && MouseProtocol.DecodeRgb(breatheSaved.Skip(0xD0).Take(11).ToArray()).Same(
+                new MouseLight { Effect = 0x0A, Color = 0xFF2020, Period = 5000, Bright = 50 })
+            && eachSaved.Skip(0xD0).Take(44).SequenceEqual(lightsyncProfile.Skip(0xD0).Take(44))
+            && MouseProtocol.DecodeRgb(FakeMouse.G203Lightsync().Sectors[0x0101].Skip(0xD0).Take(11).ToArray()) == null
+            && MouseProtocol.DecodeRgb(lightsyncProfile.Skip(0xD0).Take(11).ToArray()).Effect == 0x00,
+            "format 4 on a 0x8071 mouse: the light goes in its cluster's record at 0xD0 and a half-intensity copy at 0xE6 (OMM), a "
+                + "cluster without the effect keeps its records, the smooth cycle reads back, Each LED isn't saved; the G203 LIGHTSYNC's "
+                + "profile reads Off, its factory colour wave as unknown");
         int g19Keys, g19Banks, g510KeysDown, g510Banks, otherKeys, otherBanks;
         Check(G510Model.G19.Decode(new byte[] { 0x02, 0x01, 0x18, 0x40 }, 4, out g19Keys, out g19Banks) && g19Keys == 0x801 && g19Banks == 1
             && G510Model.G510.Decode(new byte[] { 0x03, 0x01, 0x00, 0x22, 0x00 }, 5, out g510KeysDown, out g510Banks)

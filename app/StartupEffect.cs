@@ -15,29 +15,48 @@ static class StartupEffect
     public const int Effect = 0x0001, Demo = 0x0004;
     static readonly int[] Offered = { Effect, Demo };
 
-    // The settings the device advertises, each on or off; empty when it has none.
-    public static Dictionary<int, bool> Read(Hidpp hidpp, FoundDevice found)
+    // The settings the device advertises, each on or off, or null when it advertises one but refuses to read it (the G203 LIGHTSYNC
+    // answers error 01 for the startup effect, docs/reports/g203lightsync-c092.txt); empty when it has none.
+    public static Dictionary<int, bool?> Read(Hidpp hidpp, FoundDevice found)
     {
-        var read = new Dictionary<int, bool>();
+        var read = new Dictionary<int, bool?>();
         byte feature;
         int advertised;
-        if (Rgb(hidpp, found, out feature, out advertised))
-            foreach (int setting in Offered.Where(setting => (advertised & setting) != 0))
-                read[setting] = hidpp.Call(feature, 3, 0x00, (byte)(setting >> 8), (byte)setting)[3] != 2;
-        else if (Led(hidpp, found, out feature, out advertised))
-            foreach (int setting in Offered.Where(setting => (advertised & setting) != 0))
-                read[setting] = hidpp.Call(feature, 4, (byte)(setting >> 8), (byte)setting)[2] != 2;
+        bool rgb = Rgb(hidpp, found, out feature, out advertised);
+        if (!rgb && !Led(hidpp, found, out feature, out advertised)) return read;
+        foreach (int setting in Offered.Where(setting => (advertised & setting) != 0))
+            try
+            {
+                read[setting] = rgb ? hidpp.Call(feature, 3, 0x00, (byte)(setting >> 8), (byte)setting)[3] != 2
+                    : hidpp.Call(feature, 4, (byte)(setting >> 8), (byte)setting)[2] != 2;
+            }
+            catch (HidppError) { read[setting] = null; }
         return read;
     }
 
-    public static void Set(Hidpp hidpp, FoundDevice found, int setting, bool on)
+    // What a page shows for a setting: as read, else as G-Lite last set it, else on (state 0, unchanged, is on).
+    public static bool Shown(Dictionary<int, bool?> read, int setting, FoundDevice found)
+    {
+        bool? state;
+        if (read != null && read.TryGetValue(setting, out state) && state != null) return state.Value;
+        return Settings.Get(LastSetKey(setting, found)) != "0";
+    }
+
+    // Kept after every set, so a device that reads a setting only some of the time shows the last one.
+    public static void Remember(int setting, FoundDevice found, bool on) { Settings.Set(LastSetKey(setting, found), on ? "1" : "0"); }
+
+    static string LastSetKey(int setting, FoundDevice found) { return "poweron." + setting.ToString("X4") + "." + found.SettingsKey; }
+
+    // readable: Read gave the setting's state. One it couldn't read goes with six zero parameters, as g203-led sets the G203
+    // LIGHTSYNC's; one it could keeps its parameters, and a failed read fails the set rather than write black colours.
+    public static void Set(Hidpp hidpp, FoundDevice found, int setting, bool on, bool readable = true)
     {
         byte feature, state = (byte)(on ? 1 : 2), high = (byte)(setting >> 8), low = (byte)setting;
         int advertised;
         if (Rgb(hidpp, found, out feature, out advertised) && (advertised & setting) != 0)
         {
-            var read = hidpp.Call(feature, 3, 0x00, high, low);
-            hidpp.Call(feature, 3, new byte[] { 0x01, high, low, state }.Concat(read.Skip(4).Take(6)).ToArray());
+            var parameters = readable ? hidpp.Call(feature, 3, 0x00, high, low).Skip(4).Take(6).ToArray() : new byte[6];
+            hidpp.Call(feature, 3, new byte[] { 0x01, high, low, state }.Concat(parameters).ToArray());
         }
         else if (Led(hidpp, found, out feature, out advertised) && (advertised & setting) != 0) hidpp.Call(feature, 5, high, low, state);
         else throw new NotSupportedException("The device doesn't have this setting");

@@ -116,8 +116,9 @@ class MousePage : DevicePage
     readonly Timer debounce = new Timer { Interval = 120 }, watch = new Timer { Interval = 5000 },
         ledRelease = new Timer { Interval = 1000 };
     readonly Toggle invert, startupToggle, demoToggle;
-    // The power-on settings the mouse has, as read (StartupEffect); null before. Kept on the mouse, apart from Save to mouse.
-    Dictionary<int, bool> powerOn;
+    // The power-on settings the mouse has, as read (StartupEffect), a setting null when the mouse wouldn't say; null before. Kept on
+    // the mouse, apart from Save to mouse.
+    Dictionary<int, bool?> powerOn;
     readonly SegmentedPicker viewPick;
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
@@ -181,7 +182,7 @@ class MousePage : DevicePage
         dpi.ZeroWhenOff = false;
         dpi.Changed += (s, e) => { if (state != null && state.Dpis.Length > 0) { current.Dpi = state.Dpis[dpi.Value]; Changed(false); } };
         rateRow = layout.Row(sensitivity);
-        rateText = Rows.Row(sensitivity, rateRow, "Report rate", "");
+        rateText = Rows.Row(sensitivity, rateRow, "Report rate (Hz)", "");
         rates = Rows.Picker(sensitivity, rateRow, "Report rate", new string[0], PickerWidth);
         rates.Picked += index =>
         {
@@ -201,6 +202,7 @@ class MousePage : DevicePage
         effectText = Rows.Row(lighting, effectRow, "Effect", "");
         effects = Rows.Dropdown(lighting, effectRow, "Effect");
         effects.Items.AddRange(mouse.Effects.Select(effect => effect.Name));
+        effects.Badge = index => index < Effects.Length && Effects[index].Id == MouseProtocol.EachLed ? "Live" : null;
         effects.Picked += index =>
         {
             var effect = Effects[index];
@@ -241,7 +243,7 @@ class MousePage : DevicePage
             Changed(false);
         };
         startupRow = layout.Row(lighting);
-        Rows.Row(lighting, startupRow, "Startup effect", "Plays when the mouse powers on; kept on the mouse");
+        Rows.Row(lighting, startupRow, "Startup effect", "");
         startupToggle = Rows.Toggle(lighting, startupRow, "Startup effect");
         startupToggle.Changed += () => SetPowerOn(StartupEffect.Effect, startupToggle.Checked);
         demoRow = layout.Row(lighting);
@@ -285,7 +287,7 @@ class MousePage : DevicePage
         return light != null && light.Effect == MouseProtocol.EachLed && light.Leds != null && pickedLed < light.Leds.Length;
     }
 
-    // The G203 LIGHTSYNC's three, from left to right (g203-led); other counts by number.
+    // Three LEDs read left to right (g203-led's G203 LIGHTSYNC, whose report lists four); other counts by number.
     static string[] LedNames(int count)
     {
         return count == 3 ? new[] { "Left", "Middle", "Right" } : Enumerable.Range(1, count).Select(number => number.ToString()).ToArray();
@@ -429,9 +431,9 @@ class MousePage : DevicePage
         rates.Enabled = rateOn;
         rates.Invalidate();
         rateText.Enable(rateOn);
-        rateText.Hint.Text = ready && state.Onboard && state.Savable ? "In Hz, on save"
-            : ready && state.Onboard && !state.ReadOnly ? "In Hz, from the profile"
-            : "In Hz";
+        rateText.Hint.Text = ready && state.Onboard && state.Savable ? "Must be saved to take effect"
+            : ready && state.Onboard && !state.ReadOnly ? "From the profile"
+            : "";
         invert.Checked = ready && state.Inverted;
         viewPick.Visible = canBind;
         viewPick.Index = showingButtons ? 1 : 0;
@@ -467,8 +469,9 @@ class MousePage : DevicePage
     {
         if (loading || state == null) return;
         // A live-only light changed alone would turn Save on and the status to not saved until it's kept: they flickered while a
-        // slider moved.
-        if (!LiveOnly || !SavedButLight) dirty = true;
+        // slider moved. Each LED on a mouse that saves its other lights has nothing to save either.
+        if (EachLedUnsaved(current.Light)) dirty = !SavedButLight;
+        else if (!LiveOnly || !SavedButLight) dirty = true;
         sequence++;
         Edited();
         RefreshControls();
@@ -507,12 +510,15 @@ class MousePage : DevicePage
                 + " when saved to the mouse");
             return;
         }
-        // Only formats 2 and 3 (and the G9x pages) get their LED records written; on formats 1 and 4 to 8 a light set stays live.
+        // Only formats 2 and 3 (and the G9x pages) get their LED records written, and format 4 on a 0x8071 mouse but for Each LED; on
+        // formats 1 and 4 to 8 otherwise a light set stays live.
+        bool eachLed = EachLedUnsaved(current.Light);
         bool liveLight = state.Savable && !state.Flash && !state.SaveOnly && state.HasLight
-            && !MouseProtocol.State.KnownFormat(state.Format)
+            && (eachLed || (!MouseProtocol.State.KnownFormat(state.Format) && !state.SavesRgbLight))
             && stored != null && current.Light != null && !current.Light.Same(stored.Light);
-        ShowStatus(!dirty ? "Matches the mouse"
-            : liveLight ? "Lighting applied to the mouse; Save to mouse doesn't keep it on this mouse"
+        ShowStatus(liveLight && eachLed && !dirty ? "Each LED applied to the mouse"
+            : !dirty ? "Matches the mouse"
+            : liveLight && !eachLed ? "Lighting applied to the mouse; Save to mouse doesn't keep it on this mouse"
             : state.Savable ? "Applied to the mouse, not saved on it yet"
             : "Applied to the mouse, not saved on it");
     }
@@ -564,7 +570,8 @@ class MousePage : DevicePage
     void Save()
     {
         var want = current.Clone();
-        if (LiveOnly) want.Light = null;
+        bool eachLed = EachLedUnsaved(want.Light);
+        if (LiveOnly || eachLed) want.Light = null;
         var deviceState = state;
         debounce.Stop();
         saveButton.Enabled = false;
@@ -583,8 +590,9 @@ class MousePage : DevicePage
         }, () =>
         {
             if (taken) { editsSector = deviceState.Sector; Note = NotWritten; Load(); return; }
-            lightSet = false;
-            Note = "Saved to the mouse";
+            // Each LED stays on the mouse, unsaved, and on the screen.
+            if (!eachLed) lightSet = false;
+            Note = eachLed ? "Saved to the mouse, but for Each LED" : "Saved to the mouse";
             Load();
         });
     }
@@ -823,19 +831,21 @@ class MousePage : DevicePage
     {
         bool has = state != null && powerOn != null && powerOn.ContainsKey(setting);
         layout.ShowRow(lighting, row, has);
-        toggle.Checked = has && powerOn[setting];
+        toggle.Checked = has && StartupEffect.Shown(powerOn, setting, found);
     }
 
     // Written to the mouse at once: it isn't part of a profile, so Save to mouse has nothing to do with it.
     void SetPowerOn(int setting, bool on)
     {
-        bool was;
-        if (loading || powerOn == null || !powerOn.TryGetValue(setting, out was) || was == on) return;
+        if (loading || powerOn == null || !powerOn.ContainsKey(setting) || StartupEffect.Shown(powerOn, setting, found) == on) return;
         string name = setting == StartupEffect.Effect ? "Startup effect" : "Demo at startup";
         LogUserAction(name + (on ? " on" : " off"));
-        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on), () =>
+        bool readable = powerOn[setting] != null;
+        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on, readable), () =>
         {
-            powerOn[setting] = on;
+            StartupEffect.Remember(setting, found, on);
+            // A load queued before the set may have replaced powerOn by now, without this setting or without any.
+            if (powerOn != null && powerOn.ContainsKey(setting) && powerOn[setting] != null) powerOn[setting] = on;
             RefreshControls();
         }, message =>
         {
@@ -919,14 +929,22 @@ class MousePage : DevicePage
 
     // A light G-Lite keeps and sends again, the mouse keeping none in its profile: the G305's (0x8070) and a 0x1300 logo's, like the
     // original G502's, which is known before the mouse is read.
-    // And a mouse whose lights are 0x8071 (MouseProtocol.SetRgbLight): known from its features before it's read.
+    // And a mouse whose lights are 0x8071 (MouseProtocol.SetRgbLight): known from its features before it's read; once read, not one
+    // that saves its light in the profile (State.SavesRgbLight).
     bool LiveOnly
     {
         get
         {
-            return found.LightIsLiveOnly || found.IsOriginalG502 || (found.Has(0x8071) && !found.Has(0x8070))
-                || (state != null && (state.LedLogo >= 0 || state.Clusters.Count > 0));
+            bool saves = state != null && state.SavesRgbLight;
+            return found.LightIsLiveOnly || found.IsOriginalG502 || (found.Has(0x8071) && !found.Has(0x8070) && !saves)
+                || (state != null && (state.LedLogo >= 0 || (state.Clusters.Count > 0 && !saves)));
         }
+    }
+
+    // Each LED on a mouse that saves its other lights: a profile record has one colour, so it's never saved.
+    bool EachLedUnsaved(MouseLight light)
+    {
+        return state != null && state.SavesRgbLight && light != null && light.Effect == MouseProtocol.EachLed;
     }
 
     MouseLight KeptLight()
@@ -978,7 +996,7 @@ class MousePage : DevicePage
         List<LogitechSoftware> software = null;
         int startedAt = sequence;
         bool switched = false;
-        Dictionary<int, bool> powerOnRead = null;
+        Dictionary<int, bool?> powerOnRead = null;
         RunOnDevice(hidpp =>
         {
             read = mouse.Read(hidpp);
@@ -986,9 +1004,17 @@ class MousePage : DevicePage
             catch (HidppError) { }
             catch (NotSupportedException) { }
             catch (TimeoutException) { }
-            if (!read.Host) return;
-            switched = LeaveHostMode(hidpp, out software);
-            if (switched) read = mouse.Read(hidpp);
+            if (read.Host)
+            {
+                switched = LeaveHostMode(hidpp, out software);
+                if (switched) read = mouse.Read(hidpp);
+            }
+            // A mouse that saves its light runs the profile's, which the screen shows: control goes back to it (fn 5 `01 00 00`, as on
+            // the keyboards) unless the screen set a light it hasn't saved, read here since sends run on this queue in order. A light
+            // G-Lite, or G HUB before the switch back, set before is dropped.
+            if (read.SavesRgbLight && !lightSet)
+                try { G915Lighting.Release(hidpp); }
+                catch (HidppError) { }
         }, () =>
         {
             state = read;
@@ -1023,12 +1049,21 @@ class MousePage : DevicePage
                     current.Light = kept;
                     stored.Light = kept.Clone();
                 }
+                // G-Lite 0.1.3 kept this mouse's light itself; now the profile keeps it, so the kept one comes back once, unsaved.
+                var unsaved = read.SavesRgbLight ? KeptLight() : null;
+                if (unsaved != null)
+                {
+                    Settings.Remove(LightKey);
+                    current.Light = unsaved;
+                    dirty = true;
+                }
+                if (EachLedUnsaved(current.Light)) dirty = !SavedButLight;
                 sent = new MouseSettings
                 {
                     Dpi = read.Dpi, Stage = start,
                     Light = lightSet && current.Light != null ? current.Light.Clone() : read.Light
                 };
-                if (kept != null) Send(true);
+                if (kept != null || unsaved != null) Send(unsaved == null);
             }
             RefreshControls();
             Loaded();

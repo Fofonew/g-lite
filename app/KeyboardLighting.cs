@@ -561,7 +561,9 @@ static class G915Lighting
         switch (record[0])
         {
             case 0x03: return record[8];
-            case 0x04: return record[9];
+            case 0x04:
+            case 0x15:
+            case 0x16: return record[9];
             case 0x0A: return record[7];
             default: return Math.Max(record[1], Math.Max(record[2], record[3]));
         }
@@ -569,7 +571,7 @@ static class G915Lighting
 
     // The dimmed records keep the colour and lower the intensity, as the keyboard's own profiles do, to percent of the normal one;
     // Static and Ripple have no intensity, so their colour is scaled.
-    static byte[] Dimmed(byte id, byte[] parameters, int percent)
+    public static byte[] Dimmed(byte id, byte[] parameters, int percent)
     {
         parameters = (byte[])parameters.Clone();
         switch (id)
@@ -577,6 +579,9 @@ static class G915Lighting
             case 0x03: parameters[7] = (byte)Math.Max(1, parameters[7] * percent / 100); break;
             case 0x04: parameters[8] = (byte)Math.Max(1, parameters[8] * percent / 100); break;
             case 0x0A: parameters[6] = (byte)Math.Max(1, parameters[6] * percent / 100); break;
+            // The configurable cycle and wave (21, 22 in OMM's table): saturation at 1, intensity at 8.
+            case 0x15:
+            case 0x16: parameters[8] = (byte)Math.Max(1, parameters[8] * percent / 100); break;
             default: for (int i = 0; i < 3; i++) parameters[i] = (byte)(parameters[i] * percent / 100); break;
         }
         return parameters;

@@ -10,6 +10,8 @@ open
   8071 fn0  00 03
   8071 fn0  00 04
   8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
   8071 fn0  01
   8081 fn0
   8081 fn0  00 01
@@ -33,40 +35,133 @@ open
   8100 fn5  00 01 00 D0
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
-  8100 fn5
-  8100 fn5  00 00 00 10
   8100 fnB
   8071 fn0  FF FF
   8071 fn3  00 00 01
-  8071 fn3  00 00 04
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=- Brightness=100 (off) Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on Demo at startup=on
+  8071 fn5  01
+  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Off Brightness=100 (off) Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on
 pick Effect Static
   8071 fn5  01 03 05
   8071 fn1  00 01 FF FF FF 02 00 00 00 00 00 00 01
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Static <Color FFFFFF> Brightness=100 Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on Demo at startup=on
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Static <Color FFFFFF> Brightness=100 Speed=0 (off) [Revert] [Save to mouse] Startup effect=on
 press Color FF2020
   8071 fn5  01 03 05
   8071 fn1  00 01 FF 20 20 02 00 00 00 00 00 00 01
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Static <Color FF2020> Brightness=100 Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on Demo at startup=on
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Static <Color FF2020> Brightness=100 Speed=0 (off) [Revert] [Save to mouse] Startup effect=on
 slide Brightness 50
   8071 fn5  01 03 05
   8071 fn1  00 01 7F 10 10 02 00 00 00 00 00 00 01
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Static <Color FF2020> Brightness=50 Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on Demo at startup=on
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Static <Color FF2020> Brightness=50 Speed=0 (off) [Revert] [Save to mouse] Startup effect=on
+press Save to mouse
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 04 00 90 01 20 03 40 06 B8 0B 80 0C FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80
+  8100 fn7  80 00 00 00 80 00 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  80 01 00 10 90 05 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  01 7F 10 10 02
+  8100 fn7  00 00 00 00 00 00 01 3F 08 08 02
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 00 F8 1C
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Static <Color FF2020> Brightness=50 Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on
 pick Effect Each LED
   8071 fn5  01 03 05
   8071 fn1  00 01 7F 10 10 02 00 00 00 00 00 00 01
-  8081 fn1  01 7F 10 10 02 7F 10 10 03 7F 10 10 03 7F 10 10
+  8081 fn1  00 7F 10 10 01 7F 10 10 02 7F 10 10 03 7F 10 10
   8081 fn7
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Each LED LED=Left <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on Demo at startup=on
-pick LED Middle
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Each LED LED=Middle <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on Demo at startup=on
+  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=1 <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
+pick LED 2
+  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=2 <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
 press Color 3080FF
   8071 fn5  01 03 05
   8071 fn1  00 01 7F 10 10 02 00 00 00 00 00 00 01
-  8081 fn1  01 7F 10 10 02 18 40 7F 03 7F 10 10 03 7F 10 10
+  8081 fn1  00 7F 10 10 01 18 40 7F 02 7F 10 10 03 7F 10 10
   8081 fn7
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Each LED LED=Middle <Color 3080FF> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on Demo at startup=on
-LEDs 1=7F1010 2=18407F 3=7F1010, frames 2
+  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=2 <Color 3080FF> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
+after Static records 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 3F 08 08 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 0, profile valid
+after Each LED: LEDs 0=7F1010 1=18407F 2=7F1010 3=7F1010, frames 2, records 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 3F 08 08 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 3, profile valid
 open
   2201 fn1
   2201 fn2
@@ -79,6 +174,8 @@ open
   8071 fn0  00 03
   8071 fn0  00 04
   8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
   8071 fn0  01
   8081 fn0
   8081 fn0  00 01
@@ -102,19 +199,448 @@ open
   8100 fn5  00 01 00 D0
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
-  8100 fn5
-  8100 fn5  00 00 00 10
   8100 fnB
   8071 fn0  FF FF
   8071 fn3  00 00 01
-  8071 fn3  00 00 04
-  8071 fn5  01 03 05
-  8071 fn1  00 01 7F 10 10 02 00 00 00 00 00 00 01
-  8081 fn1  01 7F 10 10 02 18 40 7F 03 7F 10 10 03 7F 10 10
-  8081 fn7
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Each LED LED=Left <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on Demo at startup=on
+  8071 fn5  01
+  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Static <Color FF2020> Brightness=50 Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on
+slide DPI 50
+  2201 fn3  00 0A 28
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Static <Color FF2020> Brightness=50 Speed=0 (off) [Revert] [Save to mouse] Startup effect=on
+press Save to mouse
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 04 00 90 01 20 03 40 06 B8 0B 28 0A FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80
+  8100 fn7  80 00 00 00 80 00 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  80 01 00 10 90 05 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  01 7F 10 10 02
+  8100 fn7  00 00 00 00 00 00 01 3F 08 08 02
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 00 81 02
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Static <Color FF2020> Brightness=50 Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=on
 pick Effect Breathe
   8071 fn5  01 03 05
   8071 fn1  00 04 FF 20 20 13 88 00 32 00 00 00 01
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Breathe <Color FF2020> Brightness=50 Speed=79 [Revert (off)] [Save to mouse (off)] Startup effect=on Demo at startup=on
-cluster 00 04 FF 20 20 13 88 00 32 00 00 00 01
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Breathe <Color FF2020> Brightness=50 Speed=79 [Revert] [Save to mouse] Startup effect=on
+press Save to mouse
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 04 00 90 01 20 03 40 06 B8 0B 28 0A FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80
+  8100 fn7  80 00 00 00 80 00 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  80 01 00 10 90 05 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  0A FF 20 20 13 88 00 32
+  8100 fn7  00 00 00 00 00 00 0A FF 20 20 13 88 00 19
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 00 9F DD
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Breathe <Color FF2020> Brightness=50 Speed=79 [Revert (off)] [Save to mouse (off)] Startup effect=on
+pick Effect Cycle
+  8071 fn5  01 03 05
+  8071 fn1  00 02 00 00 00 00 00 13 88 32 00 00 01
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Cycle Brightness=50 Speed=79 [Revert] [Save to mouse] Startup effect=on
+press Save to mouse
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 04 00 90 01 20 03 40 06 B8 0B 28 0A FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80
+  8100 fn7  80 00 00 00 80 00 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  80 01 00 10 90 05 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  03 00 00 00 00 00 13 88 32
+  8100 fn7  00 00 00 00 00 00 03 00 00 00 00 00 13 88 19
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 00 73 43
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Cycle Brightness=50 Speed=79 [Revert (off)] [Save to mouse (off)] Startup effect=on
+press Startup effect
+  8071 fn0  FF FF
+  8071 fn3  01 00 01 02
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Cycle Brightness=50 Speed=79 [Revert (off)] [Save to mouse (off)] Startup effect=off
+opened records 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 3F 08 08 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 0, profile valid
+after a DPI save records 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 3F 08 08 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 0, profile valid
+cluster 00 02 00 00 00 00 00 13 88 32 00 00 01, startup effect 2, records 03 00 00 00 00 00 13 88 32 00 00, 00 00 00 00 00 00 00 00 00 00 00, 03 00 00 00 00 00 13 88 19 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 0, profile valid
+open
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Off Brightness=100 (off) Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=off
+slide DPI 50
+  2201 fn3  00 0A 28
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Off Brightness=100 (off) Speed=0 (off) [Revert] [Save to mouse] Startup effect=off
+press Save to mouse
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 04 00 90 01 20 03 40 06 B8 0B 28 0A FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80
+  8100 fn7  80 00 00 00 80 00 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  80 01 00 10 90 05 00 00 FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7
+  8100 fn7  00 00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF
+  8100 fn7  FF 00 00 00 00 00 00 00 00 00 00 00 00 FF 3C
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2600 DPI=50 Report rate=1k Effect=Off Brightness=100 (off) Speed=0 (off) [Revert (off)] [Save to mouse (off)] Startup effect=off
+records 00 00 00 00 00 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 00 FF FF FF FF FF FF FF FF FF FF, 00 00 00 00 00 00 00 00 00 00 00, control 0, profile valid

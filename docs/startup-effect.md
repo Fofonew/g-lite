@@ -4,7 +4,7 @@ The animation a device plays when it powers on: G HUB's "Device startup effect".
 
 ## Why it came up
 
-A G203 owner (in a Logitech support thread) set an onboard profile with every light off in OMM. The mouse kept it through replugs, but at every PC boot it cycled through bright colours, cutting out every few seconds, until a few seconds after the Windows login, when G HUB took over. Two settings below match that: the startup effect, which plays on each power-on (the BIOS and Windows reset the USB ports several times while booting), and "demo at startup", which Logitech describes as a demo that plays at start-up and stops as soon as an effect is set. Neither has been read on that mouse yet: its report will say which it advertises and how they're set. G-Lite offers both.
+A G203 owner (in a Logitech support thread) set an onboard profile with every light off in OMM. The mouse kept it through replugs, but at every PC boot it cycled through bright colours, cutting out every few seconds, until a few seconds after the Windows login, when G HUB took over. Two settings below match that: the startup effect, which plays on each power-on (the BIOS and Windows reset the USB ports several times while booting), and "demo at startup", which Logitech describes as a demo that plays at start-up and stops as soon as an effect is set. G-Lite offers both. A G203 LIGHTSYNC's report has the startup effect and not the demo at startup ([G203.md](G203.md)).
 
 ## Protocol
 
@@ -33,12 +33,13 @@ See [G203.md](G203.md) for the mouse itself. The G203 LIGHTSYNC (C092) has its l
 
 `StartupEffect` (`app/StartupEffect.cs`) reads and sets two of these: the startup effect (0x0001) and the demo at startup (0x0004), on 0x8071 when the device advertises either there, else on 0x8070 (not one flagged hidden and internal, like the PRO X SUPERLIGHT's status light). The mouse screen has a Startup effect row and a Demo at startup row in Lighting, and the zones screen (the G560 and the 0x8070 keyboards) the same in Saving, each shown when the device advertises it. Logitech marks the demo at startup unused, so a device may refuse it: the status line then says so. Switching it writes to the device at once; it isn't part of Save to mouse, presets or what G-Lite sends again on load.
 
-The demo has both G203s (`FakeMouse.G203`, `G203Lightsync`), each with both rows and a picture on the G305's outline with the logo and the rear strip lit (`G203Shape`, from a photo of the LIGHTSYNC); nothing else about them comes from a real one. Their profile format isn't recorded anywhere: lghub-linux, tested on a C092, reads its DPI stages as 2-byte values from byte 3, which puts the LIGHTSYNC in formats 1 to 5 (all saved by G-Lite), not which one. Solaar has no G203 dump.
+Each setting is read on its own. One the device advertises but refuses to read (the G203 LIGHTSYNC answers error 01 for the startup effect) still gets its row, shown as G-Lite last set it (`poweron.<setting>.<device>` in `settings.txt`), else on. On 0x8071 it's then set with six zero parameters, without the read, as g203-led sets the LIGHTSYNC's, since there are no colours to send back. A setting read at load keeps its colours: if their read fails when it's switched, nothing is written. One whose read failed at load only by chance (a busy device) would be set with zero colours, which on a device that shows them (the G515) means black.
+
+The demo has both G203s (`FakeMouse.G203`, `G203Lightsync`) with a picture on the G305's outline with the logo and the rear strip lit (`G203Shape`, from a photo of the LIGHTSYNC). The LIGHTSYNC advertises what the report shows, the startup effect unreadable and the demo; the Prodigy, not read yet, both rows.
 
 The report reads every NV setting fn 0 advertises, on both features (0x8070 fn 4, 0x8071 fn 3 with `00`), and sets none.
 
 ## Next
 
-1. The G203 owner's report: which features, which NV settings, and their states.
-2. Turn the startup effect off, shut the PC down and start it: does the boot light show stop?
-3. If the report shows demo at startup, turn it off too, and try again.
+1. On the G203 LIGHTSYNC: turn the startup effect off, shut the PC down and start it: does the boot light show stop?
+2. If it doesn't: its demo (0x0002) reads off, so the light show may be the onboard profile's or the firmware's own.

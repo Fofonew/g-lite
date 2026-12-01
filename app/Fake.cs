@@ -595,16 +595,20 @@ class FakeMouse : Hidpp
     public byte Mode = 1;
     // The startup effect and the demo at startup (StartupEffect): advertised in 0x8070's nvCapabilities, or with Rgb on a 0x8071
     // at index 11 (the G203 LIGHTSYNC's lights are 0x8071, per lghub-linux); 1 on, 2 off, and the colours a set must send back as read.
-    // That 0x8071 has one cluster with g203-led's effects, in its order (Off, Static, Cycle, Wave, Breathe), and takes fn 5 and fn 1
-    // (Control, Cluster); with Strip, a 0x8081 at index 12 lists LEDs 1 to 3 and takes their colours (LedColors, Frames).
+    // That 0x8071 has one cluster with g203-led's effects, in its order (Off, Static, Cycle, Wave, Breathe; RgbEffects), and takes
+    // fn 5 and fn 1 (Control, Cluster); with Strip, a 0x8081 at index 12 lists LEDs 0 to 3, as the G203 LIGHTSYNC's report does, and
+    // takes their colours (LedColors, Frames).
     public bool LedStartup, Rgb, Strip;
     public byte Control;
     public byte[] Cluster;
     public readonly Dictionary<int, int> LedColors = new Dictionary<int, int>();
     public int Frames;
-    static readonly byte[] RgbEffects = { 0x00, 0x01, 0x03, 0x04, 0x0A };
+    public byte[] RgbEffects = { 0x00, 0x01, 0x03, 0x04, 0x0A };
     public byte StartupState = 1, DemoState = 1;
     public byte[] StartupColors = FakeHidpp.Hex("FF00000000FF");
+    // 0x8071 fn 0's device info (bytes 3-4 the NV settings: 1 and 4 here), and a startup effect whose read answers error 01.
+    public string RgbInfo = "FF000100050002";
+    public bool StartupUnreadable;
 
     byte[] PowerOn(int setting, byte[] parameters, bool set)
     {
@@ -701,12 +705,41 @@ class FakeMouse : Hidpp
             : new FakeMouse();
     }
 
-    // The G203s, for their power-on settings (docs/startup-effect.md): the first one (C084) with its light on 0x8070, the LIGHTSYNC
-    // (C092) with its lights on 0x8071 only (lghub-linux), each advertising the startup effect and the demo at startup. Neither has been
-    // read: the rest is the default fake's.
+    // The G203s, for their power-on settings (docs/startup-effect.md): the first one (C084) with its light on 0x8070, not read yet,
+    // advertising the startup effect and the demo at startup. The LIGHTSYNC (C092) as its report has it
+    // (docs/reports/g203lightsync-c092.txt): lights on 0x8071 only, the startup effect, which it refuses to read, and the demo, its
+    // cluster's seven effects and four LEDs, profile format 4 with the directory, profile and factory profile as read (its lighting
+    // Off, the factory's a colour wave) and the live DPI at the fifth stage. The rest is the default fake's.
     public static FakeMouse G203() { return new FakeMouse { ZoneCount = 1, LedStartup = true }; }
 
-    public static FakeMouse G203Lightsync() { return new FakeMouse { ZoneCount = 0, Rgb = true, Strip = true }; }
+    public static FakeMouse G203Lightsync()
+    {
+        var mouse = new FakeMouse
+        {
+            ZoneCount = 0, Rgb = true, Strip = true, RgbInfo = "FF000100030004", StartupUnreadable = true,
+            RgbEffects = new byte[] { 0x00, 0x01, 0x03, 0x04, 0x0A, 0x0D, 0x0E }, Info = "0104010101061000FF0A01",
+            Dpi = 3200, Stage = 4
+        };
+        mouse.Sectors[0x0000] = FakeHidpp.Hex(
+            "000101FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF68CE");
+        mouse.Sectors[0x0001] = FakeHidpp.Hex(
+            "010400900120034006B80B800CFFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048000000080000000" +
+            "80000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002" +
+            "80010004800100088001001090050000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF500052004F00460049004C0045005F004E0041004D0045005F00440045004600410055004C0054000000000000000000" +
+            "0000000000000000000000000000000000000000000000FFFFFFFFFFFFFFFFFFFF0000000000000000000000008622");
+        mouse.Sectors[0x0101] = FakeHidpp.Hex(
+            "010100900120034006800C0000FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010" +
+            "9005FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "040000000000004001001F040000000000004001001F00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+        return mouse;
+    }
 
     // A G502 X PLUS: profile format 5 with the G502 X LIGHTSPEED's counts, stages and factory bindings (docs/G502X.md), a write
     // counter at 0x12 and lights on 0x8071 only, so no 0x8070 zones (Solaar's G502 X PLUS 4099 report).
@@ -868,7 +901,7 @@ class FakeMouse : Hidpp
                 if (fn == 2) throw new HidppError(5, "HID++ error 0x05");
                 break;
             case 11:
-                if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex("FF000100050002").CopyTo(reply, 0);
+                if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex(RgbInfo).CopyTo(reply, 0);
                 else if (fn == 0)
                 {
                     if (parameters[0] > 0 || (parameters[1] != 0xFF && parameters[1] >= RgbEffects.Length))
@@ -885,12 +918,13 @@ class FakeMouse : Hidpp
                 if (fn == 5) Control = parameters[1];
                 if (fn == 3)
                 {
+                    if (StartupUnreadable && parameters[0] == 0 && readUInt16(1) == StartupEffect.Effect) throw new HidppError(1, "HID++ error 0x01");
                     var answer = PowerOn(readUInt16(1), parameters.Skip(3).ToArray(), parameters[0] == 1);
                     new byte[] { parameters[0], parameters[1], parameters[2] }.Concat(answer).ToArray().CopyTo(reply, 0);
                 }
                 break;
             case 12:
-                if (fn == 0) reply[2] = (byte)(parameters[1] == 0 ? 0x0E : 0x00);
+                if (fn == 0) reply[2] = (byte)(parameters[1] == 0 ? 0x0F : 0x00);
                 if (fn == 1)
                     for (int entry = 0; entry + 3 < 16; entry += 4)
                         LedColors[parameters[entry]] = parameters[entry + 1] << 16 | parameters[entry + 2] << 8 | parameters[entry + 3];

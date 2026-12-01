@@ -1505,7 +1505,8 @@ static class Traces
         return text;
     }
 
-    // A G203 LIGHTSYNC's lights on 0x8071, and its strip's three LEDs on 0x8081 (Each LED); the light kept and sent again on open.
+    // A G203 LIGHTSYNC (format 4) and its lights on 0x8071: set live, saved in the profile's records with their power-save copies,
+    // control given back after the save and on open; its four LEDs on 0x8081 (Each LED), live and never saved.
     static string Lightsync()
     {
         var found = new FoundDevice
@@ -1515,22 +1516,46 @@ static class Traces
         };
         var text = "";
         var device = FakeMouse.G203Lightsync();
+        Func<string> records = () => "records " + string.Join(", ", new[] { 0xD0, 0xDB, 0xE6, 0xF1 }
+            .Select(at => BitConverter.ToString(device.Sectors[0x0001].Skip(at).Take(11).ToArray()).Replace("-", " ")))
+            + ", control " + device.Control + ", profile " + (MouseProtocol.Valid(device.Sectors[0x0001]) ? "valid" : "damaged") + "\n";
         using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
             script.Pick("Effect", "Static");
             script.Press("Color FF2020");
             script.Slide("Brightness", 50);
+            script.Press("Save to mouse");
+            var savedStatic = records();
             script.Pick("Effect", "Each LED");
-            script.Pick("LED", "Middle");
+            script.Pick("LED", "2");
             script.Press("Color 3080FF");
-            text += script.Text + "LEDs " + string.Join(" ", device.LedColors.OrderBy(pair => pair.Key)
-                .Select(pair => pair.Key + "=" + pair.Value.ToString("X6"))) + ", frames " + device.Frames + "\n";
+            text += script.Text + "after Static " + savedStatic + "after Each LED: LEDs " + string.Join(" ", device.LedColors
+                .OrderBy(pair => pair.Key).Select(pair => pair.Key + "=" + pair.Value.ToString("X6"))) + ", frames " + device.Frames
+                + ", " + records();
         }
-        var again = FakeMouse.G203Lightsync();
-        using (var script = Begin(() => DeviceTable.For(found).Make(found, again)))
+        // Opened again, it shows the saved Static and gives control back, dropping Each LED.
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
+            var opened = records();
+            script.Slide("DPI", 50);
+            script.Press("Save to mouse");
+            var dpiSaved = records();
             script.Pick("Effect", "Breathe");
-            text += script.Text + "cluster " + BitConverter.ToString(again.Cluster).Replace("-", " ") + "\n";
+            script.Press("Save to mouse");
+            script.Pick("Effect", "Cycle");
+            script.Press("Save to mouse");
+            script.Press("Startup effect");
+            text += script.Text + "opened " + opened + "after a DPI save " + dpiSaved + "cluster " + BitConverter.ToString(device.Cluster).Replace("-", " ")
+                + ", startup effect " + device.StartupState + ", " + records();
+        }
+        // The startup effect it won't read shows as G-Lite last set it. A save that doesn't change the light leaves the profile's
+        // records as they were, the report's power-save record at 0xE6 (00 then FF) too.
+        device = FakeMouse.G203Lightsync();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Slide("DPI", 50);
+            script.Press("Save to mouse");
+            text += script.Text + records();
         }
         return text;
     }
