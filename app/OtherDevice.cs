@@ -349,8 +349,9 @@ static class OtherDevice
                 {
                     state.Levels = info[0];
                     set[OtherSettings.Level] = Math.Min(info[0] - 1, mode == 3 ? config[5] : info[1]);
-                    // Faded, it reads 0, which turning Automatic off would store as off.
-                    if (mode != 3 && set[OtherSettings.Level] == 0) set[OtherSettings.Level] = Math.Max(1, (info[0] - 1) / 2);
+                    // Faded, it reads 0, which turning Automatic off would store as off. Turned off, the MX Mechanical Mini reads 0 in
+                    // mode 3 too (the macOS port): the slider shows the middle one, which turning it on sends.
+                    if ((mode != 3 || (config[0] & 1) == 0) && set[OtherSettings.Level] == 0) set[OtherSettings.Level] = Math.Max(1, (info[0] - 1) / 2);
                 }
                 // Without the mode bits there's no level to set (Solaar's maintainer, issue #2795: the Craft's is only on and off), but fn 2
                 // still says the levels and the one lit (the Craft's report: 16, 9 lit), which its own backlight keys change.
@@ -568,6 +569,10 @@ static class OtherDevice
                 // A level the screen doesn't show that reads 0 (faded, or never set) would store the backlight off: take the middle one.
                 if (fromLitNow && level == 0) level = Math.Max(1, (state.Levels - 1) / 2);
                 bool on = want[OtherSettings.Light] >= 0 ? want[OtherSettings.Light] == 1 : (config[0] & 1) != 0;
+                // Turned off, the MX Mechanical Mini reads its stored level as 0 (seen on one by the macOS port, 2026-11-26), so turning
+                // it on again kept it dark: the level the screen shows instead, else the middle one.
+                if (mode == 3 && !picked && now == 3 && level == 0 && on && (config[0] & 1) == 0)
+                    level = want[OtherSettings.Level] > 0 ? want[OtherSettings.Level] : Math.Max(1, (state.Levels - 1) / 2);
                 var delays = new byte[6];
                 for (int index = 0; index < OtherSettings.Delays.Length; index++)
                 {

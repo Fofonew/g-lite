@@ -9,6 +9,7 @@
 ### Fixed
 
 - MX keyboards: changing the backlight while it's on Automatic (its effect, a fade delay, battery saving, on or off) no longer stores level 0 as the keyboard's level. The level it keeps is sent back as read.
+- MX keyboards: turning the backlight on again lights it at the level shown. The MX Mechanical Mini reads its level as 0 while it's off, so it came back on dark (found by the macOS port).
 
 ## [0.1.4-beta] - 2026-12-01
 

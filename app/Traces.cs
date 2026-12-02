@@ -935,8 +935,9 @@ static class Traces
         }
     }
 
-    // The MX Mechanical Mini: its effects, battery saving, F1–F12 and disabled keys; then on its first firmware, whose backlight has no
-    // automatic mode, levels or fade delays (its first report), so those rows go.
+    // The MX Mechanical Mini: turned off and on again, lit at the level shown though it reads 0 while off; its effects, battery saving,
+    // F1–F12 and disabled keys; opened while off, lit at the middle level the slider shows; then on its first firmware, whose
+    // backlight has no automatic mode, levels or fade delays (its first report), so those rows go.
     static string MxMini()
     {
         var found = new FoundDevice
@@ -947,6 +948,8 @@ static class Traces
         string first;
         using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeOther.For(found))))
         {
+            script.Press("Backlight");
+            script.Press("Backlight");
             script.Pick("Effect", "Waves");
             script.Press("Battery saving");
             script.Press("F1–F12 as media keys");
@@ -955,6 +958,14 @@ static class Traces
             script.Press("Disable Caps Lock");
             script.Press("Revert changes");
             first = script.Text;
+        }
+        Settings.Remove("device.mxmechanicalmini");
+        var openedOff = FakeOther.For(found);
+        openedOff.Backlight[0] = 0;
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, openedOff)))
+        {
+            script.Press("Backlight");
+            first += "opened while off\n" + script.Text;
         }
         Settings.Remove("device.mxmechanicalmini");
         var firstFirmware = FakeOther.For(found);

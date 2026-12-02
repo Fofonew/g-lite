@@ -13,6 +13,14 @@ open
   4521 fn1
   4540 fn0
   = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=off Level=7 Effect=Static Fades after, hands away=10 min Fades after, hands near=10 min Fades after, plugged in=10 min Battery saving=on [Revert (off)] F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+press Backlight
+  1982 fn0
+  1982 fn1  00 1D FF 07 78 00 78 00 78
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=off Automatic=off (off) Level=7 (off) Effect=Static (off) Fades after, hands away=10 min (off) Fades after, hands near=10 min (off) Fades after, plugged in=10 min (off) Battery saving=on [Revert] F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+press Backlight
+  1982 fn0
+  1982 fn1  01 1D FF 07 78 00 78 00 78
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=off Level=7 Effect=Static Fades after, hands away=10 min Fades after, hands near=10 min Fades after, plugged in=10 min Battery saving=on [Revert] F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
 pick Effect Waves
   1982 fn0
   1982 fn1  01 1D 06 07 78 00 78 00 78
@@ -39,6 +47,26 @@ press Revert changes
   1982 fn0
   1982 fn1  01 1D 00 07 78 00 78 00 78
   = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=off Level=7 Effect=Static Fades after, hands away=10 min Fades after, hands near=10 min Fades after, plugged in=10 min Battery saving=on [Revert (off)] F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+opened while off
+open
+  1982 fn0
+  1982 fn2
+  1814 fn0
+  1815 fn0
+  1815 fn1
+  1815 fn3
+  1815 fn1  01
+  1815 fn3  01
+  1815 fn1  02
+  40A3 fn0
+  4521 fn0
+  4521 fn1
+  4540 fn0
+  = status "" [Report] G-Lite preset=– [New…] […] Backlight=off Automatic=off (off) Level=3 (off) Effect=Static (off) Fades after, hands away=10 min (off) Fades after, hands near=10 min (off) Fades after, plugged in=10 min (off) Battery saving=on [Revert (off)] F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+press Backlight
+  1982 fn0
+  1982 fn1  01 1D FF 03 78 00 78 00 78
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=off Level=3 Effect=Static Fades after, hands away=10 min Fades after, hands near=10 min Fades after, plugged in=10 min Battery saving=on [Revert] F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
 on firmware 72.00
 open
   1982 fn0

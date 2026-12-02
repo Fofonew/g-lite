@@ -1167,6 +1167,8 @@ class FakeOther : Hidpp
     public byte WheelMode = 2;
     // 0x1982 fn 2 b0, the backlight's levels.
     public byte Levels = 8;
+    // fn 0 reads the stored level as 0 while the backlight is off, as a real MX Mechanical Mini did for the macOS port.
+    public bool NoLevelWhileOff;
     // 0x1C00: a key each, with what fn 3 reads for it from b3: action, code (2 bytes), modifiers, status (bit 0: changed).
     public int[] PersistentKeys = new int[0];
     public byte[][] Persistent = new byte[0][];
@@ -1256,6 +1258,7 @@ class FakeOther : Hidpp
         if (OtherDevice.Picture(found) != "mx-mechanical-mini.json") return device;
         device.Backlight = new byte[] { 0x01, 0x1D, 0x3D, 0x7F, 0x00, 0x07, 0x78, 0x00, 0x78, 0x00, 0x78, 0x00, 0, 0, 0, 0 };
         device.Level = 7;
+        device.NoLevelWhileOff = true;
         return device;
     }
 
@@ -1312,6 +1315,7 @@ class FakeOther : Hidpp
                 break;
             case 0x1982:
                 if (fn == 0) Array.Copy(Backlight, reply, 16);
+                if (fn == 0 && NoLevelWhileOff && (Backlight[0] & 1) == 0) reply[5] = 0;
                 if (fn == 1)
                 {
                     Backlight[0] = parameters[0]; Backlight[1] = parameters[1]; Backlight[5] = parameters[3];
