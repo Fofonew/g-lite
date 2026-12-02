@@ -1,7 +1,7 @@
 {
   "name": "MX Mechanical",
   "rows": [
-    "Esc|F1|F2|F3|F4|F5|F6|F7|F8|F9|F10|F11|F12|Vol-|Vol+|_.3|1|2|3|_.2|Calc|Snip|Search|Lock",
+    "Esc|F1|F2|F3|F4|F5|F6|F7|F8|F9|F10|F11|F12|Vol-|Vol+|_.3|1|2|3|_.2|Calc|Desktop|Search|Lock",
     "`|1|2|3|4|5|6|7|8|9|0|-|=|Back:2|_.3|Ins|Home|PgUp|_.2|Clear|/|*|-",
     "Tab:1.5|Q|W|E|R|T|Y|U|I|O|P|[|]|_.25|Enter:1.25:2:.25|_.3|Del|End|PgDn|_.2|7|8|9|+:1:2",
     "Caps:1.75|A|S|D|F|G|H|J|K|L|;|'|#|_4.75|4|5|6",

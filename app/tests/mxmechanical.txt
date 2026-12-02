@@ -1,0 +1,36 @@
+open
+  1982 fn0
+  1982 fn2
+  1814 fn0
+  1815 fn0
+  1815 fn1
+  1815 fn3
+  1815 fn1  01
+  1815 fn3  01
+  1815 fn1  02
+  40A3 fn0
+  4521 fn0
+  4521 fn1
+  4531 fn0
+  4531 fn1
+  4531 fn1  01
+  4531 fn1  02
+  4531 fn2
+  4540 fn0
+  = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=on Level=2 (off) Effect=Random Fades after, hands away=30 s Fades after, hands near=30 s Fades after, plugged in=5 min Battery saving=on [Revert (off)] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+pick Effect Waves
+  1982 fn0
+  1982 fn1  01 0D 06 02 06 00 06 00 3C
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=on Level=2 (off) Effect=Waves Fades after, hands away=30 s Fades after, hands near=30 s Fades after, plugged in=5 min Battery saving=on [Revert] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+press Automatic
+  1982 fn0
+  1982 fn1  01 1D FF 02 06 00 06 00 3C
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=off Level=2 Effect=Waves Fades after, hands away=30 s Fades after, hands near=30 s Fades after, plugged in=5 min Battery saving=on [Revert] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+pick Layout macOS
+  4531 fn3  00 01
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=off Level=2 Effect=Waves Fades after, hands away=30 s Fades after, hands near=30 s Fades after, plugged in=5 min Battery saving=on [Revert] Layout=macOS F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+press Revert changes
+  4531 fn3
+  1982 fn0
+  1982 fn1  01 0D 05 02 06 00 06 00 3C
+  = status "" [Report] G-Lite preset=– [New…] […] Backlight=on Automatic=on Level=2 (off) Effect=Random Fades after, hands away=30 s Fades after, hands near=30 s Fades after, plugged in=5 min Battery saving=on [Revert (off)] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC

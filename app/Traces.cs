@@ -986,6 +986,25 @@ static class Traces
         finally { OtherDevicePage.OptionsPlusStopped = () => false; }
     }
 
+    // The MX Mechanical on firmware 71.03 (docs/reports/mxmechanical-b366.txt): in automatic, its stored level reads 2 and goes back as
+    // read with an effect; then Automatic off stores the level the slider shows, and its layout for this computer.
+    static string MxMechanical()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|mxmechanical", Name = "MX Mechanical", Kind = "keyboard", Link = "Bluetooth", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1814, 0x1815, 0x1982, 0x1B04, 0x40A3, 0x4521, 0x4531, 0x4540 }
+        };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeOther.For(found))))
+        {
+            script.Pick("Effect", "Waves");
+            script.Press("Automatic");
+            script.Pick("Layout", "macOS");
+            script.Press("Revert changes");
+            return script.Text;
+        }
+    }
+
     // The Craft (docs/reports/craft-4066.txt): its keys and crown given back from Logi Options+ when the screen opens, its backlight
     // only on and off (0x1982 v0), the crown's ratchet, its layout for this computer; then its keys (0x1C00): one given a media key,
     // one a recorded shortcut, each stored after a backup, one given its own back, and the factory ones restored from the backups menu.
@@ -1713,6 +1732,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("craft", Craft);
         yield return new KeyValuePair<string, Func<string>>("mxmasteroriginal", MxMasterOriginal);
         yield return new KeyValuePair<string, Func<string>>("mxmini", MxMini);
+        yield return new KeyValuePair<string, Func<string>>("mxmechanical", MxMechanical);
         yield return new KeyValuePair<string, Func<string>>("keypad", Keypad);
     }
 

@@ -343,8 +343,8 @@ static class OtherDevice
                 // the row stays, with nothing picked, and fn 1 takes FF as unchanged.
                 if (effects && info != null)
                     set[OtherSettings.Effect] = info[3] < 16 && (state.Effects >> info[3] & 1) != 0 && Array.IndexOf(EffectIds, (int)info[3]) >= 0 ? info[3] : 0xFF;
-                // In mode 3 the level is fn 0's b5, the stored setting, like Solaar. Outside it b5 reads 0 (spec x1982 v3),
-                // so the slider shows fn 2's b1, the level lit now (it fades when idle).
+                // In mode 3 the level is fn 0's b5, the stored setting, like Solaar. Outside it the slider shows fn 2's b1, the level
+                // lit now (it fades when idle): b5 reads 0 there per spec x1982 v3, but 2 on an MX Mechanical in automatic.
                 if ((config[2] & 0x20) != 0 && info != null && info[0] > 1)
                 {
                     state.Levels = info[0];
@@ -538,10 +538,11 @@ static class OtherDevice
         {
             try
             {
-                // The keyboard stores this write. Delays not picked go back as read; the level is sent only in mode 3, else 0, like Solaar.
+                // The keyboard stores this write. Delays not picked go back as read; a level picked is sent only in mode 3. Outside it
+                // b5 goes back as read: the MX Mechanical keeps its level there in automatic, which Solaar's 0 would store as off.
                 // Mode 2 can't be set (spec x1982 v3), so a keyboard in it is written back as automatic.
-                // Outside mode 3 the stored level reads 0, which is off, so going to mode 3 without a level picked takes the one the
-                // screen shows (0 too), else the level lit now (fn 2 byte 1). Not fn 2 first: in automatic it's the room's level, and
+                // Outside mode 3 the stored level can read 0, which is off, so going to mode 3 without a level picked takes the one the
+                // screen shows, else the level lit now (fn 2 byte 1). Not fn 2 first: in automatic it's the room's level, and
                 // the screen still shows the one picked before (seen on an MX Mechanical Mini, 2026-11-26).
                 var config = device.Call(device.FeatureIndex(0x1982), 0);
                 int now = config[1] >> 3 & 3;
@@ -559,7 +560,7 @@ static class OtherDevice
                 // Already in mode 3, a level not picked is the stored one, which the keyboard's own keys may have changed since.
                 bool picked = want[OtherSettings.Level] >= 0 && want[OtherSettings.Level] != sent[OtherSettings.Level];
                 bool fromLitNow = mode == 3 && !picked && now != 3 && want[OtherSettings.Level] < 0;
-                int level = mode != 3 ? 0
+                int level = mode != 3 ? config[5]
                     : picked ? want[OtherSettings.Level]
                     : now == 3 ? config[5]
                     : !fromLitNow ? want[OtherSettings.Level]

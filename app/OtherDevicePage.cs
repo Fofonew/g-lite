@@ -107,7 +107,7 @@ class OtherDevicePage : DevicePage
             var ansi = KeyLayout.Load(model);
             isoModel = ansi.Iso();
             picture = Ui.Add(this, new KeyPicture(ansi) { Live = true, Enabled = false }, 20, BodyTop, Rows.Width, PictureHeight);
-            backlightPicture = new BacklightPicture(picture);
+            backlightPicture = new BacklightPicture(picture, model == "mx-mechanical.json");
         }
         sheet = (picture != null ? UseBody(BodyTop + PictureHeight + PictureGap) : UseBody()).Sheet;
         rows = new RowLayout(sheet);
@@ -913,6 +913,7 @@ class BacklightPicture : IDisposable
     const int Contrast = 3, Breathing = 2, Waves = 6, Reaction = 4, Random = 5;
     const double BreathSeconds = 4, WaveSeconds = 3, FadeSeconds = 1, TwinkleSeconds = 1.5, ContrastDim = 0.35;
     readonly KeyPicture picture;
+    readonly bool mxMechanicalCaps;
     readonly Timer timer = new Timer { Interval = 40 };
     readonly System.Random random = new System.Random();
     readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
@@ -923,9 +924,10 @@ class BacklightPicture : IDisposable
     double brightness;
     int effect;
 
-    public BacklightPicture(KeyPicture picture)
+    public BacklightPicture(KeyPicture picture, bool mxMechanicalCaps)
     {
         this.picture = picture;
+        this.mxMechanicalCaps = mxMechanicalCaps;
         timer.Tick += (s, e) => Tick();
     }
 
@@ -987,10 +989,12 @@ class BacklightPicture : IDisposable
         {
             case Contrast:
                 int id = picture.IdOf(key);
-                // Dim, as on the Mini: letters and digits (lighting ids 01–24), the punctuation among them (2A–35 but `, and ISO's <>,
-                // 61), F1–F4 and F9–F12 (37–3A, 3F–42) and the arrows (4C–4F).
-                bool dim = (id >= 0x01 && id <= 0x24) || (id >= 0x2A && id <= 0x35 && id != 0x32) || id == 0x61
-                    || (id >= 0x37 && id <= 0x3A) || (id >= 0x3F && id <= 0x42) || (id >= 0x4C && id <= 0x4F);
+                // Dim the keys with light caps. On the Mini: letters and digits (lighting ids 01–24), the punctuation among them
+                // (2A–35 but `, and ISO's <>, 61), F1–F4 and F9–F12 (37–3A, 3F–42) and the arrows (4C–4F). On the MX Mechanical
+                // (its photo, and a user who watched it), \ (2E) and the arrows are dark, and the numpad's digits and . (56–60) light.
+                bool dim = (id >= 0x01 && id <= 0x24) || id == 0x61 || (id >= 0x37 && id <= 0x3A) || (id >= 0x3F && id <= 0x42)
+                    || (id >= 0x2A && id <= 0x35 && id != 0x32 && !(mxMechanicalCaps && id == 0x2E))
+                    || (mxMechanicalCaps ? id >= 0x56 && id <= 0x60 : id >= 0x4C && id <= 0x4F);
                 return dim ? ContrastDim : 1;
             case Breathing:
                 return 0.5 - 0.5 * Math.Cos(2 * Math.PI * seconds / BreathSeconds);

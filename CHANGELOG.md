@@ -4,7 +4,11 @@
 
 ### Added
 
-- MX Mechanical: a picture of the keyboard with its numpad, lit like the Mini's, and a demo one, from a user's reports. On firmware 71.03 its backlight has everything the Mini's has (automatic, level, effects, fade delays, battery saving); on 71.02 only on and off and the effects, the level set by its own keys.
+- MX Mechanical: a picture of the keyboard with its numpad, lit like the Mini's (Contrast dims the keys with light caps, its numpad's digits too), and a demo one, from a user's reports. On firmware 71.03 its backlight has everything the Mini's has (automatic, level, effects, fade delays, battery saving); on 71.02 only on and off and the effects, the level set by its own keys.
+
+### Fixed
+
+- MX keyboards: changing the backlight while it's on Automatic (its effect, a fade delay, battery saving, on or off) no longer stores level 0 as the keyboard's level. The level it keeps is sent back as read.
 
 ## [0.1.4-beta] - 2026-12-01
 
