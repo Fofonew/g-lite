@@ -71,9 +71,13 @@ class KeyPicture : DrawnControl
                 var parts = token.Split(':');
                 float keyWidth = parts.Length > 1 ? float.Parse(parts[1], CultureInfo.InvariantCulture) : 1;
                 float keyHeight = parts.Length > 2 ? float.Parse(parts[2], CultureInfo.InvariantCulture) : 1;
+                // A negative height is a key that tall at the bottom of its row: the K380's ← ↓ →, under and beside ↑ (a gap of -1
+                // goes back under it).
+                float top = keyHeight < 0 ? heightInKeys + 1 + keyHeight : heightInKeys;
+                keyHeight = Math.Abs(keyHeight);
                 if (parts.Length > 3) lips[keys.Count] = float.Parse(parts[3], CultureInfo.InvariantCulture);
                 if (layout.Shaped != null && layout.Shaped.Contains(parts[0])) shaped.Add(keys.Count);
-                keys.Add(new RectangleF(x, heightInKeys, keyWidth, keyHeight));
+                keys.Add(new RectangleF(x, top, keyWidth, keyHeight));
                 names.Add(parts[0]);
                 x += keyWidth;
                 // A key taller than a row (the numpad's + and Enter) hangs into the next one, which leaves a gap for it.

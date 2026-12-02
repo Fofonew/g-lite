@@ -1173,12 +1173,18 @@ class FakeOther : Hidpp
     public int[] PersistentKeys = new int[0];
     public byte[][] Persistent = new byte[0][];
     byte[][] persistentDefaults = new byte[0][];
-    static readonly string[] Names = { "Desk PC", "MacBook" };
+    // 0x1815's computers: null is one not paired.
+    public string[] HostNames = { "Desk PC", "MacBook" };
+    // 0x2201 fn 1: the MX Master 3S's DPIs, 200 to 8000 in steps of 50.
+    public byte[] DpiList = { 0x00, 0x00, 0xC8, 0xE0, 0x32, 0x1F, 0x40 };
+    // 0x4521 fn 0: Caps Lock, Scroll Lock, Insert and the Windows key, as on the MX Mechanical Mini.
+    public byte Disableable = 0x1D;
     public int Bright = 100, Dpi = 1000, Shift = 10, Wheel, ThumbInvert, Level = 3, Host, Effect, MediaKeys = 1, DisabledKeys;
     // The Craft's crown, reporting natively (2: diverted to software, as Logi Options+ leaves it) with its ratchet on; and its layout
     // for each computer (0x4531: Windows, macOS, iOS, as in Solaar issue #1644).
     public byte CrownReporting = 1, CrownRatchet = 2;
-    public readonly byte[] Platforms = { 0, 0, 0 };
+    public byte[] Platforms = { 0, 0, 0 };
+    public int[] PlatformSystems = { 0x0100, 0x2000, 0x4000 };
     public bool RefuseDpi;
     // Out of reach (switched to another computer, off): every call times out, as a real device's would.
     public bool Away;
@@ -1237,6 +1243,45 @@ class FakeOther : Hidpp
         return device;
     }
 
+    // The Signature M650 (docs/reports/signaturem650-b02a.txt): its six controls and how they report, Logi Options+ having diverted
+    // Back and Forward; 400 to 4000 DPI in steps of 100.
+    public static FakeOther M650()
+    {
+        var device = new FakeOther();
+        device.Controls = new[]
+        {
+            "005000380100010004", "005100390100010004", "0052003A3100030705", "0053003C310002030D", "0056003E310002030D",
+            "00D700B4A000040003"
+        }.Select(FakeHidpp.Hex).ToArray();
+        device.Reporting = new byte[] { 0x00, 0x00, 0x00, 0x01, 0x01, 0x00 };
+        device.Remaps = new int[6];
+        device.DpiList = new byte[] { 0x00, 0x01, 0x90, 0xE0, 0x64, 0x0F, 0xA0 };
+        return device;
+    }
+
+    // The Pebble Keys 2 K380s (docs/reports/pebblekeys2k380s-b377.txt): its 15 controls and how they report, Logi Options+ having
+    // diverted F4 to F12 and Volume up; Caps Lock, Insert and the Windows key can be disabled; the second computer isn't paired and
+    // the third, a Mac, is in use; four layouts, ChromeOS the fourth.
+    public static FakeOther K380s()
+    {
+        var device = new FakeOther();
+        device.Controls = new[]
+        {
+            "00D100AE0A01000004", "00D200AF0A02000004", "00D300B00A03000004", "006E00433A04000004", "00D400B13A05000004",
+            "00CE00AB3A06000004", "010300D83A07000004", "010800DD3A08000004", "010A00DF3A09000004", "00E500043A0A000004",
+            "00E700033A0B000004", "00E800023A0C000004", "00E900013400000004", "011700EC2400000004", "00DE00620000000004"
+        }.Select(FakeHidpp.Hex).ToArray();
+        device.Reporting = Enumerable.Range(0, 15).Select(index => (byte)(index >= 3 && index <= 12 ? 1 : 0)).ToArray();
+        device.Remaps = new int[15];
+        device.Disableable = 0x19;
+        device.HostNames = new[] { "Desk PC", null, "MacBook" };
+        device.Host = 2;
+        device.Platforms = new byte[] { 0, 0xFF, 1 };
+        device.PlatformSystems = new[] { 0x1500, 0x2000, 0x4000, 0x0800 };
+        device.LayoutCode = 0x02;
+        return device;
+    }
+
     // The MX Mechanical Mini's 0x1982 on firmware 72.00 (v2), from its first report: on, and neither automatic nor set by
     // software in what it supports.
     public static readonly byte[] FirstMiniBacklight = { 0x01, 0x05, 0x05, 0x7F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -1247,6 +1292,8 @@ class FakeOther : Hidpp
     public static FakeOther For(FoundDevice found)
     {
         if (OtherDevice.Picture(found) == "craft.json") return Craft();
+        if (OtherDevice.Picture(found) == "k380.json") return K380s();
+        if (found.ShortName.StartsWith("Signature M650", StringComparison.OrdinalIgnoreCase)) return M650();
         var device = new FakeOther();
         if (OtherDevice.Picture(found) == "mx-mechanical.json")
         {
@@ -1287,7 +1334,7 @@ class FakeOther : Hidpp
                 if (fn == 2) Bright = parameters[0] << 8 | parameters[1];
                 break;
             case 0x2201:
-                if (fn == 1) { reply[1] = 0x00; reply[2] = 0xC8; reply[3] = 0xE0; reply[4] = 0x32; reply[5] = 0x1F; reply[6] = 0x40; }
+                if (fn == 1) Array.Copy(DpiList, reply, DpiList.Length);
                 if (fn == 2) { reply[1] = (byte)(Dpi >> 8); reply[2] = (byte)Dpi; reply[3] = 0x03; reply[4] = 0xE8; }
                 if (fn == 3 && RefuseDpi) throw new HidppError(5, "refused");
                 if (fn == 3) Dpi = parameters[1] << 8 | parameters[2];
@@ -1365,8 +1412,16 @@ class FakeOther : Hidpp
                 if (fn == 1) { reply[0] = CrownReporting; reply[1] = CrownRatchet; reply[2] = 0x40; }
                 break;
             case 0x4531:
-                if (fn == 0) { reply[0] = 0x03; reply[2] = 3; reply[3] = 3; reply[4] = 3; reply[5] = (byte)Host; reply[6] = Platforms[Host]; }
-                if (fn == 1) { reply[0] = parameters[0]; reply[1] = parameters[0]; reply[2] = new byte[] { 0x01, 0x20, 0x40 }[parameters[0]]; }
+                if (fn == 0)
+                {
+                    reply[0] = 0x03; reply[2] = reply[3] = (byte)PlatformSystems.Length; reply[4] = (byte)Platforms.Length;
+                    reply[5] = (byte)Host; reply[6] = Platforms[Host];
+                }
+                if (fn == 1)
+                {
+                    reply[0] = parameters[0]; reply[1] = parameters[0];
+                    reply[2] = (byte)(PlatformSystems[parameters[0]] >> 8); reply[3] = (byte)PlatformSystems[parameters[0]];
+                }
                 if (fn == 3) Platforms[parameters[0]] = parameters[1];
                 if (fn == 2 || fn == 3) { reply[0] = parameters[0]; reply[2] = Platforms[parameters[0]]; reply[3] = 3; }
                 break;
@@ -1385,19 +1440,20 @@ class FakeOther : Hidpp
                 }
             case 0x4521:
                 if (fn == 2) DisabledKeys = parameters[0];
-                reply[0] = (byte)(fn == 0 ? 0x1D : DisabledKeys);
+                reply[0] = fn == 0 ? Disableable : (byte)DisabledKeys;
                 break;
             case 0x1815:
                 if (fn == 0) { reply[0] = 0x1F; reply[1] = 0x0E; reply[2] = 3; reply[3] = 0xFF; }
                 if (fn == 1)
                 {
-                    reply[0] = parameters[0]; reply[1] = (byte)(parameters[0] < Names.Length ? 1 : 0); reply[2] = 5;
-                    reply[4] = (byte)(parameters[0] < Names.Length ? Names[parameters[0]].Length : 0); reply[5] = 32;
+                    bool paired = parameters[0] < HostNames.Length && HostNames[parameters[0]] != null;
+                    reply[0] = parameters[0]; reply[1] = (byte)(paired ? 1 : 0); reply[2] = 5;
+                    reply[4] = (byte)(paired ? HostNames[parameters[0]].Length : 0); reply[5] = 32;
                 }
-                if (fn == 3 && parameters[0] < Names.Length)
+                if (fn == 3 && parameters[0] < HostNames.Length && HostNames[parameters[0]] != null)
                 {
                     reply[0] = parameters[0]; reply[1] = parameters[1];
-                    var name = System.Text.Encoding.UTF8.GetBytes(Names[parameters[0]]);
+                    var name = System.Text.Encoding.UTF8.GetBytes(HostNames[parameters[0]]);
                     for (int offset = 0; offset < 14 && parameters[1] + offset < name.Length; offset++)
                         reply[2 + offset] = name[parameters[1] + offset];
                 }
@@ -1524,6 +1580,12 @@ static class DemoDevices
             new FoundDevice { Key = "demo|craft", Name = "Craft Advanced Keyboard", Kind = "keyboard",
                 Link = "Unifying", Index = 1, WirelessId = 0x4066, Battery = 90, Firmware = "MPK 07.01, build 0015",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x1814, 0x1815, 0x1982, 0x1B04, 0x1C00, 0x40A3, 0x4521, 0x4531, 0x4600 } },
+            new FoundDevice { Key = "demo|k380s", Name = "Pebble Keys 2 K380s", Kind = "keyboard",
+                Link = "Bluetooth", Index = 0xFF, Battery = 100, Firmware = "RBK 80.00, build 0011",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1B04, 0x1814, 0x1815, 0x40A3, 0x4521, 0x4531, 0x4540 } },
+            new FoundDevice { Key = "demo|m650", Name = "Signature M650", Kind = "mouse",
+                Link = "Bolt", Index = 4, WirelessId = 0xB02A, Battery = 100, Firmware = "RBM 16.10, build 0014",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1B04, 0x1815, 0x2201 } },
             new FoundDevice { Key = "demo|keypad", Name = "MX Creative Keypad", Kind = "device",
                 Link = "USB", Index = 0xFF, Firmware = "U1 66.00, build 0017",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1B04, 0x8040 } },

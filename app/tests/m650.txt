@@ -1,0 +1,43 @@
+open
+  1B04 fn0
+  1B04 fn1
+  1B04 fn1  01
+  1B04 fn1  02
+  1B04 fn2  00 52
+  1B04 fn1  03
+  1B04 fn2  00 53
+  1B04 fn3  00 53 02
+  1B04 fn1  04
+  1B04 fn2  00 56
+  1B04 fn3  00 56 02
+  1B04 fn1  05
+  1B04 fn2  00 D7
+  2201 fn1
+  2201 fn2
+  1B04 fn0
+  1B04 fn1
+  1B04 fn1  01
+  1B04 fn1  02
+  1B04 fn1  03
+  1B04 fn1  04
+  1B04 fn1  05
+  1B04 fn2  00 52
+  1B04 fn2  00 53
+  1B04 fn2  00 56
+  = status "2 buttons Logi Options+ had taken over work again." [Report] G-Lite preset=– [New…] […] View=Settings Speed=6 [Revert (off)]
+slide Speed 50
+  2201 fn3  00 0F A0
+  = status "Applied to the mouse." [Report] G-Lite preset=– [New…] […] View=Settings Speed=36 [Revert]
+pick View Bindings
+  = status "Applied to the mouse." [Report] G-Lite preset=– [New…] […] View=Bindings Middle click=Middle click Back=Back Forward=Forward [Revert]
+pick Back Forward
+  1B04 fn3  00 53 00 00 56
+  = status "Applied to the mouse." [Report] G-Lite preset=– [New…] […] View=Bindings Middle click=Middle click Back=Forward Forward=Forward [Revert]
+pick Middle click Back
+  1B04 fn3  00 52 00 00 53
+  = status "Applied to the mouse." [Report] G-Lite preset=– [New…] […] View=Bindings Middle click=Back Back=Forward Forward=Forward [Revert]
+press Revert changes
+  2201 fn3  00 03 E8
+  1B04 fn3  00 52 00 00 52
+  1B04 fn3  00 53 00 00 53
+  = status "" [Report] G-Lite preset=– [New…] […] View=Bindings Middle click=Middle click Back=Back Forward=Forward [Revert (off)]

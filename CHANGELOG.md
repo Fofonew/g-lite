@@ -5,10 +5,13 @@
 ### Added
 
 - MX Mechanical: a picture of the keyboard with its numpad, lit like the Mini's (Contrast dims the keys with light caps, its numpad's digits too), and a demo one, from a user's reports. On firmware 71.03 its backlight has everything the Mini's has (automatic, level, effects, fade delays, battery saving); on 71.02 only on and off and the effects, the level set by its own keys.
+- Signature M650 and Pebble Keys 2 K380s, from a user's reports, and a demo one of each. The M650 gets Pointer speed (400 to 4000 DPI) and its middle button, Back and Forward swapped among those it allows. The K380s gets its layout for this computer (Windows, macOS, iOS or ChromeOS), F1–F12 as media keys, turning off Caps Lock, Insert or the Windows key, Easy-Switch, and a picture of its keys, from a photo of the K380. Untried on real ones.
+- Device reports include the wheel's reporting (0x2130) and the lock keys (0x4220).
 
 ### Fixed
 
 - MX keyboards: changing the backlight while it's on Automatic (its effect, a fade delay, battery saving, on or off) no longer stores level 0 as the keyboard's level. The level it keeps is sent back as read.
+- The Layout row is wide enough for four layouts: ChromeOS, the K380s's fourth, was cut.
 - MX keyboards: turning the backlight on again lights it at the level shown. The MX Mechanical Mini reads its level as 0 while it's off, so it came back on dark (found by the macOS port).
 
 ## [0.1.4-beta] - 2026-12-01

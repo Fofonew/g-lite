@@ -5,7 +5,7 @@ using System.Collections.Generic;
 static class SelfTest
 {
     static readonly string[] LayoutFiles =
-        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json" };
+        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json", "k380.json" };
 
     static bool LightsM3(FakeG510 keyboard)
     {
@@ -1272,6 +1272,15 @@ static class SelfTest
             Check(keyIds.Count == keys && board.Ids.Length == board.Rows.Length, file + " has one key id per key");
             Check(keyIds.Where(i => i >= 0).All(i => (i >= 0x01 && i <= 0x6F) || (i >= 0x99 && i <= 0xFE)),
                 file + " key ids are lighting ids");
+        }
+        // A negative height sits at the bottom of its row: the K380's ↑ over ↓, with ← and → beside ↓.
+        using (var k380 = new KeyPicture(KeyLayout.Load("k380.json")))
+        {
+            var k380Names = KeyLayout.Load("k380.json").KeyNames();
+            int up = k380Names.IndexOf("↑"), down = k380Names.IndexOf("↓"), left = k380Names.IndexOf("←"), ctrl = k380Names.LastIndexOf("Ctrl");
+            Check(k380.XOf(up) == k380.XOf(down) && k380.YOf(down) > k380.YOf(up) && k380.YOf(left) == k380.YOf(down)
+                && k380.YOf(up) < k380.YOf(ctrl) && k380.YOf(down) > k380.YOf(ctrl) && k380.HeightInKeys == 5.5f,
+                "the K380's arrows: ↑ over ↓ in the bottom row's right corner, ← and → beside ↓; the top row half height");
         }
         var g815Layout = KeyLayout.Load("g815.json");
         var g815Names = g815Layout.Rows.SelectMany(row => row.Split('|')).Where(cell => !cell.StartsWith("_"))

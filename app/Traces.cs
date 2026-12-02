@@ -1081,6 +1081,57 @@ static class Traces
         finally { OtherDevicePage.OptionsPlusStopped = () => false; }
     }
 
+    // The Signature M650 (docs/reports/signaturem650-b02a.txt): Back and Forward given back from Logi Options+ when the screen opens,
+    // its speed (400 to 4000 DPI in steps of 100), Back remapped to Forward and the middle button to Back.
+    static string M650()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|m650", Name = "Signature M650", Kind = "mouse", Link = "Bolt", Index = 2, WirelessId = 0xB02A,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1B04, 0x1815, 0x2201 }
+        };
+        OtherDevicePage.OptionsPlusStopped = () => true;
+        try
+        {
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeOther.M650())))
+            {
+                script.Slide("Speed", 50);
+                script.Pick("View", "Bindings");
+                script.Pick("Back", "Forward");
+                script.Pick("Middle click", "Back");
+                script.Press("Revert changes");
+                return script.Text;
+            }
+        }
+        finally { OtherDevicePage.OptionsPlusStopped = () => false; }
+    }
+
+    // The Pebble Keys 2 K380s (docs/reports/pebblekeys2k380s-b377.txt), on the K380's picture: its F keys given back from Logi
+    // Options+ when the screen opens, Disable Insert, F1–F12, the ChromeOS layout for this computer, and Easy-Switch, whose second
+    // computer isn't paired.
+    static string K380s()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|k380s", Name = "Pebble Keys 2 K380s", Kind = "keyboard", Link = "Bluetooth", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1B04, 0x1814, 0x1815, 0x40A3, 0x4521, 0x4531, 0x4540 }
+        };
+        OtherDevicePage.OptionsPlusStopped = () => true;
+        try
+        {
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeOther.For(found))))
+            {
+                script.Press("Disable Insert");
+                script.Press("F1–F12 as media keys");
+                script.Pick("Layout", "ChromeOS");
+                script.Press("Revert changes");
+                script.Pick("Computer", "1: Desk PC");
+                return script.Text;
+            }
+        }
+        finally { OtherDevicePage.OptionsPlusStopped = () => false; }
+    }
+
     static string Keypad()
     {
         var found = new FoundDevice
@@ -1744,6 +1795,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("mxmasteroriginal", MxMasterOriginal);
         yield return new KeyValuePair<string, Func<string>>("mxmini", MxMini);
         yield return new KeyValuePair<string, Func<string>>("mxmechanical", MxMechanical);
+        yield return new KeyValuePair<string, Func<string>>("m650", M650);
+        yield return new KeyValuePair<string, Func<string>>("k380s", K380s);
         yield return new KeyValuePair<string, Func<string>>("keypad", Keypad);
     }
 

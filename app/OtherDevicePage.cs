@@ -65,7 +65,8 @@ class OtherDevicePage : DevicePage
     readonly BacklightPicture backlightPicture;
     KeyLayout isoModel;
     bool isoShown, pageShown;
-    const int HostsWidth = 336, PictureHeight = 168;
+    // Easy-Switch's three computers with their names, and up to four layouts (the K380s adds ChromeOS), which cut it at 240.
+    const int WidePickerWidth = 336, PictureHeight = 168;
 
     internal override bool Busy { get { return debounce.Enabled; } }
 
@@ -101,7 +102,8 @@ class OtherDevicePage : DevicePage
         rememberedAtLoad = remembered.Clone();
         keepsButtons = remembered.Buttons.Count > 0;
         var model = OtherDevice.Picture(found);
-        // The picture stays above the rows, which scroll under it. It only shows the backlight, so it takes no clicks.
+        // The picture stays above the rows, which scroll under it. It only shows the backlight, so it takes no clicks; a keyboard
+        // without one (the K380s) shows its keys unlit.
         if (model != null)
         {
             var ansi = KeyLayout.Load(model);
@@ -361,7 +363,7 @@ class OtherDevicePage : DevicePage
         {
             int y = platformRow = rows.Row(keysBox);
             Rows.Row(keysBox, y, "Layout", "For this computer");
-            platform = Rows.Picker(keysBox, y, "Layout", new string[0]);
+            platform = Rows.Picker(keysBox, y, "Layout", new string[0], WidePickerWidth);
             platform.Picked += picked => Change(OtherSettings.Platform, picked);
         }
         if (found.Has(0x40A3))
@@ -503,7 +505,7 @@ class OtherDevicePage : DevicePage
         hostsBox = rows.Section("Easy-Switch", out heading);
         int y = rows.Row(hostsBox);
         Rows.Row(hostsBox, y, "Computer", "Switching sends the " + Noun + " there");
-        hosts = Rows.Picker(hostsBox, y, "Computer", new string[0], HostsWidth);
+        hosts = Rows.Picker(hostsBox, y, "Computer", new string[0], WidePickerWidth);
         hosts.Picked += AskSwitch;
     }
 

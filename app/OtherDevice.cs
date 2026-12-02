@@ -145,6 +145,8 @@ static class OtherDevice
         if (found.ShortName.StartsWith("MX Mechanical Mini", StringComparison.OrdinalIgnoreCase)) return "mx-mechanical-mini.json";
         if (found.ShortName.StartsWith("MX Mechanical", StringComparison.OrdinalIgnoreCase)) return "mx-mechanical.json";
         if (found.ShortName.StartsWith("Craft", StringComparison.OrdinalIgnoreCase)) return "craft.json";
+        // The K380 and the Pebble Keys 2 K380s, whose controls (docs/reports/pebblekeys2k380s-b377.txt) match the K380's keys.
+        if (found.ShortName.IndexOf("K380", StringComparison.OrdinalIgnoreCase) >= 0) return "k380.json";
         return found.ShortName.StartsWith("MX Keys S", StringComparison.OrdinalIgnoreCase) ? "mx-keys-s.json" : null;
     }
 

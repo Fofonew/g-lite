@@ -27,6 +27,9 @@ static class Report
         { 0x2110, new[] { 0 } },
         { 0x2111, new[] { 0, 1 } },
         { 0x2121, new[] { 0, 1, 3 } },
+        // 0x2130 fn 0: b0 bit 0 set when the wheel reports through HID++ instead of HID (Solaar's get_lowres_wheel_status; fn 1 sets
+        // it). 0x4220 fn 0: the lock keys on (OpenLogi's lock_key_state.rs).
+        { 0x2130, new[] { 0 } },
         { 0x2150, new[] { 0, 1 } },
         { 0x2100, new[] { 0 } },
         { 0x2201, new[] { 0, 1, 2 } },
@@ -34,6 +37,7 @@ static class Report
         { 0x40A3, new[] { 0 } },
         { 0x4521, new[] { 0, 1 } },
         { 0x4531, new[] { 0, 1, 2 } },
+        { 0x4220, new[] { 0 } },
         { 0x4540, new[] { 0 } },
         { 0x4600, new[] { 0, 1 } },
         { 0x6501, new[] { 0 } },
@@ -82,7 +86,8 @@ static class Report
         { 0x0020, "config change" }, { 0x1000, "battery" }, { 0x1001, "battery voltage" }, { 0x1004, "battery" },
         { 0x1300, "LED control" }, { 0x1814, "change host" }, { 0x1815, "hosts info" }, { 0x1982, "backlight" },
         { 0x1990, "illumination" }, { 0x1B04, "controls" }, { 0x1D4B, "wireless status" }, { 0x1F20, "battery and auto-off" },
-        { 0x2110, "SmartShift" }, { 0x2111, "SmartShift" }, { 0x2121, "scroll wheel" }, { 0x2150, "thumb wheel" },
+        { 0x2110, "SmartShift" }, { 0x2111, "SmartShift" }, { 0x2121, "scroll wheel" }, { 0x2130, "scroll wheel, low resolution" },
+        { 0x2150, "thumb wheel" }, { 0x2250, "XY stats" }, { 0x4220, "lock keys" },
         { 0x2201, "DPI" }, { 0x2202, "DPI, X and Y" }, { 0x8061, "report rate, to 8 kHz" }, { 0x4540, "keyboard layout" },
         { 0x40A3, "F1–F12" }, { 0x4521, "disable keys" }, { 0x4531, "layout for each computer" }, { 0x4600, "crown" },
         { 0x1C00, "key assignments" }, { 0x2100, "vertical scrolling" }, { 0x6501, "gestures" },
@@ -404,6 +409,8 @@ static class Report
             case 0x2110: reader.Show("smartshift", id, 0); break;
             case 0x2111: reader.Show("capabilities", id, 0); reader.Show("smartshift", id, 1); break;
             case 0x2150: reader.Show("info", id, 0); reader.Show("status", id, 1); break;
+            case 0x2130: reader.Show("reporting", id, 0); break;
+            case 0x4220: reader.Show("lock keys", id, 0); break;
             case 0x1982: reader.Show("config", id, 0); reader.Show("info", id, 2); break;
             case 0x1814: reader.Show("hosts", id, 0); break;
             case 0x1815:
