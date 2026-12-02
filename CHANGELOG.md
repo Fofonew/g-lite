@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- MX Mechanical: a picture of the keyboard with its numpad, lit like the Mini's, and a demo one, from a user's reports. On firmware 71.03 its backlight has everything the Mini's has (automatic, level, effects, fade delays, battery saving); on 71.02 only on and off and the effects, the level set by its own keys.
+
 ## [0.1.4-beta] - 2026-12-01
 
 ### Added

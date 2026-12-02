@@ -1239,11 +1239,20 @@ class FakeOther : Hidpp
     // software in what it supports.
     public static readonly byte[] FirstMiniBacklight = { 0x01, 0x05, 0x05, 0x7F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
-    // The MX Mechanical Mini on firmware 72.03 (v3), from its report: manual, level 7, the seven effects, fading after 10 min.
+    // The MX Mechanical Mini on firmware 72.03 (v3), from its report: manual, level 7, the seven effects, fading after 10 min. The
+    // MX Mechanical on firmware 71.03 (v3), from its report: automatic, battery saving, the seven effects, fading after 30 s, 30 s
+    // and 300 s, level 2 of 8 lit and Random.
     public static FakeOther For(FoundDevice found)
     {
         if (OtherDevice.Picture(found) == "craft.json") return Craft();
         var device = new FakeOther();
+        if (OtherDevice.Picture(found) == "mx-mechanical.json")
+        {
+            device.Backlight = new byte[] { 0x01, 0x0D, 0x3D, 0x7F, 0x00, 0x02, 0x06, 0x00, 0x06, 0x00, 0x3C, 0x00, 0, 0, 0, 0 };
+            device.Level = 2;
+            device.Effect = 5;
+            return device;
+        }
         if (OtherDevice.Picture(found) != "mx-mechanical-mini.json") return device;
         device.Backlight = new byte[] { 0x01, 0x1D, 0x3D, 0x7F, 0x00, 0x07, 0x78, 0x00, 0x78, 0x00, 0x78, 0x00, 0, 0, 0, 0 };
         device.Level = 7;
@@ -1504,6 +1513,9 @@ static class DemoDevices
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1814, 0x1815, 0x1982, 0x40A3, 0x4521, 0x4540 } },
             new FoundDevice { Key = "demo|mxmini", Name = "MX Mechanical Mini", Kind = "keyboard",
                 Link = "Bluetooth", Index = 0xFF, Battery = 50, Firmware = "RBK 72.03, build 0014",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1814, 0x1815, 0x1982, 0x40A3, 0x4521, 0x4540 } },
+            new FoundDevice { Key = "demo|mxmechanical", Name = "MX Mechanical", Kind = "keyboard",
+                Link = "Bluetooth", Index = 0xFF, Battery = 30, Firmware = "RBK 71.03, build 0021",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1814, 0x1815, 0x1982, 0x40A3, 0x4521, 0x4540 } },
             new FoundDevice { Key = "demo|craft", Name = "Craft Advanced Keyboard", Kind = "keyboard",
                 Link = "Unifying", Index = 1, WirelessId = 0x4066, Battery = 90, Firmware = "MPK 07.01, build 0015",

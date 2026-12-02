@@ -143,6 +143,7 @@ static class OtherDevice
     public static string Picture(FoundDevice found)
     {
         if (found.ShortName.StartsWith("MX Mechanical Mini", StringComparison.OrdinalIgnoreCase)) return "mx-mechanical-mini.json";
+        if (found.ShortName.StartsWith("MX Mechanical", StringComparison.OrdinalIgnoreCase)) return "mx-mechanical.json";
         if (found.ShortName.StartsWith("Craft", StringComparison.OrdinalIgnoreCase)) return "craft.json";
         return found.ShortName.StartsWith("MX Keys S", StringComparison.OrdinalIgnoreCase) ? "mx-keys-s.json" : null;
     }

@@ -20,6 +20,7 @@ Reports from G-Lite's Report button, kept as they were sent, so the facts in the
 | [k295-4023.txt](k295-4023.txt) | K270/K295 "Wireless Keyboard" (4023), through its receiver | RQK 49.00, build 0029 | 2026-11-19 | [K295.md](../K295.md) |
 | [mxkeyss-b378.txt](mxkeyss-b378.txt) | MX Keys S (Bluetooth B378), Swiss layout | RBK 81.02, build 0017 | 2026-11-17 | [other-devices.md](../other-devices.md) |
 | [mxmechanicalmini-b367.txt](mxmechanicalmini-b367.txt) | MX Mechanical Mini (Bluetooth B367), Swiss layout, after Logi Options+ updated its firmware | RBK 72.03, build 0014 | 2026-11-26 | [other-devices.md](../other-devices.md) |
+| [mxmechanical-b366.txt](mxmechanical-b366.txt) | MX Mechanical (Bluetooth B366), a user's, from a macOS fork of G-Lite, after a firmware update | RBK 71.03, build 0021 | 2026-12-02 | [other-devices.md](../other-devices.md), `FakeOther.For` in `app/Fake.cs` |
 | [craft-4066.txt](craft-4066.txt) | Craft Advanced Keyboard (4066, Bluetooth B350), through a Unifying receiver | MPK 07.01, build 0015 | 2026-11-28 | [other-devices.md](../other-devices.md) |
 | [mxmaster-4069.txt](mxmaster-4069.txt) | "Wireless Mouse MX Master" (4069, Bluetooth B01E), through a Unifying receiver | MPM 12.10, build 0005 | 2026-11-28 | [other-devices.md](../other-devices.md) |
 | [mxcreativekeypad-c354.txt](mxcreativekeypad-c354.txt) | MX Creative Keypad (USB C354) | U1 66.00, build 0017 | 2026-11-12 | [other-devices.md](../other-devices.md) |
