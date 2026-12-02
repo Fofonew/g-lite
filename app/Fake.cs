@@ -1174,7 +1174,7 @@ class FakeOther : Hidpp
     public byte[][] Persistent = new byte[0][];
     byte[][] persistentDefaults = new byte[0][];
     // 0x1815's computers: null is one not paired.
-    public string[] HostNames = { "Desk PC", "MacBook" };
+    public string[] HostNames = { "Desk PC", "MacBook", null };
     // 0x2201 fn 1: the MX Master 3S's DPIs, 200 to 8000 in steps of 50.
     public byte[] DpiList = { 0x00, 0x00, 0xC8, 0xE0, 0x32, 0x1F, 0x40 };
     // 0x4521 fn 0: Caps Lock, Scroll Lock, Insert and the Windows key, as on the MX Mechanical Mini.
@@ -1256,12 +1256,13 @@ class FakeOther : Hidpp
         device.Reporting = new byte[] { 0x00, 0x00, 0x00, 0x01, 0x01, 0x00 };
         device.Remaps = new int[6];
         device.DpiList = new byte[] { 0x00, 0x01, 0x90, 0xE0, 0x64, 0x0F, 0xA0 };
+        device.HostNames = new[] { "Desk PC" };
         return device;
     }
 
     // The Pebble Keys 2 K380s (docs/reports/pebblekeys2k380s-b377.txt): its 15 controls and how they report, Logi Options+ having
-    // diverted F4 to F12 and Volume up; Caps Lock, Insert and the Windows key can be disabled; the second computer isn't paired and
-    // the third, a Mac, is in use; four layouts, ChromeOS the fourth.
+    // diverted F4 to F12 and Volume up; Caps Lock, Insert and the Windows key can be disabled; the second computer isn't paired (it
+    // reads layout FF); four layouts, ChromeOS the fourth. The report came from the third computer, a Mac; here the first is in use.
     public static FakeOther K380s()
     {
         var device = new FakeOther();
@@ -1275,7 +1276,6 @@ class FakeOther : Hidpp
         device.Remaps = new int[15];
         device.Disableable = 0x19;
         device.HostNames = new[] { "Desk PC", null, "MacBook" };
-        device.Host = 2;
         device.Platforms = new byte[] { 0, 0xFF, 1 };
         device.PlatformSystems = new[] { 0x1500, 0x2000, 0x4000, 0x0800 };
         device.LayoutCode = 0x02;
@@ -1378,7 +1378,7 @@ class FakeOther : Hidpp
                 }
                 break;
             case 0x1814:
-                if (fn == 0) { reply[0] = 3; reply[1] = (byte)Host; reply[2] = 1; }
+                if (fn == 0) { reply[0] = (byte)HostNames.Length; reply[1] = (byte)Host; reply[2] = 1; }
                 break;
             case 0x4540:
                 if (fn == 0) reply[0] = LayoutCode;
@@ -1443,7 +1443,7 @@ class FakeOther : Hidpp
                 reply[0] = fn == 0 ? Disableable : (byte)DisabledKeys;
                 break;
             case 0x1815:
-                if (fn == 0) { reply[0] = 0x1F; reply[1] = 0x0E; reply[2] = 3; reply[3] = 0xFF; }
+                if (fn == 0) { reply[0] = 0x1F; reply[1] = 0x0E; reply[2] = (byte)HostNames.Length; reply[3] = 0xFF; }
                 if (fn == 1)
                 {
                     bool paired = parameters[0] < HostNames.Length && HostNames[parameters[0]] != null;

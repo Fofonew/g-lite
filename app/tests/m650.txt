@@ -24,7 +24,7 @@ open
   1B04 fn2  00 52
   1B04 fn2  00 53
   1B04 fn2  00 56
-  = status "2 buttons Logi Options+ had taken over work again." [Report] G-Lite preset=– [New…] […] View=Settings Speed=6 [Revert (off)]
+  = status "Logi Options+ had taken over 2 buttons. They work again." [Report] G-Lite preset=– [New…] […] View=Settings Speed=6 [Revert (off)]
 slide Speed 50
   2201 fn3  00 0F A0
   = status "Applied to the mouse." [Report] G-Lite preset=– [New…] […] View=Settings Speed=36 [Revert]

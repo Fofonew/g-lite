@@ -1125,7 +1125,8 @@ static class Traces
                 script.Press("F1–F12 as media keys");
                 script.Pick("Layout", "ChromeOS");
                 script.Press("Revert changes");
-                script.Pick("Computer", "1: Desk PC");
+                script.Pick("Computer", "2: –");
+                script.Pick("Computer", "3: MacBook");
                 return script.Text;
             }
         }

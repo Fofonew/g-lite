@@ -43,7 +43,7 @@ open
   1815 fn1  01
   1815 fn1  02
   1815 fn3  02
-  40A3 fn0  02
+  40A3 fn0
   4521 fn0
   4521 fn1
   4531 fn0
@@ -51,22 +51,24 @@ open
   4531 fn1  01
   4531 fn1  02
   4531 fn1  03
-  4531 fn2  02
+  4531 fn2
   4540 fn0
-  = status "10 keys Logi Options+ had taken over work again." [Report] G-Lite preset=– [New…] […] Layout=macOS F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=off Disable Windows key=off Computer=3: MacBook [Revert (off)]
+  = status "Logi Options+ had taken over 10 keys. They work again." [Report] G-Lite preset=– [New…] […] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC [Revert (off)]
 press Disable Insert
   4521 fn2  08
-  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Layout=macOS F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=on Disable Windows key=off Computer=3: MacBook [Revert]
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=on Disable Windows key=off Computer=1: Desk PC [Revert]
 press F1–F12 as media keys
-  40A3 fn1  02
-  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Layout=macOS F1–F12 as media keys=off Disable Caps Lock=off Disable Insert=on Disable Windows key=off Computer=3: MacBook [Revert]
+  40A3 fn1
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Layout=Windows F1–F12 as media keys=off Disable Caps Lock=off Disable Insert=on Disable Windows key=off Computer=1: Desk PC [Revert]
 pick Layout ChromeOS
-  4531 fn3  02 03
-  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Layout=ChromeOS F1–F12 as media keys=off Disable Caps Lock=off Disable Insert=on Disable Windows key=off Computer=3: MacBook [Revert]
+  4531 fn3  00 03
+  = status "Applied to the keyboard." [Report] G-Lite preset=– [New…] […] Layout=ChromeOS F1–F12 as media keys=off Disable Caps Lock=off Disable Insert=on Disable Windows key=off Computer=1: Desk PC [Revert]
 press Revert changes
-  40A3 fn1  02 01
+  40A3 fn1  00 01
   4521 fn2
-  4531 fn3  02 01
-  = status "" [Report] G-Lite preset=– [New…] […] Layout=macOS F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=off Disable Windows key=off Computer=3: MacBook [Revert (off)]
-pick Computer 1: Desk PC
-  = status "Switch the keyboard to Desk PC? It leaves this PC until you switch back." [Report] G-Lite preset=– [New…] […] Layout=macOS F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=off Disable Windows key=off Computer=3: MacBook [Switch] [Revert (off)]
+  4531 fn3
+  = status "" [Report] G-Lite preset=– [New…] […] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC [Revert (off)]
+pick Computer 2: –
+  = status "Nothing is paired on computer 2 yet. Pair it with the Easy-Switch button first." [Report] G-Lite preset=– [New…] […] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC [Revert (off)]
+pick Computer 3: MacBook
+  = status "Switch the keyboard to MacBook? It leaves this PC until you switch back." [Report] G-Lite preset=– [New…] […] Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC [Switch] [Revert (off)]

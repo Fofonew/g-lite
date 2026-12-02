@@ -1277,9 +1277,10 @@ static class SelfTest
         using (var k380 = new KeyPicture(KeyLayout.Load("k380.json")))
         {
             var k380Names = KeyLayout.Load("k380.json").KeyNames();
-            int up = k380Names.IndexOf("↑"), down = k380Names.IndexOf("↓"), left = k380Names.IndexOf("←"), ctrl = k380Names.LastIndexOf("Ctrl");
+            int up = k380Names.IndexOf("↑"), down = k380Names.IndexOf("↓"), left = k380Names.IndexOf("←"),
+                rightControl = k380Names.LastIndexOf("Ctrl");
             Check(k380.XOf(up) == k380.XOf(down) && k380.YOf(down) > k380.YOf(up) && k380.YOf(left) == k380.YOf(down)
-                && k380.YOf(up) < k380.YOf(ctrl) && k380.YOf(down) > k380.YOf(ctrl) && k380.HeightInKeys == 5.5f,
+                && k380.YOf(up) < k380.YOf(rightControl) && k380.YOf(down) > k380.YOf(rightControl) && k380.HeightInKeys == 5.5f,
                 "the K380's arrows: ↑ over ↓ in the bottom row's right corner, ← and → beside ↓; the top row half height");
         }
         var g815Layout = KeyLayout.Load("g815.json");

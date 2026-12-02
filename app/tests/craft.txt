@@ -116,7 +116,7 @@ open
   4531 fn1  01
   4531 fn1  02
   4531 fn2
-  = status "The crown and 15 keys Logi Options+ had taken over work again." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Backlight=on Level=9 (off) Crown mode=Ratchet Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off [Revert (off)] Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
+  = status "Logi Options+ had taken over the crown and 15 keys. They work again." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Backlight=on Level=9 (off) Crown mode=Ratchet Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off [Revert (off)] Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC
 pick Crown mode Free spin
   4600 fn2  00 01
   = status "Applied to the keyboard." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Backlight=on Level=9 (off) Crown mode=Free spin Layout=Windows F1–F12 as media keys=on Disable Caps Lock=off [Revert] Disable Scroll Lock=off Disable Insert=off Disable Windows key=off Computer=1: Desk PC

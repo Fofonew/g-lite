@@ -172,8 +172,10 @@ class OtherDevicePage : DevicePage
         if (otherGestures > 0) parts.Add(otherGestures + (otherGestures == 1 ? " gesture" : " gestures"));
         string key = found.Kind == "mouse" ? " button" : " key";
         if (released > 0) parts.Add(released + key + (released == 1 ? "" : "s"));
-        for (int index = 1; index < parts.Count; index++) parts[index] = parts[index].Replace("The ", "the ");
-        if (parts.Count > 0) releasedNote = string.Join(" and ", parts) + " Logi Options+ had taken over work again.";
+        bool several = parts.Count > 1 || released > 1 || otherGestures > 1;
+        if (parts.Count > 0)
+            releasedNote = "Logi Options+ had taken over " + string.Join(" and ", parts).Replace("The ", "the ")
+                + (several ? ". They work again." : ". It works again.");
     }
 
     // When Settings stops Logi Options+. A device that's away (switched, asleep) fails quietly: it gets its keys back when it

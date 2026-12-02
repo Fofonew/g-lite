@@ -43,7 +43,7 @@ open
   1B04 fn2  00 C3
   1B04 fn2  00 C4
   1814 fn0
-  = status "The thumb wheel and 4 buttons Logi Options+ had taken over work again." [Report] G-Lite preset=– [New…] […] View=Settings Speed=16 Wheel mode=Ratchet SmartShift=on Switch to free spin at=9 Invert scrolling=off Natural scrolling=on Computer=1 [Revert (off)]
+  = status "Logi Options+ had taken over the thumb wheel and 4 buttons. They work again." [Report] G-Lite preset=– [New…] […] View=Settings Speed=16 Wheel mode=Ratchet SmartShift=on Switch to free spin at=9 Invert scrolling=off Natural scrolling=on Computer=1 [Revert (off)]
 pick Wheel mode Free spin
   2110 fn1  01
   = status "Applied to the mouse." [Report] G-Lite preset=– [New…] […] View=Settings Speed=16 Wheel mode=Free spin SmartShift=on Switch to free spin at=9 Invert scrolling=off Natural scrolling=on Computer=1 [Revert]

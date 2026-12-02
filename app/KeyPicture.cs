@@ -65,25 +65,27 @@ class KeyPicture : DrawnControl
         foreach (var row in layout.Rows)
         {
             float x = 0, tall = 0;
+            // A negative height is a key that tall at the bottom of its row: the K380's ← ↓ →, under and beside ↑ (a gap of -1
+            // goes back under it). They're moved down once the row's height is known.
+            var lowered = new List<int>();
             foreach (var token in row.Split('|'))
             {
                 if (token.StartsWith("_")) { x += float.Parse(token.Substring(1), CultureInfo.InvariantCulture); continue; }
                 var parts = token.Split(':');
                 float keyWidth = parts.Length > 1 ? float.Parse(parts[1], CultureInfo.InvariantCulture) : 1;
                 float keyHeight = parts.Length > 2 ? float.Parse(parts[2], CultureInfo.InvariantCulture) : 1;
-                // A negative height is a key that tall at the bottom of its row: the K380's ← ↓ →, under and beside ↑ (a gap of -1
-                // goes back under it).
-                float top = keyHeight < 0 ? heightInKeys + 1 + keyHeight : heightInKeys;
+                if (keyHeight < 0) lowered.Add(keys.Count);
                 keyHeight = Math.Abs(keyHeight);
                 if (parts.Length > 3) lips[keys.Count] = float.Parse(parts[3], CultureInfo.InvariantCulture);
                 if (layout.Shaped != null && layout.Shaped.Contains(parts[0])) shaped.Add(keys.Count);
-                keys.Add(new RectangleF(x, top, keyWidth, keyHeight));
+                keys.Add(new RectangleF(x, heightInKeys, keyWidth, keyHeight));
                 names.Add(parts[0]);
                 x += keyWidth;
                 // A key taller than a row (the numpad's + and Enter) hangs into the next one, which leaves a gap for it.
                 tall = Math.Max(tall, Math.Min(keyHeight, 1));
                 widthInKeys = Math.Max(widthInKeys, x);
             }
+            foreach (int key in lowered) keys[key] = new RectangleF(keys[key].X, heightInKeys + tall - keys[key].Height, keys[key].Width, keys[key].Height);
             heightInKeys += tall > 0 ? tall : x;
         }
         ids = layout.KeyIds();
