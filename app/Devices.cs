@@ -194,7 +194,8 @@ static class Devices
     static readonly Dictionary<int, string> Others = new Dictionary<int, string> { { 0x4023, "K270/K295" } };
 
     // Devices that don't name themselves as sold: the original PRO X SUPERLIGHT answers PRO X Wireless, the headset's name
-    // (docs/reports/proxsuperlight-4093.txt). Matched on the model IDs in 0x0003, which it gives on the cable too.
+    // (docs/reports/proxsuperlight-4093.txt). Matched on the model IDs in 0x0003, which it gives on the cable too, or on the
+    // wireless ID while it's asleep. Its backups move with the new settings key: the headset makes none.
     static readonly Dictionary<int, string> Renamed = new Dictionary<int, string> { { 0x4093, "PRO X SUPERLIGHT" } };
 
     public static List<FoundDevice> Scan()
@@ -225,8 +226,13 @@ static class Devices
             device.BatteryGoodOrLowOnly = true;
         }
         foreach (var device in all)
-            foreach (var entry in Renamed.Where(entry => Regex.IsMatch(device.Models, @"\bLIGHTSPEED " + entry.Key.ToString("X4") + @"\b")))
+            foreach (var entry in Renamed.Where(entry => device.WirelessId == entry.Key
+                || Regex.IsMatch(device.Models, @"\bLIGHTSPEED " + entry.Key.ToString("X4") + @"\b")))
+            {
+                var oldKey = device.SettingsKey;
                 device.Name = entry.Value;
+                Backups.Move(oldKey, device.SettingsKey);
+            }
         foreach (var device in all.Where(device => device.IsLitra)) device.Kind = "light";
         foreach (var device in all.Where(device => !device.Asleep && device.WirelessId != 0))
             Settings.Set("seen." + device.WirelessId.ToString("X4"), device.Name + "|" + device.Kind);

@@ -117,7 +117,16 @@ static class Backups
 
     public static void Move(string from, string to)
     {
-        try { if (Directory.Exists(Folder(from)) && !Directory.Exists(Folder(to))) Directory.Move(Folder(from), Folder(to)); }
+        try
+        {
+            if (!Directory.Exists(Folder(from))) return;
+            if (!Directory.Exists(Folder(to))) { Directory.Move(Folder(from), Folder(to)); return; }
+            // Both exist when the device was already seen under its new key (the PRO X SUPERLIGHT, renamed after a write in 0.1.4).
+            // Each folder's first backup stays one.
+            foreach (var file in Directory.GetFiles(Folder(from)))
+                File.Move(file, Path.Combine(Folder(to), Path.GetFileName(file)));
+            Directory.Delete(Folder(from));
+        }
         catch (Exception) { }
     }
 

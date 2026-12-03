@@ -510,7 +510,7 @@ class MousePage : DevicePage
     {
         if (seconds == MouseProtocol.DefaultTimeout) return "Mouse's default";
         if (seconds < 60) return seconds + " s";
-        if (seconds < 3600) return seconds / 60 + " min" + (seconds % 60 > 0 ? " " + seconds % 60 + " s" : "");
+        if (seconds < 3600 || seconds % 60 > 0) return seconds / 60 + " min" + (seconds % 60 > 0 ? " " + seconds % 60 + " s" : "");
         return seconds / 3600 + " h" + (seconds % 3600 >= 60 ? " " + seconds % 3600 / 60 + " min" : "");
     }
 

@@ -13,7 +13,7 @@
 
 ### Changed
 
-- The original PRO X SUPERLIGHT is listed under that name instead of PRO X Wireless, the name it gives itself, which is also the headset's. Its presets are kept apart from the headset's, so presets saved for it before are no longer shown. Saving to it, its button bindings, switching profiles, restoring the factory profile and restoring a backup are confirmed on a real one. The demo one has a real one's profiles.
+- The original PRO X SUPERLIGHT is listed under that name instead of PRO X Wireless, the name it gives itself, which is also the headset's. Its presets are kept apart from the headset's, so presets saved for it before are no longer shown; its backups move with it. Saving to it, its button bindings, switching profiles, restoring the factory profile and restoring a backup are confirmed on a real one. The demo one has a real one's profiles.
 - With five profiles in the footer, a long list of changes waiting for the save is shortened to "Changes take effect when saved" instead of being cut.
 
 ### Fixed

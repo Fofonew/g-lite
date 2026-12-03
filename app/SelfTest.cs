@@ -110,6 +110,12 @@ static class SelfTest
         saved = Backups.List("T");
         Check(saved.Count == Backups.Keep + 1 && saved.Count(entry => entry.First) == 1 && saved.Last().First,
             "the first backup stays, with the last ten");
+        G515Profile.Store(keyboard, blue);
+        Backups.Save("U", G515Profile.Read(keyboard));
+        Backups.Move("T", "U");
+        saved = Backups.List("U");
+        Check(saved.Count == Backups.Keep + 2 && saved.Count(entry => entry.First) == 2
+            && !System.IO.Directory.Exists(Backups.Folder("T")), "backups moved to a folder that exists merge into it");
         System.IO.Directory.Delete(Backups.Root, true);
 
         var dpis = MouseProtocol.DpiList(Hex("000064e0326400"));
