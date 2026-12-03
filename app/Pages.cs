@@ -380,7 +380,6 @@ abstract class DevicePage : Control, IPage
     public void Reconnected()
     {
         if (!ReopensWhenFound) return;
-        Log.Add(DeviceLabel, "found", "connected again");
         RunOnDevice(hidpp => { if (!session.OpenedNow) Opened(hidpp); }, null, message => { });
     }
 
@@ -422,6 +421,9 @@ abstract class DevicePage : Control, IPage
         ShowStatus(text, true);
         status.Error = true;
     }
+
+    // The status needs more than its two lines (StatusLine.Cut).
+    protected bool StatusCut { get { return status.Cut; } }
 
     protected void ShowStatusLater(string text, bool warn) { if (IsHandleCreated) BeginInvoke((Action)(() => ShowStatus(text, warn))); }
 

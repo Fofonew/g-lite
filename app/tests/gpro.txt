@@ -35,6 +35,7 @@ open
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert (off)] [Save to mouse (off)]
@@ -147,6 +148,7 @@ press Save to mouse
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=500 Effect=Static <Your color> Brightness=60 Speed=63 (off) [Revert (off)] [Save to mouse (off)]
@@ -282,6 +284,7 @@ menu Backups > Restore the factory profile
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Restored the factory profile" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert (off)] [Save to mouse (off)]

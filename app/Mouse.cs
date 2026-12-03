@@ -52,6 +52,9 @@ class MouseLight
 class MouseSettings
 {
     public int Dpi = 800, Rate, Stage = -1;
+    // Seconds idle before the mouse sleeps and turns off, as its profile holds them (MouseProtocol.DefaultTimeout for its own);
+    // -1 leaves them. Not in presets.
+    public int Sleep = -1, PowerOff = -1;
     public MouseLight Light;
     public byte[][] Buttons;
 
@@ -59,7 +62,7 @@ class MouseSettings
     {
         return new MouseSettings
         {
-            Dpi = Dpi, Rate = Rate, Stage = Stage,
+            Dpi = Dpi, Rate = Rate, Stage = Stage, Sleep = Sleep, PowerOff = PowerOff,
             Light = Light == null ? null : Light.Clone(),
             Buttons = Bindings.Copy(Buttons)
         };

@@ -46,6 +46,8 @@ static class MouseProtocol
     public class State
     {
         public int Dpi, Stage = -1, Rate;
+        // The profile's sleep and power-off timeouts (TimeoutsAt), formats 1 to 5 only; -1 otherwise.
+        public int Sleep = -1, PowerOff = -1;
         public int[] Dpis = new int[0], Stages = new int[0], Rates = new int[0];
         public bool Onboard, ProfileOk = true, Flash, Fresh, CanInvert, Inverted, Wired;
         // 0x8100 fn 2 answered other than 1: run from the PC, its onboard profiles ignored (DevicePage.LeaveHostMode).
@@ -104,7 +106,7 @@ static class MouseProtocol
         // Format 4 (the original PRO X SUPERLIGHT) has format 3's layout up to 0xD0: GFlick (wrote one and read it back) and
         // onboard-lite (saved on one, wired and over LIGHTSPEED) both use it, and with g502-hub and libratbag treat formats 1–5 alike
         // there. So does format 5 (the G502 X PLUS: GOMM), per OMM's layout builders too (docs/research/omm). Both have a write counter
-        // at 0x12 and timeouts at 0x1C and 0x1E, which G-Lite doesn't touch, and their LED records are left as they are, but for
+        // at 0x12, which G-Lite doesn't touch, and their LED records are left as they are, but for
         // format 4's on a mouse that lights through 0x8071 (SavesRgbLight) (docs/newer-mice.md). Format 1 (the original G502, C07D)
         // has it too, with nothing from 0xD0 (its lights are 0x1300) and 256-byte sectors: its report (docs/reports/g502-c07d.txt) has the live DPI at the default stage, the buttons at 0x20, the name
         // at 0xA0 and a valid CRC in the last two bytes; libratbag and g502-hub read formats 1 to 5 alike there.
@@ -233,6 +235,11 @@ static class MouseProtocol
     public const int ReportIntervalAt = 0x00, DefaultStageAt = 0x01, StagesAt = 0x03, StageCount = 5, ButtonsAt = 0x20, ButtonLength = 4,
         NameAt = 0xA0, NameLength = 0x30, LightRecordsAt = 0xD0, LightRecordLength = 11;
 
+    // Formats 1 to 5: the sleep and power-off timeouts in seconds, little-endian, at 0x1C and 0x1E (libratbag, GFlick, g502-hub). A
+    // G502 X LIGHTSPEED's profiles read 60 and 300 there (docs/reports/g502x-409f.txt), which only little-endian makes sense of
+    // (OMM's builders write them big-endian); FFFF, as on a G Pro Wireless and a PRO X SUPERLIGHT, leaves the mouse's own.
+    public const int TimeoutsAt = 0x1C, DefaultTimeout = 0xFFFF;
+
     // Formats 6 to 8: the rate as a 0x8061 index, the receiver's at 0 and the cable's at 1 (Featherweight changed byte 0 on a
     // SUPERLIGHT 2 and its live rate over the receiver followed), the default stage at 2, five 5-byte stage records from 4 (X and Y
     // little-endian, lift-off), the buttons from 0x30 (docs/newer-mice.md).
@@ -330,6 +337,13 @@ static class MouseProtocol
         built[DefaultStageAt] = (byte)i;
         if (want.Rate > 0 && want.Rate <= 1000) built[ReportIntervalAt] = (byte)(1000 / want.Rate);
         if (want.Buttons != null) CopyButtons(built, want.Buttons, ButtonsAt);
+        int[] timeouts = { want.Sleep, want.PowerOff };
+        for (int j = 0; j < 2; j++)
+            if (timeouts[j] > 0)
+            {
+                built[TimeoutsAt + 2 * j] = (byte)timeouts[j];
+                built[TimeoutsAt + 1 + 2 * j] = (byte)(timeouts[j] >> 8);
+            }
         if (want.Light != null)
             for (int zone = 0; zone < Math.Min(zones, 2); zone++)
             {
@@ -581,6 +595,20 @@ static class MouseProtocol
         };
     }
 
+    // Only a mouse whose factory profile sets the timeouts is taken to use them: a PRO X SUPERLIGHT, whose factory profile leaves
+    // them at FFFF, turned off after 5 minutes with 10 saved, after the save's reload and after a restart (2026-12-03). A G502 X
+    // LIGHTSPEED's holds 60 and 300 (docs/reports/g502x-409f.txt).
+    static bool UsesTimeouts(Hidpp hidpp, byte feature, State state)
+    {
+        try
+        {
+            var factory = state.Sector >= 0x100 ? state.Profile : Memory(hidpp, feature, FactorySector(state), 0x10);
+            int at = state.Sector >= 0x100 ? TimeoutsAt : TimeoutsAt - 0x10;
+            return factory.Skip(at).Take(4).Any(value => value != 0xFF);
+        }
+        catch (HidppError) { return false; }
+    }
+
     static byte[] Memory(Hidpp hidpp, byte feature, int sector, int offset)
     {
         return hidpp.Call(feature, 5, (byte)(sector >> 8), (byte)sector, (byte)(offset >> 8), (byte)offset);
@@ -724,6 +752,11 @@ static class MouseProtocol
                     {
                         state.Stages = StagesOf(state.Profile);
                         state.Buttons = ButtonsOf(state.Profile, ButtonsAt, state.ButtonCount);
+                        if (State.ClassicFormat(state.Format) && state.ProfileOk && UsesTimeouts(hidpp, profilesFeature, state))
+                        {
+                            state.Sleep = state.Profile[TimeoutsAt] | state.Profile[TimeoutsAt + 1] << 8;
+                            state.PowerOff = state.Profile[TimeoutsAt + 2] | state.Profile[TimeoutsAt + 3] << 8;
+                        }
                         if (logo >= 0 && logo < 2)
                             state.Light = Decode(
                                 state.Profile.Skip(LightRecordsAt + LightRecordLength * logo).Take(LightRecordLength).ToArray());

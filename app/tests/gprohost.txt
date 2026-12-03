@@ -72,6 +72,7 @@ press Stop G HUB
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   = status "Back on its onboard profiles: it was left in software mode." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 DPI=38 Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
 pick DPI stage 3200
@@ -154,6 +155,7 @@ Settings stops G HUB
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   = status "Back on its onboard profiles: it was left in software mode." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1]
 press Save to P1
@@ -245,6 +247,7 @@ press Save to P1
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
@@ -306,5 +309,6 @@ open
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   = status "Back on its onboard profiles: it was left in software mode." [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 DPI=38 Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)]

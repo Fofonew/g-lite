@@ -428,6 +428,14 @@ class MainWindow : Form
         }
     }
 
+    // In the log for every device behind a receiver, with its time: a wireless device drops its link when it sleeps or turns off,
+    // so this is how a sleep timeout shows.
+    void LogLink(string path, byte index, bool up)
+    {
+        var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.Index == index);
+        Log.Add(device != null ? DeviceLabel(device) : "Device " + index, up ? "found" : "lost", up ? "link up" : "link lost");
+    }
+
     void Reconnected(string path, byte index)
     {
         var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.Index == index);
@@ -441,7 +449,12 @@ class MainWindow : Form
         {
             // A device that connects again may have been off too briefly for the scan to see it gone (a G515 turned off and on), so
             // its page sends again what it forgot.
-            if (Devices.LinkUp(report)) BeginInvoke((Action)(() => Reconnected(path, report[1])));
+            bool up = Devices.LinkUp(report);
+            BeginInvoke((Action)(() =>
+            {
+                LogLink(path, report[1], up);
+                if (up) Reconnected(path, report[1]);
+            }));
             BeginInvoke((Action)RescanSoon);
             return;
         }

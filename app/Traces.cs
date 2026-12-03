@@ -1350,13 +1350,13 @@ static class Traces
 
     static bool Pickable(Script script, string key) { return script.CanClick(key); }
 
-    // Format 4, the original PRO X SUPERLIGHT: no lighting (its 0x8070 is hidden), and a save writes format 3's fields and keeps
-    // the LED records.
+    // Format 4, the original PRO X SUPERLIGHT: no lighting (its 0x8070 is hidden), no Power section (its factory profile sets no
+    // timeouts, and it ignores them), and a save writes format 3's fields and keeps the LED records.
     static string Superlight()
     {
         var found = new FoundDevice
         {
-            Key = "trace|superlight", Name = "PRO X Wireless", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4093,
+            Key = "trace|superlight", Name = "PRO X SUPERLIGHT", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4093,
             Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2201, 0x8060, 0x8070, 0x8100 }
         };
         var device = FakeMouse.Superlight();
@@ -1370,11 +1370,31 @@ static class Traces
             script.Pick("Report rate", "500");
             script.Pick("View", "Bindings");
             script.Pick("Button 4", "DPI cycle");
-            script.Press("Save to mouse");
+            script.Press("Save to P1");
             script.Pick("G-Lite preset", "Lit");
             var savedRecords = device.Sectors[1].Skip(MouseProtocol.LightRecordsAt).Take(0xFD - MouseProtocol.LightRecordsAt).ToArray();
             return script.Text + "profile after the save: " + BitConverter.ToString(device.Sectors[1], 0, 0x34).Replace("-", "") + "\n"
                 + "LED records after the save: " + (savedRecords.SequenceEqual(lightRecords) ? "unchanged" : "changed") + "\n";
+        }
+    }
+
+    // Format 5, whose factory profile sets the timeouts (60 and 300, as the G502 X LIGHTSPEED's): the Power section, its times
+    // written in seconds, little-endian, at 0x1C and 0x1E.
+    static string G502XPlus()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g502xplus", Name = "G502 X PLUS", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4099,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2121, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 }
+        };
+        var device = FakeMouse.G502XPlus();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("Sleep after", "2 min");
+            script.Pick("Turn off after", "1 h");
+            script.Press("Save to mouse");
+            return script.Text + "timeouts after the save: "
+                + BitConverter.ToString(device.Sectors[1], MouseProtocol.TimeoutsAt, 4).Replace("-", " ") + "\n";
         }
     }
 
@@ -1770,6 +1790,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("prox60", Generic);
         yield return new KeyValuePair<string, Func<string>>("litra", Litra);
         yield return new KeyValuePair<string, Func<string>>("superlight", Superlight);
+        yield return new KeyValuePair<string, Func<string>>("g502xplus", G502XPlus);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);

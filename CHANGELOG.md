@@ -7,6 +7,14 @@
 - MX Mechanical: a picture of the keyboard with its numpad, lit like the Mini's (Contrast dims the keys with light caps, its numpad's digits too), and a demo one, from a user's reports. On firmware 71.03 its backlight has everything the Mini's has (automatic, level, effects, fade delays, battery saving); on 71.02 only on and off and the effects, the level set by its own keys.
 - Signature M650 and Pebble Keys 2 K380s, from a user's reports, and a demo one of each. The M650 gets Pointer speed (400 to 4000 DPI) and its middle button, Back and Forward swapped among those it allows. The K380s gets its layout for this computer (Windows, macOS, iOS or ChromeOS), F1–F12 as media keys, turning off Caps Lock, Insert or the Windows key, Easy-Switch, and a picture of its keys, from a photo of the K380. Untried on real ones.
 - Device reports include the wheel's reporting (0x2130) and the lock keys (0x4220).
+- The log notes when a device behind a receiver drops its link (asleep or off) and when it's back, with the time. The scan turns on each receiver's connection notices for this, as Solaar does: they were off, so a device turned off and on quickly wasn't noticed either.
+
+- Mice with a battery, profile format 1 to 5 and times set in their factory profile (the G502 X LIGHTSPEED: 60 s and 5 min): Sleep after and Turn off after, in a Power section, saved in the onboard profile. Untried on a real one. The PRO X SUPERLIGHT ignores these times, and its factory profile sets none, so mice like it don't get the section.
+
+### Changed
+
+- The original PRO X SUPERLIGHT is listed under that name instead of PRO X Wireless, the name it gives itself, which is also the headset's. Its presets are kept apart from the headset's, so presets saved for it before are no longer shown. Saving to it, its button bindings, switching profiles, restoring the factory profile and restoring a backup are confirmed on a real one. The demo one has a real one's profiles.
+- With five profiles in the footer, a long list of changes waiting for the save is shortened to "Changes take effect when saved" instead of being cut.
 
 ### Fixed
 

@@ -24,21 +24,21 @@ open
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k [Revert (off)] [Save to mouse (off)]
+  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=800 DPI=14 Report rate=1k Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
 pick DPI stage 800
-  8100 fnC  01
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=800 DPI=14 Report rate=1k [Revert] [Save to mouse]
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=800 DPI=14 Report rate=1k Onboard profile=P1 [Revert] [Save to P1]
 slide DPI 20
   2201 fn3  00 04 4C
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1100 DPI=20 Report rate=1k [Revert] [Save to mouse]
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1100 DPI=20 Report rate=1k Onboard profile=P1 [Revert] [Save to P1]
 pick Report rate 500
-  = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1100 DPI=20 Report rate=500 [Revert] [Save to mouse]
+  = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1100 DPI=20 Report rate=500 Onboard profile=P1 [Revert] [Save to P1]
 pick View Bindings
-  = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=Back Button 5=Forward [Revert] [Save to mouse]
+  = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=7 Button 5=L Onboard profile=P1 [Revert] [Save to P1]
 pick Button 4 DPI cycle
-  = status "Buttons and report rate change when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=Forward [Revert] [Save to mouse]
-press Save to mouse
+  = status "Buttons and report rate change when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=L Onboard profile=P1 [Revert] [Save to P1]
+press Save to P1
   8100 fn2
   8100 fn5  00 01
   8100 fn5  00 01 00 10
@@ -57,22 +57,22 @@ press Save to mouse
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8100 fn6  00 01 00 00 00 FF
-  8100 fn7  02 01 02 90 01 4C 04 40 06 80 0C 00 19 FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  02 02 00 90 01 58 02 4C 04 E8 03 00 00 FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 90 05
-  8100 fn7  80 01 00 10 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 02 00 0F FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 02 00 24
+  8100 fn7  80 02 00 0F FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  44 00 65 00 66 00 61 00 75 00 6C 00 74 00 FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  03 00 00 00 00 00 1F 40 00 00 00 03
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  00 00 00 00 00 00 1F 40
   8100 fn7  00 1F 40 00 00 00 FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 4F D4
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 9F 60
   8100 fn8
   8100 fn5  00 01
   8100 fn5  00 01 00 10
@@ -116,10 +116,11 @@ press Save to mouse
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
-  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=Forward [Revert (off)] [Save to mouse (off)]
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=L Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
 pick G-Lite preset Lit
   2201 fn3  00 03 20
-  = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=Lit [Update (off)] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=Forward [Revert (off)] [Save to mouse]
-profile after the save: 02010290014C044006800C0019FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100049005000080010010
+  = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=Lit [Update (off)] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Button 4=DPI cycle Button 5=L Onboard profile=P1 [Revert (off)] [Save to P1]
+profile after the save: 020200900158024C04E8030000FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF800100018001000280010004900500008002000F
 LED records after the save: unchanged

@@ -35,6 +35,7 @@ open
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 DPI=38 Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
@@ -143,6 +144,7 @@ pick Onboard profile P2
   8100 fn5  00 02 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=800 DPI=14 Report rate=1k Effect=Cycle Brightness=100 Speed=63 Onboard profile=P2 [Revert (off)] [Save to P2 (off)]
@@ -240,6 +242,7 @@ press Save to P2
   8100 fn5  00 02 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Cycle Brightness=100 Speed=63 Onboard profile=P2 [Revert (off)] [Save to P2 (off)]
@@ -282,6 +285,7 @@ pick Onboard profile P1
   8100 fn5  00 01 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=2000 DPI=38 Report rate=1k Effect=Static <Color FFFFFF> Brightness=50 Speed=63 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)]
@@ -324,6 +328,7 @@ pick Onboard profile P2
   8100 fn5  00 02 00 EF
   8100 fn5
   8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
   = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Cycle Brightness=100 Speed=63 Onboard profile=P2 [Revert (off)] [Save to P2 (off)]

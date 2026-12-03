@@ -495,15 +495,28 @@ static class SelfTest
         var superlightFreshState = MouseProtocol.Read(superlightFresh);
         Check(superlightState.Format == 4 && superlightState.Savable && superlightState.Zones.Count == 0
             && MouseProtocol.Read(new FakeMouse()).Zones.Count == 2 && superlightMouse.HasFactory
-            && superlightState.Stages.SequenceEqual(new[] { 400, 800, 1600, 3200, 6400 }) && superlightState.Buttons.Length == 5
+            && superlightState.Stages.SequenceEqual(new[] { 400, 600, 800, 1000 }) && superlightState.Buttons.Length == 5
             && MouseProtocol.Valid(superlightSaved) && superlight.Reloads == 1
-            && BitConverter.ToString(superlightSaved, 0, 0x0D) == "02-01-02-90-01-E8-03-40-06-80-0C-00-19"
+            && BitConverter.ToString(superlightSaved, 0, 0x0D) == "02-01-00-90-01-E8-03-20-03-E8-03-00-00"
             && BitConverter.ToString(superlightSaved, 0x2C, 4) == "90-05-00-00"
             && superlightSaved.Skip(0x30).Take(0xFD - 0x30).SequenceEqual(superlightBefore.Skip(0x30).Take(0xFD - 0x30))
             && superlightSaved.Skip(0x0D).Take(0x2C - 0x0D).SequenceEqual(superlightBefore.Skip(0x0D).Take(0x2C - 0x0D))
             && !superlightFreshState.Fresh && !superlightFreshState.Writable,
             "a format 4 mouse (the original SUPERLIGHT) saves format 3's fields and keeps its LED records; its hidden 0x8070 shows no "
                 + "lighting; one on its factory profile isn't set up");
+        int superlightDefault = superlightBefore[MouseProtocol.DefaultStageAt];
+        var timed = MouseProtocol.Build(superlightBefore, new MouseSettings
+        {
+            Dpi = MouseProtocol.StagesOf(superlightBefore)[superlightDefault], Stage = superlightDefault, Sleep = 120, PowerOff = 3600
+        }, 0);
+        var g502xPlusTimed = MouseProtocol.Read(FakeMouse.G502XPlus());
+        Check(superlightState.Sleep == -1 && superlightState.PowerOff == -1 && g502xPlusTimed.Sleep == 60 && g502xPlusTimed.PowerOff == 300
+            && BitConverter.ToString(timed, MouseProtocol.TimeoutsAt, 4) == "78-00-10-0E" && MouseProtocol.Valid(timed)
+            && timed.Take(MouseProtocol.TimeoutsAt).SequenceEqual(superlightBefore.Take(MouseProtocol.TimeoutsAt))
+            && timed.Skip(0x20).Take(0xFD - 0x20).SequenceEqual(superlightBefore.Skip(0x20).Take(0xFD - 0x20))
+            && MouseProtocol.Read(new FakeMouse()).Sleep == -1,
+            "formats 1 to 5 read the sleep and power-off timeouts at 0x1C and 0x1E, only where the factory profile sets them, and write "
+                + "them in seconds, little-endian");
         var g502xPlus = FakeMouse.G502XPlus();
         var g502xPlusBefore = (byte[])g502xPlus.Sectors[1].Clone();
         var g502xPlusMouse = new HidppMouse();

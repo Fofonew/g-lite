@@ -122,9 +122,9 @@ class MousePage : DevicePage
     readonly SegmentedPicker viewPick;
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
-    readonly RoundedBox sensitivity, lighting, buttonsBox;
+    readonly RoundedBox sensitivity, lighting, power, buttonsBox;
     readonly int stageRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow;
-    readonly RowText stageText, rateText, effectText, colorText, brightText, speedText;
+    readonly RowText stageText, rateText, effectText, colorText, brightText, speedText, sleepText, powerOffText;
     readonly Label buttonsHeading;
     const int PictureHeight = 168, PickerWidth = 336, NotePadding = 14;
     const string UnsupportedLight = "G-Lite can't set this mouse's lighting yet.";
@@ -144,7 +144,11 @@ class MousePage : DevicePage
     readonly SegmentedPicker stages, rates, profilePicker, ledPicker;
     // Each LED: the LED the colour row edits, by its place in the state's Leds.
     int pickedLed;
-    readonly Dropdown effects;
+    readonly Dropdown effects, sleeps, powerOffs;
+    // What the sleep and turn-off lists offer now, in seconds: the times below and any other the profile holds.
+    int[] sleepChoices = new int[0], powerOffChoices = new int[0];
+    static readonly int[] SleepTimes = { MouseProtocol.DefaultTimeout, 30, 60, 120, 300, 600, 900, 1800 },
+        PowerOffTimes = { MouseProtocol.DefaultTimeout, 300, 600, 1800, 3600, 7200, 14400 };
     readonly ColorRow colors;
     readonly Slider speed, bright, dpi;
     readonly MousePicture picture;
@@ -251,6 +255,17 @@ class MousePage : DevicePage
         demoToggle = Rows.Toggle(lighting, demoRow, "Demo at startup");
         demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
         effectRowY = effectRow;
+
+        // Last: it shows only once the mouse is read, and moves no row above.
+        power = layout.Section("Power", out heading);
+        int sleepRow = layout.Row(power);
+        sleepText = Rows.Row(power, sleepRow, "Sleep after", "Idle time; must be saved to take effect");
+        sleeps = Rows.Dropdown(power, sleepRow, "Sleep after");
+        sleeps.Picked += index => { current.Sleep = sleepChoices[index]; Changed(true); };
+        int powerOffRow = layout.Row(power);
+        powerOffText = Rows.Row(power, powerOffRow, "Turn off after", "Idle time");
+        powerOffs = Rows.Dropdown(power, powerOffRow, "Turn off after");
+        powerOffs.Picked += index => { current.PowerOff = powerOffChoices[index]; Changed(true); };
         watch.Tick += (s, e) => Watch();
         if (!Manual) watch.Start();
 
@@ -323,6 +338,8 @@ class MousePage : DevicePage
         settings.Stage = state != null && Array.IndexOf(state.Stages, settings.Dpi) >= 0
             ? Array.IndexOf(state.Stages, settings.Dpi)
             : current.Stage;
+        settings.Sleep = current.Sleep;
+        settings.PowerOff = current.PowerOff;
         current = settings;
         Changed(true);
     }
@@ -370,6 +387,14 @@ class MousePage : DevicePage
         layout.ShowRow(lighting, brightRow, lightRows && !(ready && state.SaveOnly));
         ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
         ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
+        bool timed = ready && state.Sleep >= 0 && HasBattery, timesOn = timed && live && state.Savable;
+        layout.ShowSection(power, timed);
+        if (timed)
+        {
+            sleepChoices = ShowTimes(sleeps, sleepText, SleepTimes, current.Sleep, stored == null ? -1 : stored.Sleep, timesOn);
+            powerOffChoices = ShowTimes(powerOffs, powerOffText, PowerOffTimes, current.PowerOff,
+                stored == null ? -1 : stored.PowerOff, timesOn);
+        }
         bool canBind = ready && state.ButtonCount > 0 && state.Buttons != null;
         if (!canBind && showingButtons) ShowView(false);
         PlaceView();
@@ -465,6 +490,30 @@ class MousePage : DevicePage
         loading = false;
     }
 
+    // A mouse with a battery: one only on a cable (the original G502) has nothing to sleep for.
+    bool HasBattery { get { return found.Has(0x1000) || found.Has(0x1001) || found.Has(0x1004); } }
+
+    static int[] ShowTimes(Dropdown dropdown, RowText text, int[] offered, int value, int saved, bool on)
+    {
+        var choices = offered.Concat(new[] { value, saved }.Where(seconds => seconds >= 0)).Distinct()
+            .OrderBy(seconds => seconds == MouseProtocol.DefaultTimeout ? -1 : seconds).ToArray();
+        var names = choices.Select(TimeText).ToList();
+        if (!names.SequenceEqual(dropdown.Items)) { dropdown.Items.Clear(); dropdown.Items.AddRange(names); }
+        dropdown.Index = Array.IndexOf(choices, value);
+        dropdown.Enabled = on;
+        dropdown.Invalidate();
+        text.Enable(on);
+        return choices;
+    }
+
+    static string TimeText(int seconds)
+    {
+        if (seconds == MouseProtocol.DefaultTimeout) return "Mouse's default";
+        if (seconds < 60) return seconds + " s";
+        if (seconds < 3600) return seconds / 60 + " min" + (seconds % 60 > 0 ? " " + seconds % 60 + " s" : "");
+        return seconds / 3600 + " h" + (seconds % 3600 >= 60 ? " " + seconds % 3600 / 60 + " min" : "");
+    }
+
     void Changed(bool now)
     {
         if (loading || state == null) return;
@@ -498,9 +547,11 @@ class MousePage : DevicePage
             && current.Stage < state.Stages.Length
             && (current.Dpi != state.Stages[current.Stage] || (state.SaveOnly && stored != null && current.Stage != stored.Stage));
         bool lightingWaits = state.SaveOnly && stored != null && current.Light != null && !current.Light.Same(stored.Light);
+        bool timing = stored != null && (current.Sleep != stored.Sleep || current.PowerOff != stored.PowerOff);
         var waiting = new List<string>();
         if (dpiWaits) waiting.Add("DPI");
         if (lightingWaits) waiting.Add("lighting");
+        if (timing) waiting.Add("sleep timing");
         if (buttons) waiting.Add("buttons");
         if (rate) waiting.Add("report rate");
         if (dirty && waiting.Count > 0)
@@ -508,6 +559,8 @@ class MousePage : DevicePage
             var text = waiting.Count == 1 ? waiting[0] : string.Join(", ", waiting.Take(waiting.Count - 1)) + " and " + waiting.Last();
             ShowStatus(char.ToUpper(text[0]) + text.Substring(1) + (waiting.Count == 1 && !buttons ? " changes" : " change")
                 + " when saved to the mouse");
+            // Beside five profiles in the footer, a list of three was cut.
+            if (StatusCut) ShowStatus("Changes take effect when saved");
             return;
         }
         // Only formats 2 and 3 (and the G9x pages) get their LED records written, and format 4 on a 0x8071 mouse but for Each LED; on
@@ -972,7 +1025,7 @@ class MousePage : DevicePage
         get
         {
             return stored != null && current.Dpi == stored.Dpi && current.Stage == stored.Stage && current.Rate == stored.Rate
-                && Bindings.Same(current.Buttons, stored.Buttons);
+                && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff && Bindings.Same(current.Buttons, stored.Buttons);
         }
     }
 
@@ -1031,7 +1084,7 @@ class MousePage : DevicePage
                 : -1;
             stored = new MouseSettings
             {
-                Dpi = read.Dpi, Rate = read.Rate, Light = read.Light, Stage = start,
+                Dpi = read.Dpi, Rate = read.Rate, Light = read.Light, Stage = start, Sleep = read.Sleep, PowerOff = read.PowerOff,
                 Buttons = Bindings.Copy(read.Buttons)
             };
             if (startedAt == sequence && !keepEdits)
@@ -1039,6 +1092,8 @@ class MousePage : DevicePage
                 current.Dpi = read.Dpi;
                 current.Rate = read.Rate;
                 current.Stage = start;
+                current.Sleep = read.Sleep;
+                current.PowerOff = read.PowerOff;
                 current.Buttons = Bindings.Copy(read.Buttons);
                 buttonRows.Recording = -1;
                 if (!lightSet || current.Light == null) current.Light = read.Light == null ? null : read.Light.Clone();

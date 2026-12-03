@@ -800,14 +800,24 @@ class FakeMouse : Hidpp
         return mouse;
     }
 
-    // An original PRO X SUPERLIGHT: profile format 4, five profiles and five buttons (GFlick's counts; the rest of the 0x8100
-    // fn 0 reply is the SUPERLIGHT 2's), and 0x8070 flagged hidden (Solaar's PRO X Wireless 4093 report).
+    // An original PRO X SUPERLIGHT, from a report (docs/reports/proxsuperlight-4093.txt): its 0x8100 fn 0 reply, G HUB's directory
+    // of five profiles, all on, profile 1 with four stages and keys on the side buttons (7 and L), profiles 2 to 5 as the factory
+    // one with a CRC, the factory one without, and a hidden 0x8070.
     public static FakeMouse Superlight()
     {
-        var mouse = new FakeMouse { Info = "0104010501051000ff0a04", HiddenLight = true, ZoneCount = 1 };
-        foreach (var sector in new[] { 0x0001, 0x0101 })
-            FakeHidpp.Hex("8001000180010002800100048001000880010010").CopyTo(mouse.Sectors[sector], 0x20);
-        MouseProtocol.WriteChecksum(mouse.Sectors[0x0001]);
+        var mouse = new FakeMouse { Info = "0104010501051000ff0a04", HiddenLight = true, ZoneCount = 1, Dpi = 800, Stage = 2 };
+        var directory = FakeHidpp.Hex("000101FF000201FF000301FF000401FF000501FF").Concat(Enumerable.Repeat((byte)0xFF, 235)).ToArray();
+        MouseProtocol.WriteChecksum(directory);
+        mouse.Sectors[0x0000] = directory;
+        mouse.Sectors[0x0001] = FakeHidpp.Hex(
+            "010200900158022003E8030000FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF800100018001000280010004800200248002000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF800100018001000280010004800200248002000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF500052004F00460049004C0045005F004E0041004D0045005F00440045004600410055004C00540000000000000000000000000000001F400000000000000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF29AF");
+        mouse.Sectors[0x0101] = FakeHidpp.Hex(
+            "010100900120034006800C0019FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF0000000000001F400000000000000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+        for (int sector = 2; sector <= 5; sector++)
+        {
+            mouse.Sectors[sector] = (byte[])mouse.Sectors[0x0101].Clone();
+            MouseProtocol.WriteChecksum(mouse.Sectors[sector]);
+        }
         return mouse;
     }
 
@@ -1534,7 +1544,7 @@ static class DemoDevices
                 Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4079, Battery = 54, BatteryFromVoltage = true, Millivolts = 3824,
                 Firmware = "MPM 15.02, build 0017",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x2201, 0x8060, 0x8070, 0x8100 } },
-            new FoundDevice { Key = "demo|superlight", Name = "PRO X Wireless", Kind = "mouse",
+            new FoundDevice { Key = "demo|superlight", Name = "PRO X SUPERLIGHT", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 7, WirelessId = 0x4093, Battery = 71, Firmware = "MPM 25.01, build 0018",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2201, 0x8060, 0x8070, 0x8100 } },
             new FoundDevice { Key = "demo|g502xplus", Name = "G502 X PLUS", Kind = "mouse",

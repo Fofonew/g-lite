@@ -193,6 +193,10 @@ static class Devices
 
     static readonly Dictionary<int, string> Others = new Dictionary<int, string> { { 0x4023, "K270/K295" } };
 
+    // Devices that don't name themselves as sold: the original PRO X SUPERLIGHT answers PRO X Wireless, the headset's name
+    // (docs/reports/proxsuperlight-4093.txt). Matched on the model IDs in 0x0003, which it gives on the cable too.
+    static readonly Dictionary<int, string> Renamed = new Dictionary<int, string> { { 0x4093, "PRO X SUPERLIGHT" } };
+
     public static List<FoundDevice> Scan()
     {
         var ids = HidIds();
@@ -220,6 +224,9 @@ static class Devices
             device.Name = Others[device.WirelessId];
             device.BatteryGoodOrLowOnly = true;
         }
+        foreach (var device in all)
+            foreach (var entry in Renamed.Where(entry => Regex.IsMatch(device.Models, @"\bLIGHTSPEED " + entry.Key.ToString("X4") + @"\b")))
+                device.Name = entry.Value;
         foreach (var device in all.Where(device => device.IsLitra)) device.Kind = "light";
         foreach (var device in all.Where(device => !device.Asleep && device.WirelessId != 0))
             Settings.Set("seen." + device.WirelessId.ToString("X4"), device.Name + "|" + device.Kind);
@@ -258,6 +265,18 @@ static class Devices
         return "LIGHTSPEED";
     }
 
+    // The receiver sends 0x41 when a device's link drops or comes back only with the wireless notification flag set in register
+    // 0x00 (byte 1 bit 0x01), as Solaar sets it on every receiver; it's kept in the receiver's memory until it's unplugged, so
+    // G HUB may have left it on. The other flags stay as read: "software present" (byte 1 bit 0x08) changes what devices send.
+    static void ConnectionNotices(ScanProbe probe, string link)
+    {
+        var flags = probe.Register(0xFF, 0x81, 0x00);
+        if (flags == null || (flags[1] & 0x01) != 0) return;
+        if (probe.Register(0xFF, 0x80, 0x00, flags[0], (byte)(flags[1] | 0x01), flags[2]) != null)
+            Log.Add(link + " receiver", "sent",
+                "connection notices on (register 0x00 was " + BitConverter.ToString(flags, 0, 3).Replace("-", " ") + ")");
+    }
+
     static List<FoundDevice> ScanPort(HidPort port)
     {
         var found = new List<FoundDevice>();
@@ -274,6 +293,7 @@ static class Devices
             }
             if (port.ShortPath == null) return found;
             var link = LinkOf(port.Id);
+            ConnectionNotices(probe, link);
             for (byte slot = 1; slot <= 6; slot++)
             {
                 var pair = probe.Register(0xFF, 0x83, 0xB5, (byte)(0x20 + slot - 1));
@@ -597,10 +617,11 @@ class ScanProbe : IDisposable
         }
     }
 
-    public byte[] Register(byte index, byte subId, byte register, byte parameter)
+    public byte[] Register(byte index, byte subId, byte register, params byte[] parameters)
     {
         if (shortStream == null) return null;
-        var message = new byte[] { 0x10, index, subId, register, parameter, 0, 0 };
+        var message = new byte[] { 0x10, index, subId, register, 0, 0, 0 };
+        Array.Copy(parameters, 0, message, 4, Math.Min(3, parameters.Length));
         shortStream.Write(message, 0, 7);
         var end = DateTime.UtcNow.AddMilliseconds(1000);
         while (true)
