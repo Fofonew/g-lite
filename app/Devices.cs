@@ -409,7 +409,11 @@ static class Devices
                 if (id != null) list.Add(id[0] << 8 | id[1]);
             }
         device.Features = list.ToArray();
-        byte nameFeature = probe.Feature(index, 0x0005);
+        // The list gives each feature's index (its place, after the root at 0): a lookup each costs up to 0.15 s on a device asleep
+        // between polls (a K270).
+        bool listed = count != null && list.Count == count[0];
+        Func<int, byte> featureIndex = id => listed ? (byte)(list.IndexOf(id) + 1) : probe.Feature(index, id);
+        byte nameFeature = featureIndex(0x0005);
         if (nameFeature != 0)
         {
             var nameLength = probe.Call(index, nameFeature, 0);
@@ -426,7 +430,7 @@ static class Devices
         }
         if (device.Name == "" && index == 0xFF)
             device.Name = Regex.Replace(Product(port.LongPath), @"^Logitech\s+", "", RegexOptions.IgnoreCase);
-        byte firmwareFeature = probe.Feature(index, 0x0003);
+        byte firmwareFeature = featureIndex(0x0003);
         var entities = firmwareFeature == 0 ? null : probe.Call(index, firmwareFeature, 0);
         device.Models = FoundDevice.ModelText(entities, link == "Unifying" || link == "Bolt" ? link : "LIGHTSPEED");
         // The running firmware is the main application (type 0) marked active, byte 8 bit 0: "exactly one entity will return 1"
@@ -439,7 +443,7 @@ static class Devices
         }
         if (info != null)
             device.Firmware = FoundDevice.FirmwareText(info);
-        Battery(probe, device);
+        Battery(probe, device, featureIndex);
         return device;
     }
 
@@ -465,11 +469,11 @@ static class Devices
         return copy;
     }
 
-    static void Battery(ScanProbe probe, FoundDevice device)
+    static void Battery(ScanProbe probe, FoundDevice device, Func<int, byte> featureIndexOf)
     {
         foreach (var id in BatteryFeatures)
         {
-            var featureIndex = probe.Feature(device.Index, id);
+            var featureIndex = featureIndexOf(id);
             if (featureIndex == 0) continue;
             var reply = probe.Call(device.Index, featureIndex, id == 0x1004 ? 1 : 0);
             if (reply == null) continue;
