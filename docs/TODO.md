@@ -18,6 +18,12 @@ Ranked on 2026-12-02 by how many people own them, how many models one piece of w
 
 Items 3 and 4 need reports more than code: ask for them in [#11](https://github.com/csmarvz/g-lite/issues/11).
 
+## Mouse screen
+
+- DPI slider: send the DPI only when the slider is released. Sent while dragging, the pointer's speed changes under the hand that moves it.
+- DPI: let a value be typed (2111, say), in the steps the mouse takes.
+- Macros: record and save them to a button. Today a macro a mouse already holds shows as Macro and is kept, and none can be made. The G502 and G815 plans list it too.
+
 ## G Pro Wireless settings
 
 G HUB has these for the G Pro Wireless (4079, firmware 15.2.26) and G-Lite doesn't yet. Which HID++ feature holds each is still to find: the report's features first ([reports/gprowireless-4079.txt](reports/gprowireless-4079.txt)), then libratbag, Solaar and OMM.
