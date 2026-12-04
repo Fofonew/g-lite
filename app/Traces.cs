@@ -1399,8 +1399,8 @@ static class Traces
     }
 
     // Format 3 with 16 slots, the G604's (docs/reports/g604-4085.txt): G HUB's keypad keys named, the rows wheel first and G4 to G9
-    // last, profiles 1 and 2 on and 3 to 5 off in the footer, a save that rewrites what changed and keeps the hidden 16th slot (90 00)
-    // and the LED records.
+    // last (a pick and a keystroke land in their own slots), profiles 1 and 2 on and 3 to 5 off in the footer, and a save that
+    // rewrites only what changed, keeping the hidden 16th slot (90 00) and the LED records as read.
     static string G604()
     {
         var found = new FoundDevice
@@ -1410,11 +1410,14 @@ static class Traces
         };
         var device = FakeMouse.G604();
         var read = (byte[])device.Sectors[1].Clone();
-        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        MousePage page = null;
+        using (var script = Begin(() => page = (MousePage)DeviceTable.For(found).Make(found, device)))
         {
             script.Pick("DPI stage", "3000");
             script.Pick("View", "Bindings");
             script.Pick("Wheel up", "Scroll right");
+            script.Pick("G4", "Keystroke…");
+            script.Do("press Ctrl+Keypad 1", () => page.Recorded(Keys.Control | Keys.NumPad1));
             script.Press("Save to P1");
             var changed = Enumerable.Range(0, 253).Where(offset => device.Sectors[1][offset] != read[offset])
                 .Select(offset => offset.ToString("X2"));

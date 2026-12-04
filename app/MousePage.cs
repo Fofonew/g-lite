@@ -276,7 +276,7 @@ class MousePage : DevicePage
         buttonsBox = Rows.Section(sheet, "Buttons", ref buttonsTop, new RoundedBox(), 0, out buttonsHeading);
         // The hint (the button to press while finding one) on the title's line, at its right.
         buttonRows = new ButtonRows(buttonsBox, Bindings.MouseActions, Value(sheet, 220, 0, Rows.Width - 200));
-        buttonRows.Assigned += (row, binding) => { if (!loading && state != null && current.Buttons != null) Assign(row, binding); };
+        buttonRows.Assigned += (slot, binding) => { if (!loading && state != null && current.Buttons != null) Assign(slot, binding); };
         pressedTimer.Tick += (s, e) => { pressedTimer.Stop(); buttonRows.Pressed = -1; SyncButtons(); };
 
         saveButton = Ui.Add(this, new FlatButton { Style = ButtonStyle.Primary, Text = "Save to mouse" }, 496, 685, 140, 32);
@@ -794,9 +794,9 @@ class MousePage : DevicePage
 
     int ButtonCount { get { return state == null || current.Buttons == null ? 0 : Math.Min(state.ButtonCount, current.Buttons.Length); } }
 
-    void Assign(int row, byte[] binding)
+    void Assign(int slot, byte[] binding)
     {
-        current.Buttons[row] = binding;
+        current.Buttons[slot] = binding;
         ButtonsEdited();
     }
 

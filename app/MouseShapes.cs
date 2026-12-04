@@ -470,12 +470,13 @@ class G604Shape : MouseShape
         }
         var pill = new RectangleF(at(0.522f, 0.33f), new SizeF(body.Width * 0.106f, body.Height * 0.165f));
         Ui.Fill(graphics, pill, pill.Width / 2, Theme.PictureBackground, Theme.PictureBackground);
-        foreach (var down in new[] { 0.367f, 0.423f })
-            Ui.Fill(graphics, new RectangleF(at(0.543f, down), new SizeF(body.Width * 0.063f, body.Height * 0.051f)), 3 * Scale,
+        foreach (var buttonTop in new[] { 0.367f, 0.423f })
+            Ui.Fill(graphics, new RectangleF(at(0.543f, buttonTop), new SizeF(body.Width * 0.063f, body.Height * 0.051f)), 3 * Scale,
                 Theme.KeyOff, Theme.Border);
-        float logo = body.Width * 0.07f;
+        float logoRadius = body.Width * 0.07f;
         var palm = at(0.776f, 0.474f);
-        Logo.Paint(graphics, new RectangleF(palm.X - logo, palm.Y - logo, 2 * logo, 2 * logo), Theme.Border, Theme.KeyOff);
+        Logo.Paint(graphics, new RectangleF(palm.X - logoRadius, palm.Y - logoRadius, 2 * logoRadius, 2 * logoRadius), Theme.Border,
+            Theme.KeyOff);
     }
 
     public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)

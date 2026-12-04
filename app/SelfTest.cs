@@ -437,6 +437,7 @@ static class SelfTest
             && string.Join(",", Bindings.Order(g604, 16).Select(slot => g604Names[slot]))
                 == "Left button,Right button,Wheel click,Wheel up,Wheel down,Wheel tilt left,Wheel tilt right,DPI up,DPI down,G4,G5,G6,G7,G8,G9"
             && Bindings.Order(new FoundDevice { WirelessId = 0x4079 }, 8).SequenceEqual(Enumerable.Range(0, 8))
+            && Bindings.Order(new FoundDevice { Models = "Bluetooth B024" }, 16).Length == 15
             && MouseShape.For("G604 Wireless Gaming Mouse") is G604Shape,
             "the G604's buttons are named as in its manual and listed wheel first, thumb last, without the 16th slot; it gets its own picture");
         Check(g512.IsLedKeyboard && g512.ShortName == "G512" && DeviceTable.For(g512).Screen == typeof(ZonesPage)

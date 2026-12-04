@@ -43,6 +43,10 @@ pick View Bindings
   = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Wheel up=Scroll up Wheel down=Scroll down Wheel tilt left=I Wheel tilt right=M DPI up=Keypad + Onboard profile=P1 [Revert] [Save to P1] DPI down=Keypad - G4=Back G5=Forward G6=Keypad 6 G7=Keypad 7 G8=Keypad 8 G9=Keypad 9
 pick Wheel up Scroll right
   = status "Buttons change when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Wheel up=Scroll right Wheel down=Scroll down Wheel tilt left=I Wheel tilt right=M DPI up=Keypad + Onboard profile=P1 [Revert] [Save to P1] DPI down=Keypad - G4=Back G5=Forward G6=Keypad 6 G7=Keypad 7 G8=Keypad 8 G9=Keypad 9
+pick G4 Keystroke…
+  = status "Buttons change when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click (off) Right button=Right click (off) Wheel click=Middle click (off) Wheel up=Scroll right (off) Wheel down=Scroll down (off) Wheel tilt left=I (off) Wheel tilt right=M (off) DPI up=Keypad + (off) DPI down=Keypad - (off) Onboard profile=P1 [Revert] [Save to P1] G5=Forward (off) G6=Keypad 6 (off) G7=Keypad 7 (off) G8=Keypad 8 (off) G9=Keypad 9 (off)
+press Ctrl+Keypad 1
+  = status "Buttons change when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Wheel up=Scroll right Wheel down=Scroll down Wheel tilt left=I Wheel tilt right=M DPI up=Keypad + DPI down=Keypad - G4=Ctrl + Keypad 1 Onboard profile=P1 [Revert] [Save to P1] G5=Forward G6=Keypad 6 G7=Keypad 7 G8=Keypad 8 G9=Keypad 9
 press Save to P1
   8100 fn2
   8100 fn5  00 01
@@ -64,7 +68,7 @@ press Save to P1
   8100 fn6  00 01 00 00 00 FF
   8100 fn7  01 02 01 E8 03 D0 07 B8 0B 00 00 00 00 FF FF FF
   8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 02 01 59
   8100 fn7  80 01 00 10 80 02 00 5E 80 02 00 5F 80 02 00 60
   8100 fn7  80 02 00 61 80 02 00 56 80 02 00 57 80 02 00 0C
   8100 fn7  80 02 00 10 90 10 00 00 90 02 00 00 90
@@ -75,9 +79,9 @@ press Save to P1
   8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
   8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
   8100 fn7  41 00 55 00 4C 00 54
-  8100 fn7
+  8100 fn7  00 00 00 00 00 00 1F 40
   8100 fn7  00 1F 40 00 00 00 FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 95 33
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 6E 5B
   8100 fn8
   8100 fn5  00 01
   8100 fn5  00 01 00 10
@@ -132,5 +136,5 @@ press Save to P1
   8100 fn5  01 01 00 10
   8100 fnB
   8070 fn0
-  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Wheel up=Scroll right Wheel down=Scroll down Wheel tilt left=I Wheel tilt right=M DPI up=Keypad + Onboard profile=P1 [Revert (off)] [Save to P1 (off)] DPI down=Keypad - G4=Back G5=Forward G6=Keypad 6 G7=Keypad 7 G8=Keypad 8 G9=Keypad 9
-bytes changed by the save: 01 59 D6 D7
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Wheel up=Scroll right Wheel down=Scroll down Wheel tilt left=I Wheel tilt right=M DPI up=Keypad + DPI down=Keypad - G4=Ctrl + Keypad 1 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] G5=Forward G6=Keypad 6 G7=Keypad 7 G8=Keypad 8 G9=Keypad 9
+bytes changed by the save: 01 2D 2E 2F 59

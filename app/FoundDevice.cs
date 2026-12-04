@@ -41,6 +41,8 @@ class FoundDevice
     public bool IsG19 { get { return IsG510 && Regex.IsMatch(Path, @"PID_C229", RegexOptions.IgnoreCase); } }
     public bool IsG560 { get { return Name.ToUpper().Contains("G560") && Has(0x8070); } }
     public bool IsMouse { get { return Kind == "mouse" && (Has(0x2201) || Has(0x2202)); } }
+    // The G604 behind its receiver (4085), or over Bluetooth, where it has no wireless id but 0x0003 gives its model ids (B024).
+    public bool IsG604 { get { return WirelessId == 0x4085 || Models.Contains("B024"); } }
 
     // The G305 and G304 (4074) have one status LED that 0x8070 drives live, but the mouse ignores the profile's lighting record: saved
     // as Static, the LED went off at the reload (tried on a G305; libratbag lists no LEDs for it).

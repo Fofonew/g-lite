@@ -214,7 +214,7 @@ static class Bindings
                 }
             // The G604's slots, from its factory bindings (docs/reports/g604-4085.txt) and its manual's defaults: G4 to G9, the thumb
             // buttons, are DPI shift, Back, Forward, 3, 2 and 1, as slots 4 to 9 are; the wheel's down and up are slots 14 and 15.
-            : wpid == 0x4085
+            : found.IsG604
                 ? new[]
                 {
                     "Left button", "Right button", "Wheel click", "G4", "G5", "G6", "G7", "G8", "G9", "DPI down", "DPI up",
@@ -229,7 +229,7 @@ static class Bindings
     // 15 controls, where G HUB writes Disabled.
     public static int[] Order(FoundDevice found, int count)
     {
-        if (found.WirelessId == 0x4085 && count == 16) return new[] { 0, 1, 2, 14, 13, 11, 12, 10, 9, 3, 4, 5, 6, 7, 8 };
+        if (found.IsG604 && count == 16) return new[] { 0, 1, 2, 14, 13, 11, 12, 10, 9, 3, 4, 5, 6, 7, 8 };
         return Enumerable.Range(0, count).ToArray();
     }
 }

@@ -347,8 +347,13 @@ static class MouseProtocol
         if (want.Light != null)
             for (int zone = 0; zone < Math.Min(zones, 2); zone++)
             {
-                built[LightRecordsAt + LightRecordLength * zone] = want.Light.Effect;
-                Encode(want.Light).CopyTo(built, LightRecordsAt + 1 + LightRecordLength * zone);
+                int recordAt = LightRecordsAt + LightRecordLength * zone;
+                // A record holding the light shown stays as read: Off with a breathing period left in it (a G604's, `1F 40`) would
+                // otherwise be rewritten as zeros.
+                var read = Decode(built.Skip(recordAt).Take(LightRecordLength).ToArray());
+                if (read != null && read.Effect == want.Light.Effect && Encode(read).SequenceEqual(Encode(want.Light))) continue;
+                built[recordAt] = want.Light.Effect;
+                Encode(want.Light).CopyTo(built, recordAt + 1);
             }
         if (want.Light != null && clusters != null) WriteRgbLight(built, clusters, want.Light);
         WriteChecksum(built);
