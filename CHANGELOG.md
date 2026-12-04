@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.7-beta] - 2026-12-04
+
 ### Added
 
 - G9x Laser Mouse: its profiles in the footer (P1 to P3, as LGS numbers them), and its buttons in the Bindings view, saved to the profile. A macro LGS stored shows as Macro and is kept. Its own picture, its four DPI lights in its colour. Tried on a real one.
