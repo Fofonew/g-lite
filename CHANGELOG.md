@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- G9x Laser Mouse: its profiles in the footer (P1 to P3, as LGS numbers them), and its buttons in the Bindings view, saved to the profile. A macro LGS stored shows as Macro and is kept. Its own picture, its four DPI lights in its colour. Tried on a real one.
+- G500 and G500s: the same profiles and bindings, as they share the G9x's profile page. Untried on a real one.
+
+### Changed
+
+- A mouse's Bindings offer only the actions its profile can hold: the G9x and G300 no longer list ones a save would refuse.
+- Bindings list a mouse's front button before its back one, and up before down (the G Pro Wireless's side buttons, the G502's and G502 X's thumb buttons).
+
 ## [0.1.6-beta] - 2026-12-04
 
 ### Added

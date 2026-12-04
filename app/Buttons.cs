@@ -220,17 +220,53 @@ static class Bindings
                     "Left button", "Right button", "Wheel click", "G4", "G5", "G6", "G7", "G8", "G9", "DPI down", "DPI up",
                     "Wheel tilt left", "Wheel tilt right", "Wheel down", "Wheel up"
                 }
+            // The G9x's slots, from the bindings LGS restores (docs/G9x.md): Back, Forward, Off, Scroll left and right, DPI up and down.
+            : found.IsG9x
+                ? new[]
+                {
+                    "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "Button 6", "Wheel tilt left",
+                    "Wheel tilt right", "DPI up", "DPI down"
+                }
             : new[] { "Left button", "Right button", "Wheel click" };
         return Enumerable.Range(0, count).Select(i => i < known.Length ? known[i] : "Button " + (i + 1)).ToArray();
     }
 
-    // The slots in the order the Bindings view lists them, each once; a slot left out keeps its binding but isn't shown. The G604's:
-    // the wheel together (up, down, then the tilt), DPI up before down, the thumb's G4 to G9 last, and not its 16th slot, past its
-    // 15 controls, where G HUB writes Disabled.
+    // The slots in the order the Bindings view lists them, each once; a slot left out keeps its binding but isn't shown. On every
+    // mouse, front comes before back and up before down (FrontFirst). The G604's: the wheel together (up, down, then the tilt), the
+    // thumb's G4 to G9 last, and not its 16th slot, past its 15 controls, where G HUB writes Disabled.
     public static int[] Order(FoundDevice found, int count)
     {
-        if (found.IsG604 && count == 16) return new[] { 0, 1, 2, 14, 13, 11, 12, 10, 9, 3, 4, 5, 6, 7, 8 };
-        return Enumerable.Range(0, count).ToArray();
+        var order = Enumerable.Range(0, count).ToArray();
+        if (found.IsG604 && count == 16) order = new[] { 0, 1, 2, 14, 13, 11, 12, 10, 9, 3, 4, 5, 6, 7, 8 };
+        // The G9x has nine controls; slots 6 and 11 to 13 are Off in every profile LGS writes.
+        if (found.IsG9x && count == G9xRegisters.ButtonCount) order = new[] { 0, 1, 2, 6, 7, 8, 9, 3, 4 };
+        return FrontFirst(Names(found, count), order);
+    }
+
+    static readonly string[][] Pairs = { new[] { "back", "front" }, new[] { "down", "up" } };
+
+    // A row named with back or down moves after the later one named the same up to front or up: Thumb, front before Thumb, back (G4),
+    // DPI up before DPI down.
+    static int[] FrontFirst(string[] names, int[] order)
+    {
+        var rows = order.ToList();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            string name = rows[i] < names.Length ? names[rows[i]] : "";
+            foreach (var pair in Pairs)
+            {
+                int at = name.IndexOf(pair[0], StringComparison.Ordinal);
+                if (at < 0) continue;
+                string first = name.Substring(0, at) + pair[1];
+                int later = rows.FindIndex(i + 1, row => row < names.Length && names[row].StartsWith(first, StringComparison.Ordinal));
+                if (later < 0) continue;
+                int slot = rows[later];
+                rows.RemoveAt(later);
+                rows.Insert(i, slot);
+                break;
+            }
+        }
+        return rows.ToArray();
     }
 }
 

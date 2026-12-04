@@ -20,6 +20,7 @@ class G300Mouse : IMouse
     // Each of red, green and blue is on or off: Off, or Static in one of eight colours.
     static readonly EffectInfo[] OffAndStatic = MouseProtocol.Effects.Where(effect => effect.Id == 0x00 || effect.Id == 0x01).ToArray();
     public EffectInfo[] Effects { get { return OffAndStatic; } }
+    public ButtonAction[] Actions { get { return Bindings.MouseActions.Where(action => Entry(action.Bytes) != null).ToArray(); } }
     public bool HasFactory { get { return false; } }
 
     // F0 also gives the level in use (bits 1-2), which isn't shown: the stage on the screen is the profile's default level, the one

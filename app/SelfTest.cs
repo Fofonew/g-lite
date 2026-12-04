@@ -436,10 +436,12 @@ static class SelfTest
         Check(g604Names[3] == "G4" && g604Names[8] == "G9" && g604Names[14] == "Wheel up"
             && string.Join(",", Bindings.Order(g604, 16).Select(slot => g604Names[slot]))
                 == "Left button,Right button,Wheel click,Wheel up,Wheel down,Wheel tilt left,Wheel tilt right,DPI up,DPI down,G4,G5,G6,G7,G8,G9"
-            && Bindings.Order(new FoundDevice { WirelessId = 0x4079 }, 8).SequenceEqual(Enumerable.Range(0, 8))
+            && Bindings.Order(new FoundDevice { WirelessId = 0x4079 }, 8).SequenceEqual(new[] { 0, 1, 2, 4, 3, 5, 7, 6 })
+            && Bindings.Order(new FoundDevice { WirelessId = 0x409F }, 11).SequenceEqual(new[] { 0, 1, 2, 5, 3, 4, 6, 7, 8, 9, 10 })
             && Bindings.Order(new FoundDevice { Models = "Bluetooth B024" }, 16).Length == 15
-            && MouseShape.For("G604 Wireless Gaming Mouse") is G604Shape,
-            "the G604's buttons are named as in its manual and listed wheel first, thumb last, without the 16th slot; it gets its own picture");
+            && MouseShape.For("G604 Wireless Gaming Mouse") is G604Shape && MouseShape.For("G9x Laser Mouse") is G9xShape,
+            "the G604's buttons are named as in its manual and listed wheel first, thumb last, without the 16th slot; it gets its own picture;"
+            + " on every mouse front comes before back");
         Check(g512.IsLedKeyboard && g512.ShortName == "G512" && DeviceTable.For(g512).Screen == typeof(ZonesPage)
             && !new FoundDevice { Name = "G515 LIGHTSPEED TKL", Kind = "keyboard", Features = new[] { 0x8070, 0x8071 } }.IsLedKeyboard
             && !new FoundDevice { Name = "G502 HERO Gaming Mouse", Kind = "mouse", Features = new[] { 0x8070 } }.IsLedKeyboard,
@@ -905,6 +907,41 @@ static class SelfTest
             && g9xCut.Pages[2].SequenceEqual(g9xKept) && g9xCut.Registers[0x0F][0] == 0x00
             && g9xCut.Writes.SequenceEqual(new[] { "erase 2:0", "copy 2:0", "erase 2:0", "copy 2:0", "copy 2:128" }),
             "a G9x save cut off after the erase puts the page back as it was and loads it, instead of leaving the mouse on its factory profile");
+        var g9xProfiles = new FakeG9x();
+        var g9xRead = G9xRegisters.Read(g9xProfiles, G9xModel.G9x);
+        Check(g9xRead.Profiles.SequenceEqual(new[] { 2, 3, 4 }) && g9xRead.ProfileName(3) == "P2" && g9xRead.Buttons.Length == 13
+            && Bindings.Describe(g9xRead.Buttons[3]) == "Back" && Bindings.Describe(g9xRead.Buttons[6]) == "Scroll left"
+            && Bindings.Describe(g9xRead.Buttons[9]) == "DPI down" && Bindings.Describe(g9xRead.Buttons[5]) == "Disabled",
+            "the G9x lists its directory's profiles as P1 to P3 and reads its buttons");
+        G9xRegisters.Run(g9xProfiles, g9xRead, 4);
+        var g9xOnThird = G9xRegisters.Read(g9xProfiles, G9xModel.G9x);
+        Check(g9xProfiles.Registers[0x0F].SequenceEqual(new byte[] { 0x00, 0x02, 0x00 }) && g9xOnThird.Sector == 4
+            && Bindings.Describe(g9xOnThird.Buttons[3]) == "Macro" && g9xOnThird.ProfileName(4) == "P3",
+            "the G9x runs a profile by its place in the directory");
+        // Every button entry the references give turns into a binding and back, unchanged.
+        var g9xFound = new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c066&mi_01&col04" };
+        var g9xEntries = new[] { "810100", "818000", "820229", "830100", "830200", "830400", "830800", "830500", "831000", "832000",
+            "831100", "830900", "832100", "834001", "84CD00", "8F0000", "070900", "016600" };
+        Check(g9xEntries.All(hex =>
+            {
+                var bytes = FakeHidpp.Hex(hex);
+                var entry = G9xRegisters.ButtonEntry(G9xRegisters.Binding(bytes, 0));
+                return entry != null && entry.SequenceEqual(bytes);
+            })
+            && G9xRegisters.Binding(FakeHidpp.Hex("818000"), 0).SequenceEqual(FakeHidpp.Hex("80010080"))
+            && G9xRegisters.Binding(FakeHidpp.Hex("830400"), 0).SequenceEqual(FakeHidpp.Hex("90030000"))
+            && G9xRegisters.ButtonEntry(FakeHidpp.Hex("900B0000")) == null && G9xRegisters.ButtonEntry(FakeHidpp.Hex("800300CD")) == null
+            && Bindings.Names(g9xFound, 13)[8] == "DPI up" && Bindings.Order(g9xFound, 13)
+                .SequenceEqual(new[] { 0, 1, 2, 6, 7, 8, 9, 4, 3 }),
+            "G9x buttons turn into bindings and back, refuse what the G9x hasn't, and are named and ordered");
+        var g9xOffered = new G9xMouse(G9xModel.G9x).Actions.Select(action => action.Name).ToArray();
+        var g300Offered = new G300Mouse().Actions.Select(action => action.Name).ToArray();
+        Check(g9xOffered.Contains("DPI cycle") && g9xOffered.Contains("Cycle profile") && g9xOffered.Contains("Task Manager")
+            && !g9xOffered.Contains("DPI shift") && !g9xOffered.Contains("G-shift") && !g9xOffered.Contains("Battery level")
+            && !g9xOffered.Contains("Play or pause")
+            && g300Offered.Contains("DPI shift") && !g300Offered.Contains("Scroll left") && !g300Offered.Contains("Mute")
+            && new HidppMouse().Actions.Length == Bindings.MouseActions.Length,
+            "the Bindings view offers only what the mouse's profile can hold: fewer on the G9x and G300");
         Check(FoundDevice.FirmwareText(new byte[] { 0x00, 0x55, 0x31, 0x00, 0x12, 0x01, 0x00, 0x05 }) == "U1 12.01, build 0005"
             && FoundDevice.FirmwareText(new byte[] { 0x00, 0x4D, 0x50, 0x4D, 0x17, 0x00, 0x00, 0x08 }) == "MPM 17.00, build 0008",
             "a zero byte in the firmware name doesn't end the report");

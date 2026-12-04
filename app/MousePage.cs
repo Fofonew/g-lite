@@ -275,7 +275,7 @@ class MousePage : DevicePage
         int buttonsTop = 0;
         buttonsBox = Rows.Section(sheet, "Buttons", ref buttonsTop, new RoundedBox(), 0, out buttonsHeading);
         // The hint (the button to press while finding one) on the title's line, at its right.
-        buttonRows = new ButtonRows(buttonsBox, Bindings.MouseActions, Value(sheet, 220, 0, Rows.Width - 200));
+        buttonRows = new ButtonRows(buttonsBox, mouse.Actions, Value(sheet, 220, 0, Rows.Width - 200));
         buttonRows.Assigned += (slot, binding) => { if (!loading && state != null && current.Buttons != null) Assign(slot, binding); };
         pressedTimer.Tick += (s, e) => { pressedTimer.Stop(); buttonRows.Pressed = -1; SyncButtons(); };
 
@@ -466,7 +466,7 @@ class MousePage : DevicePage
         saveButton.Enabled = ready && state.Savable && dirty && Keepable;
         saveButton.Visible = ready ? state.Writable : mouse.HasFactory;
         bool picking = ready && live && state.Writable && state.Profiles.Length > 1;
-        var profileNames = picking ? state.Profiles.Select(sector => "P" + sector).ToArray() : new string[0];
+        var profileNames = picking ? state.Profiles.Select(state.ProfileName).ToArray() : new string[0];
         if (!profileNames.SequenceEqual(profilePicker.Items))
         {
             profilePicker.Items = profileNames;
@@ -478,7 +478,7 @@ class MousePage : DevicePage
         profilePicker.Visible = picking;
         FooterPickerShown = picking;
         profilePicker.Invalidate();
-        saveButton.Text = picking && profilePicker.Index >= 0 ? "Save to P" + state.Sector : "Save to mouse";
+        saveButton.Text = picking && profilePicker.Index >= 0 ? "Save to " + state.ProfileName(state.Sector) : "Save to mouse";
         backupsButton.Visible = mouse.HasFactory || (ready && state.Writable);
 
         picture.Display(lit ? light : new MouseLight { Effect = 0 }, ready ? current.Dpi : 0,
@@ -608,14 +608,14 @@ class MousePage : DevicePage
     {
         bool canRestore = state != null && state.Writable && !state.Fresh && mouse.HasFactory;
         bool named = state != null && state.Profiles.Length > 1;
-        string factory = "the factory profile" + (named ? " to P" + state.Sector : "");
+        string factory = "the factory profile" + (named ? " to " + state.ProfileName(state.Sector) : "");
         BackupMenu(backupsButton, BackupId, canRestore ? "Restore " + factory : null, () => Restore(null, factory),
             entry =>
             {
                 var data = entry.Get(state == null ? "" : state.Key);
-                if (data != null) return (named ? "P" + state.Sector + ", " : "") + mouse.Describe(data);
+                if (data != null) return (named ? state.ProfileName(state.Sector) + ", " : "") + mouse.Describe(data);
                 int sector = named ? state.Profiles.FirstOrDefault(profile => entry.Get(profile.ToString("X4")) != null) : 0;
-                return sector > 0 ? "P" + sector + ", " + mouse.Describe(entry.Get(sector.ToString("X4"))) : "another profile";
+                return sector > 0 ? state.ProfileName(sector) + ", " + mouse.Describe(entry.Get(sector.ToString("X4"))) : "another profile";
             },
             entry => Usable(entry) != null, entry => Restore(Usable(entry), "the backup from " + When(entry)));
     }
@@ -665,7 +665,7 @@ class MousePage : DevicePage
     void SwitchProfile(int sector)
     {
         if (state == null || sector == state.Sector) return;
-        LogUserAction("Switch to P" + sector);
+        LogUserAction("Switch to " + state.ProfileName(sector));
         debounce.Stop();
         sequence++;
         DropPreset();
@@ -674,13 +674,15 @@ class MousePage : DevicePage
         buttonRows.Recording = -1;
         saveButton.Enabled = false;
         var deviceState = state;
-        ShowStatus("Switching to P" + sector + "…");
+        ShowStatus("Switching to " + state.ProfileName(sector) + "…");
         bool taken = false;
         RunOnDevice(hidpp =>
         {
             // Turning a profile on writes the directory.
             taken = TakenSinceRead(hidpp, deviceState);
-            if (!taken) MouseProtocol.RunProfile(hidpp, deviceState, sector);
+            if (taken) return;
+            if (deviceState.Flash) G9xRegisters.Run(hidpp, deviceState, sector);
+            else MouseProtocol.RunProfile(hidpp, deviceState, sector);
         }, () =>
         {
             if (taken) Note = NotWritten;

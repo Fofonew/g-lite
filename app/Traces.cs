@@ -1757,15 +1757,32 @@ static class Traces
             Key = "trace|g9x", Name = "G9x Laser Mouse", Kind = "mouse",
             Link = "USB", Index = 0, Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c066&mi_01&col04"
         };
-        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeG9x())))
+        var device = new FakeG9x();
+        MousePage page = null;
+        using (var script = Begin(() => page = (MousePage)DeviceTable.For(found).Make(found, device)))
         {
             script.Slide("DPI", 30);
             script.Pick("Effect", "Static");
             script.Press("Color 3080FF");
             script.Pick("Report rate", "500");
-            script.Press("Save to mouse");
+            script.Press("Save to P1");
             script.Pick("Effect", "Off");
             script.Press("Revert changes");
+            // The buttons: one to a special, one to a keystroke, and the cycling DPI up that LGS doesn't offer.
+            script.Pick("View", "Bindings");
+            var read = (byte[])device.Pages[2].Clone();
+            script.Pick("Thumb, back", "Cycle profile");
+            script.Pick("Wheel tilt left", "Keystroke…");
+            script.Do("press Ctrl+Shift+F5", () => page.Recorded(Keys.Control | Keys.Shift | Keys.F5));
+            script.Pick("DPI down", "DPI cycle");
+            script.Press("Save to P1");
+            var changed = Enumerable.Range(0, 0x4E).Where(offset => device.Pages[2][offset] != read[offset])
+                .Select(offset => offset.ToString("X2"));
+            script.Do("bytes changed by the save: " + string.Join(" ", changed), () => { });
+            // P3's thumb buttons hold macros, shown as such and kept by a save.
+            script.Pick("Onboard profile", "P3");
+            script.Pick("DPI up", "Middle click");
+            script.Press("Save to P3");
             return script.Text;
         }
     }

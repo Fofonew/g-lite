@@ -123,6 +123,8 @@ static class MouseProtocol
             get { return Format == 4 && Clusters.Count > 0 && Zones.Count == 0 && Writable && SectorSize >= 0xFE; }
         }
         public string Key { get { return Sector.ToString("X4"); } }
+        // A G9x's profiles are pages 2 and up: they're named by their place in the directory, as LGS numbers them.
+        public string ProfileName(int sector) { return "P" + (Flash ? Array.IndexOf(Profiles, sector) + 1 : sector); }
     }
 
     public const int RomSector = 0x0101;

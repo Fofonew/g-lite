@@ -34,6 +34,7 @@ abstract class MouseShape
         if (upper.Contains("G305") || upper.Contains("G304")) return new G305Shape();
         if (upper.Contains("G203") || upper.Contains("G102")) return new G203Shape();
         if (upper.Contains("G604")) return new G604Shape();
+        if (upper.Contains("G9X")) return new G9xShape();
         if (Regex.IsMatch(upper, @"\bDEX\b")) return new DexShape();
         if (Regex.IsMatch(upper, @"\bPRO\b")) return new ProShape();
         return new PlainShape();
@@ -482,5 +483,73 @@ class G604Shape : MouseShape
     public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)
     {
         using (var brush = new SolidBrush(fill)) graphics.FillEllipse(brush, light);
+    }
+}
+
+// The G9x, from an outline the user drew of theirs: narrow at the front, wide at the rear, the long buttons, the wheel's strip
+// between them, the two thumb buttons on the left, and the four DPI LEDs across the left button, lit in the mouse's colour (0x57).
+class G9xShape : MouseShape
+{
+    public override float Aspect { get { return 0.73f; } }
+    public override PointF LightAt { get { return new PointF(0.397f, 0.42f); } }
+    public override float LightRadius { get { return 0.1f; } }
+    public override float GlowReach { get { return 1.8f; } }
+
+    public override GraphicsPath Outline(RectangleF box)
+    {
+        var at = Points(box);
+        var path = new GraphicsPath();
+        path.AddLines(new[]
+        {
+            at(0.916f, 0.023f), at(0.719f, 0.001f), at(0.534f, 0), at(0.431f, 0.009f), at(0.277f, 0.029f), at(0.263f, 0.034f),
+            at(0.248f, 0.045f), at(0.217f, 0.081f), at(0.17f, 0.15f), at(0.136f, 0.207f), at(0.074f, 0.323f), at(0.04f, 0.398f),
+            at(0.014f, 0.467f), at(0.004f, 0.501f), at(0, 0.536f), at(0, 0.573f), at(0.005f, 0.602f), at(0.022f, 0.64f),
+            at(0.041f, 0.671f), at(0.128f, 0.784f), at(0.193f, 0.862f), at(0.234f, 0.902f), at(0.279f, 0.939f), at(0.316f, 0.965f),
+            at(0.364f, 0.986f), at(0.395f, 0.994f), at(0.431f, 0.999f), at(0.549f, 1), at(0.585f, 0.998f), at(0.628f, 0.994f),
+            at(0.676f, 0.987f), at(0.727f, 0.976f), at(0.763f, 0.965f), at(0.783f, 0.956f), at(0.806f, 0.942f), at(0.841f, 0.911f),
+            at(0.887f, 0.847f), at(0.924f, 0.787f), at(0.945f, 0.746f), at(0.972f, 0.689f), at(0.985f, 0.651f), at(0.996f, 0.614f),
+            at(1, 0.579f), at(1, 0.427f), at(0.977f, 0.236f), at(0.948f, 0.063f), at(0.943f, 0.046f), at(0.938f, 0.036f),
+            at(0.928f, 0.028f)
+        });
+        path.CloseFigure();
+        return path;
+    }
+
+    public override void Draw(Graphics graphics, RectangleF body)
+    {
+        var at = Points(body);
+        Body(graphics, body, pen =>
+        {
+            // The buttons' outer edges and rear edge, the wheel's strip, and the DPI LEDs' panel, which closes the strip.
+            graphics.DrawLines(pen, new[]
+            {
+                at(0.275f, 0.03f), at(0.241f, 0.654f), at(0.39f, 0.658f), at(0.488f, 0.656f), at(0.604f, 0.648f), at(0.783f, 0.627f),
+                at(0.815f, 0.619f), at(0.838f, 0.609f), at(0.877f, 0.577f), at(0.899f, 0.546f), at(0.913f, 0.514f), at(0.925f, 0.472f),
+                at(0.931f, 0.425f), at(0.925f, 0.026f)
+            });
+            graphics.DrawLine(pen, at(0.565f, 0), at(0.565f, 0.445f));
+            graphics.DrawLines(pen, new[] { at(0.684f, 0.001f), at(0.684f, 0.305f), at(0.689f, 0.436f) });
+            graphics.DrawLine(pen, at(0.257f, 0.356f), at(0.565f, 0.334f));
+            graphics.DrawLine(pen, at(0.255f, 0.394f), at(0.565f, 0.372f));
+            graphics.DrawLine(pen, at(0.251f, 0.469f), at(0.689f, 0.436f));
+        });
+        foreach (var button in new[] { new[] { 0.36f, 0.475f }, new[] { 0.487f, 0.646f } })
+        {
+            var rectangle = new RectangleF(at(0.12f, button[0]), new SizeF(body.Width * 0.036f, body.Height * (button[1] - button[0])));
+            Ui.Fill(graphics, rectangle, rectangle.Width / 2, Theme.KeyOff, Theme.Border);
+        }
+        Wheel(graphics, new RectangleF(at(0.577f, 0.121f), new SizeF(body.Width * 0.087f, body.Height * 0.138f)), body.Width * 0.04f);
+    }
+
+    // The four LEDs, short slanted strokes.
+    public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)
+    {
+        var at = Points(body);
+        using (var pen = new Pen(fill, Math.Max(2, body.Width * 0.022f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            foreach (var led in new[] { 0.3f, 0.36f, 0.419f, 0.478f })
+            {
+                float rise = (led - 0.3f) * 0.1f;
+                graphics.DrawLine(pen, at(led, 0.438f - rise), at(led + 0.016f, 0.421f - rise));
+            }
     }
 }

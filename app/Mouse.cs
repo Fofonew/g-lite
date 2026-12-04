@@ -105,6 +105,8 @@ class MouseSettings
 interface IMouse
 {
     EffectInfo[] Effects { get; }
+    // What the Bindings view offers: what the mouse's profile can hold.
+    ButtonAction[] Actions { get; }
     bool HasFactory { get; }
     MouseProtocol.State Read(Hidpp hidpp);
     void SendDpi(Hidpp hidpp, MouseProtocol.State state, MouseSettings want, MouseSettings sent);
@@ -128,6 +130,7 @@ class HidppMouse : IMouse
     bool Wide { get { return MouseProtocol.State.WideFormat(format); } }
 
     public EffectInfo[] Effects { get { return MouseProtocol.Effects; } }
+    public ButtonAction[] Actions { get { return Bindings.MouseActions; } }
     public bool HasFactory { get { return factoryProfiles != 0; } }
     public MouseProtocol.State Read(Hidpp hidpp)
     {

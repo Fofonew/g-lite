@@ -15,6 +15,7 @@ class G600Mouse : IMouse
     static readonly int[] ShownRates = { 125, 250, 500, 1000 };
 
     public EffectInfo[] Effects { get { return MouseProtocol.Effects; } }
+    public ButtonAction[] Actions { get { return Bindings.MouseActions; } }
     public bool HasFactory { get { return false; } }
 
     public MouseProtocol.State Read(Hidpp hidpp)

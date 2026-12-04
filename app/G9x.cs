@@ -39,6 +39,10 @@ class G9xMouse : IMouse
     public G9xMouse(G9xModel model) { this.model = model; }
 
     public EffectInfo[] Effects { get { return G9xRegisters.Effects; } }
+    public ButtonAction[] Actions
+    {
+        get { return Bindings.MouseActions.Where(action => G9xRegisters.ButtonEntry(action.Bytes) != null).ToArray(); }
+    }
     public bool HasFactory { get { return false; } }
     public MouseProtocol.State Read(Hidpp hidpp) { return G9xRegisters.Read(hidpp, model); }
 
@@ -104,6 +108,7 @@ class G5Mouse : IMouse
     }
 
     public EffectInfo[] Effects { get { return G9xRegisters.Effects; } }
+    public ButtonAction[] Actions { get { return Bindings.MouseActions; } }
     public bool HasFactory { get { return false; } }
 
     public MouseProtocol.State Read(Hidpp hidpp)
@@ -152,7 +157,7 @@ static class G9xRegisters
     // A profile page (docs/G9x.md): the LED colour, five 6-byte stages (X and Y, big-endian, then the LED nibbles), the default stage,
     // the report interval in ms. The CRC is in the last two bytes.
     public const int PageSize = 512, ColorAt = 0x00, StagesAt = 0x04, StageCount = 5, StageLength = 6, DefaultStageAt = 0x23,
-        ReportIntervalAt = 0x26;
+        ReportIntervalAt = 0x26, ButtonsAt = 0x27, ButtonCount = 13, ButtonLength = 3;
 
     public static bool Valid(byte[] page) { return page.Length == PageSize && MouseProtocol.Valid(page); }
 
@@ -170,6 +175,13 @@ static class G9xRegisters
         for (int entry = 0; entry * 3 + 2 < directory.Length - 2 && directory[entry * 3] != 0xFF; entry++)
             if (entry == index) return directory[entry * 3];
         return 0xFF;
+    }
+
+    public static int[] Pages(byte[] directory)
+    {
+        var pages = new List<int>();
+        for (int page = Entry(directory, 0); page != 0xFF; page = Entry(directory, pages.Count)) pages.Add(page);
+        return pages.ToArray();
     }
 
     public static int[] StagesOf(byte[] page, G9xModel model)
@@ -221,13 +233,64 @@ static class G9xRegisters
                 state.Current = new[] { current[1] };
                 state.Profile = profile;
                 state.ProfileOk = Valid(profile);
-                if (state.ProfileOk) state.Stages = StagesOf(profile, model);
+                if (state.ProfileOk)
+                {
+                    state.Stages = StagesOf(profile, model);
+                    state.ButtonCount = ButtonCount;
+                    state.Buttons = Enumerable.Range(0, ButtonCount).Select(i => Binding(profile, ButtonsAt + ButtonLength * i)).ToArray();
+                }
+                var pages = Pages(directory);
+                if (pages.Length > 1) state.Profiles = pages;
             }
         }
         catch (HidppError) { }
         state.Stage = Array.IndexOf(state.Stages, state.Dpi);
         return state;
     }
+
+    // 0x0F takes the profile's place in the directory, as the mouse's own profile buttons count them.
+    public static void Run(Hidpp device, MouseProtocol.State state, int pageNumber)
+    {
+        int index = Array.IndexOf(state.Profiles, pageNumber);
+        if (index < 0) throw new RefusedException("That profile isn't in the mouse's profile list");
+        device.Register(0x80, 0x0F, 0x00, (byte)index);
+    }
+
+    // A button (docs/G9x.md) shown as the HID++ 2.0 binding that does the same, so the Bindings view names it; ButtonEntry turns it
+    // back. A macro is 00 and its address, named Macro; what has no HID++ 2.0 binding (the cycling DPI down and previous profile, a
+    // profile by number, a consumer usage, whose byte order the references dispute) is A6 and its bytes, kept as read.
+    public static byte[] Binding(byte[] page, int at)
+    {
+        byte type = page[at], low = page[at + 1], high = page[at + 2];
+        if (type == 0x81) return new byte[] { 0x80, 0x01, high, low };
+        if (type == 0x82) return Bindings.Key(low, high);
+        if (type == 0x8F) return new byte[] { 0x80, 0x00, 0x00, 0x00 };
+        int special;
+        if (type == 0x83 && high == 0 && Specials.TryGetValue(low, out special)) return new byte[] { 0x90, (byte)special, 0x00, 0x00 };
+        if (type < 0x80) return new byte[] { 0x00, type, low, high };
+        return new byte[] { 0xA6, type, low, high };
+    }
+
+    // The button's 3 bytes for a binding, or null when the mouse has nothing for it.
+    public static byte[] ButtonEntry(byte[] binding)
+    {
+        if (binding == null || binding.Length < 4) return null;
+        if (binding[0] == 0x80 && binding[1] == 0x00) return new byte[] { 0x8F, 0x00, 0x00 };
+        if (binding[0] == 0x80 && binding[1] == 0x01 && (binding[2] | binding[3]) != 0) return new byte[] { 0x81, binding[3], binding[2] };
+        if (binding[0] == 0x80 && binding[1] == 0x02) return new byte[] { 0x82, binding[2], binding[3] };
+        if (binding[0] == 0x90)
+            foreach (var pair in Specials) if (pair.Value == binding[1]) return new byte[] { 0x83, (byte)pair.Key, 0x00 };
+        if ((binding[0] == 0x00 && binding[1] < 0x80) || (binding[0] == 0xA6 && binding[1] >= 0x80))
+            return new byte[] { binding[1], binding[2], binding[3] };
+        return null;
+    }
+
+    // The 0x83 specials by their HID++ 2.0 function: scroll left and right, DPI up and down, DPI cycle (the cycling DPI up), next
+    // and previous profile, cycle profile (the cycling next profile).
+    static readonly Dictionary<int, int> Specials = new Dictionary<int, int>
+    {
+        { 0x01, 0x01 }, { 0x02, 0x02 }, { 0x04, 0x03 }, { 0x08, 0x04 }, { 0x05, 0x05 }, { 0x10, 0x08 }, { 0x20, 0x09 }, { 0x11, 0x0A },
+    };
 
     public static void SetDpi(Hidpp device, int dpi, G9xModel model)
     {
@@ -267,6 +330,15 @@ static class G9xRegisters
             var color = want.Light.Effect == 0x01 ? MouseProtocol.Encode(want.Light) : new byte[3];
             Array.Copy(color, 0, page, ColorAt, 3);
         }
+        if (want.Buttons != null)
+            for (int i = 0; i < Math.Min(ButtonCount, want.Buttons.Length); i++)
+            {
+                int at = ButtonsAt + ButtonLength * i;
+                if (Binding(old, at).SequenceEqual(want.Buttons[i])) continue;
+                var entry = ButtonEntry(want.Buttons[i]);
+                if (entry == null) throw new RefusedException("This mouse's buttons can't do " + Bindings.Describe(want.Buttons[i]));
+                entry.CopyTo(page, at);
+            }
         MouseProtocol.WriteChecksum(page);
         return page;
     }

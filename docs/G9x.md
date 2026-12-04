@@ -2,7 +2,7 @@
 
 How to add the G9x Laser Mouse, and with it other HID++ 1.0 mice. Facts come from libratbag (MIT, cloned at `C:\Users\csmar\dev\libratbag`, commit `8235b5b`): `src/hidpp10.c`, `src/hidpp10.h`, `data/devices/logitech-g9x-Original.device`. Each one marked "checked" was read from a real G9x (USB 046D:C066, firmware 58.02 build 0018), with reads only.
 
-Status: live support is built. G-Lite shows the G9x on the mouse screen: colour and brightness (or off), DPI, the stages of the active profile, and the report rate, all set live through registers. Save to mouse writes them into the active profile page, after a backup. The report lists the registers and the profile pages. See also [lgs.md](lgs.md) for what LGS knows about the G9x.
+Status: done, everything below checked on the real mouse. G-Lite shows the G9x on the mouse screen: colour and brightness (or off), DPI, the stages of the active profile, and the report rate, all set live through registers, and the buttons in the Bindings view. Save to mouse writes them into the active profile page, after a backup. The directory's profiles are in the footer, P1 to P3 by their place in it, as LGS numbers them; picking one sends 0x0F `00 <index>` (`G9xRegisters.Run`). The report lists the registers and the profile pages. See also [lgs.md](lgs.md) for what LGS knows about the G9x.
 
 ## The device
 
@@ -94,7 +94,11 @@ Buttons, 3 bytes each:
 | `83 <special 2>` | 0x01 wheel left, 0x02 wheel right, 0x04 DPI up, 0x08 DPI down, 0x10 profile up, 0x20 profile down (and cycle variants 0x05, 0x09, 0x11, 0x21) |
 | `84 <usage 2>` | Consumer control |
 | `8F 00 00` | Off |
-| other | Macro: `<page> <offset in words>` (page 4 has `01 66 00`) |
+| other | Macro: `<page> <offset in words>` (page 4 has `01 66 00`; in the 2026-12-04 report, profile 3's thumb buttons have `07 00 00` and `07 09 00`, on page 7) |
+
+The slots, from what LGS restores on every profile: 1 left, 2 right, 3 middle, 4 back, 5 forward, 6 off, 7 and 8 scroll left and right (the wheel's tilt), 9 and 10 DPI up and down, 11 to 13 off. Profile 3 of the report has the tilt as mouse buttons `81 40 00` and `81 80 00`. The Bindings view shows nine (`Bindings.Order`), names the thumb buttons Thumb, front and Thumb, back (listed in that order, as on every mouse), and hides 6 and 11 to 13.
+
+`G9xRegisters.Binding` shows each as the HID++ 2.0 binding that does the same, and `ButtonEntry` turns it back: `81` is a mouse button (`80 01`, flags big endian), `82` a key (`80 02`), `8F` Disabled, the `83` specials Scroll left and right, DPI up and down, DPI cycle (`05`), Next and Previous profile (`10`, `20`) and Cycle profile (`11`). A macro is `00` and its address, named Macro. What has no HID++ 2.0 binding (`83 09`, `83 21`, a profile by number, `84`) is kept as read. A save writes only the buttons that changed. The Bindings view offers only what `ButtonEntry` can write (`G9xMouse.Actions`): not DPI shift, G-shift, battery or the media keys, and a save refuses them if they come from elsewhere.
 
 ### Factory defaults
 
@@ -169,3 +173,4 @@ The G700 and G700s on their cable get the G9x screen with `G9xModel.G700` and `G
 2. Done: the report has the directory and profile pages.
 3. Done. Checked on the real mouse: report rate (125 and 500 Hz), DPI (400 to 5700, and the stages), colour (white and red), Off (`00 00 00` turns the LED off) and dimmed colours.
 4. Built. Checked on the real mouse: 0xA1 then the 0x92/0x93 upload of 256 bytes to RAM page 0, 17 reports, each acked with status 01; RAM read back the same, flash untouched. Then a full save from G-Lite on 2026-11-08: backup, 0x0F `FF`, erase and copy of page 2 in two halves, 0x0F `00 00`, read back matched, and the mouse kept the settings after a replug.
+5. Done: profile switching and buttons. Checked on the real mouse on 2026-12-04: P1 to P3 switch with 0x0F `00 <index>`, and a binding saved works.
