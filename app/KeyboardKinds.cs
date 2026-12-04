@@ -10,6 +10,9 @@ class KeyboardKinds
     public bool Saves, Profile, Guessed;
     // The G815 is wired: its profiles hold 0 for both idle times, and G HUB writes the power-save records as copies of the others.
     public bool NoIdleTimes;
+    // Live lighting, saved into the 0x8101 profile the keyboard runs (G515Profile.ReadRunning): the RAPID keyboards, whose profiles
+    // are the G515's layout with their analog settings after it (docs/G515-RAPID.md). Wired, with no idle times.
+    public bool SavesRunningProfile;
     // The G815 runs a profile written again only after leaving onboard mode and coming back (G915Lighting.Store).
     public bool ReloadThroughHostMode;
     // The brightness levels 0x8040 keeps; any other value drops to the one below (the G815, tried on a real keyboard). Null for any.
@@ -62,9 +65,11 @@ class KeyboardKinds
         if (file == "g515-tkl.json" || file == "g512-x-75.json") keys.Shaped = null;
         // The G915 X's pictures come from projects that lit every id on the keyboard (docs/G915X.md), so they aren't a guess.
         bool known = file.StartsWith("g915-x");
+        bool rapid = found.Name.ToUpper().Contains("RAPID") && found.Has(0x8101);
         return new KeyboardKinds
         {
             Keys = keys, Prefix = "profile." + found.SettingsKey + ".", Guessed = !known,
+            SavesRunningProfile = rapid, NoIdleTimes = rapid,
             GameMode = known ? GameModeSupport.Experimental : GameModeSupport.None
         };
     }

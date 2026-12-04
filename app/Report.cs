@@ -57,9 +57,13 @@ static class Report
     };
 
     // Functions that read when their first byte is 0 and write when it's 1: 0x8071 fn 3 (NV settings, the startup effect's among them),
-    // fn 5 (software control), fn 7 (power-mode settings) and fn 8 (power mode), per docs/lighting-control.md and StartupEffect. The
-    // report calls them with 0 only.
-    public static readonly Dictionary<int, int[]> GetOrSet = new Dictionary<int, int[]> { { 0x8071, new[] { 3, 5, 7, 8 } } };
+    // fn 5 (software control), fn 7 (power-mode settings) and fn 8 (power mode), per docs/lighting-control.md and StartupEffect; 0x8101
+    // fn 6, the onboard state (bit 0 of the first byte sets the mode: 05 host, 03 onboard; G515Profile). The report calls them with 0
+    // only.
+    public static readonly Dictionary<int, int[]> GetOrSet = new Dictionary<int, int[]>
+    {
+        { 0x8071, new[] { 3, 5, 7, 8 } }, { 0x8101, new[] { 6 } }
+    };
 
     // The NV settings fn 0 can advertise (0x8070 bytes 1-2, 0x8071 bytes 3-4), from Logitech's descriptions (StartupEffect).
     static readonly Dictionary<int, string> NvSettings = new Dictionary<int, string>
@@ -548,10 +552,12 @@ static class Report
             case 0x8100: Profiles(reader, found.Kind == "mouse"); break;
             case 0x8101:
                 {
-                    var user = File(reader, 0x0000, 16);
-                    if (found.Kind == "keyboard") File(reader, 0x0008, ProfileSize(user));
-                    var factory = File(reader, 0x0100, 16);
-                    if (found.Kind == "keyboard") File(reader, 0x0101, ProfileSize(factory));
+                    var user = Directory(reader, 0x0000);
+                    if (found.Kind == "keyboard") ListedFiles(reader, 0x0000, user, 0x08);
+                    var factory = Directory(reader, 0x0100);
+                    if (found.Kind == "keyboard") ListedFiles(reader, 0x0100, factory, 0x01);
+                    // `<mode> 00 <entry>`: onboard when bit 0 is set, and the entry of the profile that runs (docs/G915X.md).
+                    reader.Show("state", id, 6, 0);
                     break;
                 }
             case 0x8110: reader.Show("buttons", id, 0); break;
@@ -655,7 +661,21 @@ static class Report
         return data;
     }
 
-    static byte[] File(Reader reader, int address, int size)
+    // A directory is a CRC32, a count, then 10 bytes an entry (index, feature 8101, 40 and the length, CRC32, file); 16 bytes
+    // show only the first entry, and the G515 RAPID TKL's lists 5 (docs/G515-RAPID.md). Only as many bytes as the entries are
+    // asked for, since a read longer than the file may be refused.
+    static byte[] Directory(Reader reader, int address)
+    {
+        var head = File(reader, address, 16, false);
+        if (head == null) return null;
+        int count = head[4];
+        bool entries = head[5] == 0x01 && head[6] == 0x81 && head[7] == 0x01 && count > 1 && count <= 24;
+        var whole = entries ? File(reader, address, 5 + 10 * count, false) : null;
+        reader.Output.AppendLine(address.ToString("X4") + "=" + Hex(whole ?? head, ""));
+        return whole ?? head;
+    }
+
+    static byte[] File(Reader reader, int address, int size, bool show = true)
     {
         if (reader.ReadOnlyCall(0x8101, 8, (byte)(address >> 8), (byte)address, (byte)(size >> 8), (byte)size) == null)
         {
@@ -670,13 +690,24 @@ static class Report
             collected.AddRange(chunk);
         }
         var data = collected.Take(size).ToArray();
-        reader.Output.AppendLine(address.ToString("X4") + "=" + Hex(data, ""));
+        if (show) reader.Output.AppendLine(address.ToString("X4") + "=" + Hex(data, ""));
         return data;
+    }
+
+    // Each file the directory lists, profiles and others (the analog keyboards' 0x1B05 and 0x1B08 files), at the directory's
+    // address plus its file id; without entries, the profile the directory would list, as before.
+    static void ListedFiles(Reader reader, int address, byte[] directory, int profileFile)
+    {
+        var entries = OnboardEntry.Read(directory);
+        if (entries.Count == 0) { File(reader, address + profileFile, ProfileSize(directory)); return; }
+        var done = new HashSet<int>();
+        foreach (var entry in entries)
+            if (entry.Length > 0 && entry.Length <= 0x400 && done.Add(entry.File)) File(reader, address + entry.File, entry.Length);
     }
 
     static int ProfileSize(byte[] directory)
     {
-        bool entry = directory != null && directory.Length == 16
+        bool entry = directory != null && directory.Length >= 16
             && directory[5] == 0x01 && directory[6] == 0x81 && directory[7] == 0x01 && directory[8] == 0x40;
         return entry && directory[9] >= 16 ? directory[9] : 99;
     }

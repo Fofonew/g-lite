@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- G515 RAPID TKL and the other keyboards G-Lite lights live that keep several onboard profiles: P1, P2… in the footer, as the profile picked with FN+F2 to F4 (with its actuation point and Rapid Trigger). Picking one runs it, and a profile picked on the keyboard shows. G-Lite's lighting stays over it. Untried on a real one (from @jmapagchema's report (#27)).
+- G515 RAPID TKL: Save to keyboard writes the lighting into the profile it runs, with a backup first, keeping its actuation and Rapid Trigger settings and the other profiles as they are. Backups restores one. G-Lite checks the keyboard's profile list and the profile against their checksums first, and saves nothing if they don't match. Untried on a real one.
+
+### Changed
+
+- Device reports read a keyboard's onboard directory whole when it lists several files, every file it lists, and which profile runs, as the G515 RAPID TKL's does (#27).
+- G515 RAPID TKL: G-Lite takes its lighting the way G HUB does, without switching it out of its onboard profiles, so their actuation point and Rapid Trigger stay in force while G-Lite lights it (from wentyss/signalrgb-logitech-g515-rapid-tkl's capture).
+
 ## [0.1.7-beta] - 2026-12-04
 
 ### Added

@@ -1276,6 +1276,20 @@ static class SelfTest
             && keyboardReport.Contains("control=") && keyboardReport.Contains("power mode=")
             && keyboardSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3)),
             "the keyboard report reads its files and effects only");
+        var rapidKeyboard = new FakeHidpp();
+        rapidKeyboard.Flash[0x0000] = Hex("145A457F030181014063AABBCCDD080281014063AABBCCDD09031B050010AABBCCDD0B");
+        rapidKeyboard.Flash[0x0009] = Enumerable.Repeat((byte)0x09, 0x63).ToArray();
+        rapidKeyboard.Flash[0x000B] = Enumerable.Repeat((byte)0x0B, 0x10).ToArray();
+        var rapidReport = Report.Build(rapidKeyboard, new FoundDevice
+            {
+                Name = "G515 RAPID TKL", Kind = "keyboard", Features = new[] { 0x8101 }
+            }, "KeyboardPage");
+        Check(rapidReport.Contains("0000=145A457F030181014063AABBCCDD080281014063AABBCCDD09031B050010AABBCCDD0B\r\n")
+            && rapidReport.Split('\n').Count(line => line.StartsWith("0000=")) == 1
+            && rapidReport.Contains("0008=") && rapidReport.Contains("0009=" + string.Concat(Enumerable.Repeat("09", 0x63)) + "\r\n")
+            && rapidReport.Contains("000B=" + string.Concat(Enumerable.Repeat("0B", 0x10)) + "\r\n") && rapidReport.Contains("state=")
+            && Report.IsRead(0x8101, 6, new byte[] { 0 }) && !Report.IsRead(0x8101, 6, new byte[] { 5 }),
+            "the report reads a directory of several entries whole, each file it lists and the onboard state");
         var g915WithMacros = new FakeG915();
         g915WithMacros.Sectors[4] = Enumerable.Repeat((byte)0xAB, 255).ToArray();
         g915WithMacros.Sectors[6] = Enumerable.Repeat((byte)0xFF, 255).ToArray();

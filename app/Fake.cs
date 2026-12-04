@@ -394,6 +394,10 @@ class FakeG915 : Hidpp
     public readonly byte[][] Live = { new byte[13], new byte[13] };
     public int Brightness = 80, Claimed;
     public byte Layout = 1;
+    // 0x8101's files on a keyboard that has them, by address, and the directory entry that runs (fn 6 `00`, fn 9); null without.
+    public Dictionary<int, byte[]> Files;
+    public int RunningEntry = 1;
+    List<byte> fileBuffer = new List<byte>();
 
     // The real keyboard's directory lists profiles 1 to 3 (docs/G815-G915.md). Profiles 2 and 3 are copies of 1 with static red and blue keys.
     public FakeG915() : base(false)
@@ -418,6 +422,43 @@ class FakeG915 : Hidpp
         return copy;
     }
 
+    // A G515 RAPID TKL: its directory lists three profiles and an analog settings file. P1 is the user profile from its report
+    // (docs/reports/g515rapidtkl-c363.txt), P2 and P3 its factory profile; the directory is built as G-Lite reads one, with the CRC32s,
+    // and ends with FF as the G515's does (docs/G515-RAPID.md).
+    public static FakeG915 RapidTkl()
+    {
+        var keyboard = G512X();
+        var user = FakeHidpp.Hex("0001FFFFFFFF00500052004F00460049004C0045005F004E0041004D00000000000000000000000000010BC7FD02000000000000000000"
+            + "00000000000000000000000000000000000000000000000000000000080100000000000014000006FFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+        var factory = FakeHidpp.Hex("0101FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF01FF72030000000000000001FF720300000000000000018039"
+            + "0100000000000000018039010000000000000000000000000000000008010000000000000A01FFFF0104FFFFFFFFFFFFFFFFFFFFFFFF");
+        var analog = new byte[0x10];
+        keyboard.Files = new Dictionary<int, byte[]>
+        {
+            { 0x0008, user }, { 0x0009, (byte[])factory.Clone() }, { 0x000A, (byte[])factory.Clone() }, { 0x000B, analog },
+            { 0x0101, factory }
+        };
+        var directory = new List<byte> { 0, 0, 0, 0, 4 };
+        var files = new[] { 0x08, 0x09, 0x0A, 0x0B };
+        for (int i = 0; i < files.Length; i++)
+        {
+            var file = keyboard.Files[files[i]];
+            uint checksum = G515Profile.Crc32(file);
+            directory.AddRange(new byte[]
+            {
+                (byte)(i + 1), (byte)(i < 3 ? 0x81 : 0x1B), (byte)(i < 3 ? 0x01 : 0x08), 0x40, (byte)file.Length,
+                (byte)(checksum >> 24), (byte)(checksum >> 16), (byte)(checksum >> 8), (byte)checksum, (byte)files[i]
+            });
+        }
+        directory.Add(0xFF);
+        var bytes = directory.ToArray();
+        uint directoryChecksum = G515Profile.Crc32(bytes.Skip(4).ToArray());
+        bytes[0] = (byte)(directoryChecksum >> 24); bytes[1] = (byte)(directoryChecksum >> 16);
+        bytes[2] = (byte)(directoryChecksum >> 8); bytes[3] = (byte)directoryChecksum;
+        keyboard.Files[0x0000] = bytes;
+        return keyboard;
+    }
+
     public static FakeG915 G512X()
     {
         return new FakeG915
@@ -432,12 +473,45 @@ class FakeG915 : Hidpp
 
     public override void Dispose() { }
 
+    // fn 6 the state (onboard, the running entry), fn 8 and 0xC a file's bytes (error 4 past its end), fn 2 and 3 stage bytes, fn 7
+    // writes them to a file (never one of the factory's), fn 9 runs an entry its directory lists.
+    void OnboardFile(int fn, byte[] parameters, byte[] reply)
+    {
+        if (fn == 6) { reply[0] = 1; reply[2] = (byte)RunningEntry; }
+        else if (fn == 8)
+        {
+            byte[] file;
+            if (!Files.TryGetValue(parameters[0] << 8 | parameters[1], out file) || (parameters[2] << 8 | parameters[3]) > file.Length)
+                throw new HidppError(4, "HID++ error 0x04");
+            fileBuffer = file.ToList();
+        }
+        else if (fn == 2) fileBuffer = new List<byte>();
+        else if (fn == 3) fileBuffer.AddRange(parameters.Take(16));
+        else if (fn == 7)
+        {
+            int address = parameters[0] << 8 | parameters[1];
+            if (address >= 0x0100) throw new InvalidOperationException("a factory file written");
+            var written = fileBuffer.Take(parameters[2] << 8 | parameters[3]).ToArray();
+            uint checksum = (uint)(parameters[4] << 24 | parameters[5] << 16 | parameters[6] << 8 | parameters[7]);
+            if (checksum != G515Profile.Crc32(address == 0 ? written.Skip(4).ToArray() : written)) throw new HidppError(5, "HID++ error 0x05");
+            Files[address] = written;
+        }
+        else if (fn == 0xC) fileBuffer.Skip(parameters[0] << 8 | parameters[1]).Take(16).ToArray().CopyTo(reply, 0);
+        else if (fn == 9)
+        {
+            if (!OnboardEntry.Read(Files[0x0000]).Any(entry => entry.Number == parameters[4] && entry.IsProfile))
+                throw new HidppError(2, "HID++ error 0x02");
+            RunningEntry = parameters[4];
+        }
+    }
+
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
     {
         Latency.Pause();
         var reply = new byte[16];
         if (featureIndex == 0) { byte i; reply[0] = Index.TryGetValue(parameters[0] << 8 | parameters[1], out i) ? i : (byte)0; }
         else if (featureIndex == Index[0x4540]) reply[0] = Layout;
+        else if (Files != null && featureIndex == Index[0x8101]) OnboardFile(fn, parameters, reply);
         // The G515's list, for the G915 X: its own isn't known.
         else if (Index.ContainsKey(0x1B10) && featureIndex == Index[0x1B10]) FakeHidpp.Controls(fn, parameters, reply);
         else if (Index.ContainsKey(0x4523) && featureIndex == Index[0x4523] && fn == 0) GameBitmap = parameters.Take(16).ToArray();

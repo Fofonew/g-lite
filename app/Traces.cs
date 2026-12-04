@@ -498,6 +498,57 @@ static class Traces
         }
     }
 
+    // The G515 RAPID TKL's onboard profiles, P1 to P3 in the footer (docs/G515-RAPID.md): a lighting saved to P1 (its records only,
+    // its entry's CRC32 and the directory's, the other files untouched); P2 picked here (0x8101 fn 9, the live lighting set again over
+    // it), FN+F2 on the keyboard (its 0x8101 event) and a switch found when the window is activated; a save refused when the keyboard
+    // runs another profile than the one shown.
+    static string RapidTkl()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|rapid", Name = "G515 RAPID TKL", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 }
+        };
+        KeyboardPage page = null;
+        var keyboard = FakeG915.RapidTkl();
+        var before = keyboard.Files.ToDictionary(file => file.Key, file => (byte[])file.Value.Clone());
+        using (var script = Begin(() => page = (KeyboardPage)DeviceTable.For(found).Make(found, keyboard)))
+        {
+            script.Pick("Effect", "Static");
+            script.Press("Color 30D050");
+            script.Press("Save to P1");
+            script.Do("check P1 and the directory", () =>
+            {
+                var profile = keyboard.Files[0x0008];
+                var record = profile.Skip(0x29).Take(5).ToArray();
+                var entries = OnboardEntry.Read(keyboard.Files[0x0000]);
+                if (!record.SequenceEqual(new byte[] { 0x01, 0x30, 0xD0, 0x50, 0x02 }) || profile[0x4A] != 0
+                    || !profile.Take(0x1E).SequenceEqual(before[0x0008].Take(0x1E))
+                    || !profile.Skip(0x4B).SequenceEqual(before[0x0008].Skip(0x4B))
+                    || !G515Profile.ValidDirectory(keyboard.Files[0x0000]) || entries[0].Checksum != G515Profile.Crc32(profile)
+                    || entries.Skip(1).Any(entry => !keyboard.Files[entry.File].SequenceEqual(before[entry.File])))
+                    throw new InvalidOperationException("P1 holds " + BitConverter.ToString(profile));
+            });
+            script.Pick("Effect", "Breathe");
+            script.Pick("Onboard profile", "P2");
+            script.Do("check P2 runs", () => { if (keyboard.RunningEntry != 2) throw new InvalidOperationException("entry " + keyboard.RunningEntry); });
+            script.Do("FN+F2 pressed on the keyboard", () => { keyboard.RunningEntry = 1; page.Heard(9, 0); });
+            script.Do("FN+F4 pressed while the window was in the tray", () => keyboard.RunningEntry = 3);
+            script.Do("the window comes to the front", () => page.CheckKeyboard());
+            script.Pick("Onboard profile", "P1");
+            script.Pick("Effect", "Wave");
+            script.Do("FN+F3 pressed, its event lost", () => keyboard.RunningEntry = 2);
+            script.Press("Save to P1");
+            script.Do("check nothing was written", () =>
+            {
+                if (keyboard.Files[0x0009].SequenceEqual(before[0x0009]) && keyboard.Files[0x0008][0x29] == 0x01) return;
+                throw new InvalidOperationException("a profile was written");
+            });
+            script.Do("quit", () => page.Exiting());
+            return script.Text;
+        }
+    }
+
     static string Generic()
     {
         var found = new FoundDevice
@@ -1832,6 +1883,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g510", G510);
         yield return new KeyValuePair<string, Func<string>>("g19", G19);
         yield return new KeyValuePair<string, Func<string>>("prox60", Generic);
+        yield return new KeyValuePair<string, Func<string>>("rapid", RapidTkl);
         yield return new KeyValuePair<string, Func<string>>("litra", Litra);
         yield return new KeyValuePair<string, Func<string>>("superlight", Superlight);
         yield return new KeyValuePair<string, Func<string>>("g502xplus", G502XPlus);

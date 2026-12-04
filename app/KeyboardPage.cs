@@ -132,6 +132,15 @@ class KeyboardPage : DevicePage
     readonly KeyPicture picture;
     Backups.Entry fix;
     readonly SegmentedPicker slotPicker;
+    // A live keyboard with 0x8101 and two profiles or more in its directory (the G515 RAPID TKL's, picked on it with FN+F2 to F4)
+    // shows them as P1, P2… in the footer, where the 0x8100 keyboards show M1-M3. Picking one runs it (0x8101 fn 9), the keyboard's
+    // own switch is followed (its 0x8101 event, or the state read when the window is activated), and G-Lite's lighting is set again
+    // over it. docs/G515-RAPID.md.
+    readonly SegmentedPicker filePicker;
+    List<OnboardEntry> profileFiles = new List<OnboardEntry>();
+    int runningFile;
+    volatile byte filesFeature;
+    volatile bool checkingFile;
     readonly SegmentedPicker viewPick;
     // The Bindings and Game views' sections, on the same sheet as Settings', shown one view at a time (PlaceSections); in design units,
     // their heights. The Game view picks its keys on its own picture, in the lighting picture's place.
@@ -183,10 +192,10 @@ class KeyboardPage : DevicePage
             backupsButton = BackupsButton("keyboard's lighting");
             backupsButton.Click += (s, e) => ShowBackups();
         }
-        else if (kind.Profile)
+        else if (kind.Profile || kind.SavesRunningProfile)
         {
             backupsButton = BackupsButton("keyboard's profile");
-            backupsButton.Click += (s, e) => ShowProfileBackups();
+            backupsButton.Click += (s, e) => { if (kind.Profile) ShowProfileBackups(); else ShowRunningBackups(); };
         }
 
         if (kind.Profile)
@@ -197,6 +206,13 @@ class KeyboardPage : DevicePage
             slotPicker.Picked += i => { if (i >= 0 && i < slots.Count) SlotSwitched(slots[i], true, Screening && slots[i] == running); };
             FooterPicker = slotPicker;
             InFooter(slotPicker);
+        }
+        else if (live && found.Has(0x8101))
+        {
+            filePicker = Ui.Add(this, new SegmentedPicker { AccessibleName = "Onboard profile", Visible = false }, 264, 685, 144, 32);
+            filePicker.Picked += i => { if (i >= 0 && i < profileFiles.Count) FileSwitched(profileFiles[i].Number, true); };
+            FooterPicker = filePicker;
+            InFooter(filePicker);
         }
 
         // The picture stays above the rows, which scroll under it.
@@ -441,7 +457,7 @@ class KeyboardPage : DevicePage
 
         // Saving (a keyboard G-Lite can't save to) or When idle, unless the keyboard has no idle times; the idle controls exist either
         // way, in a box that isn't shown.
-        bool note = live && !kind.Profile;
+        bool note = live && !kind.Profile && !kind.SavesRunningProfile;
         lastTop = sectionTop;
         if (note)
         {
@@ -696,7 +712,7 @@ class KeyboardPage : DevicePage
             releaseFirst = false;
         }
         if (!quiet) { ClaimLights(hidpp); return; }
-        KeyboardCalls.ClaimAgain(hidpp, found.Has(0x8101));
+        KeyboardCalls.ClaimAgain(hidpp, HostMode);
     }
 
     void ReleaseLights(Hidpp hidpp)
@@ -704,9 +720,14 @@ class KeyboardPage : DevicePage
         if (live) G915Lighting.Release(hidpp); else G515Profile.Release(hidpp);
     }
 
+    // The 0x8101 keyboards are put in host mode (fn 6 05) to take their lighting, except the RAPID ones: G HUB takes a G515 RAPID
+    // TKL's with 0x8071 fn 5 and fn 8 alone (its init, captured in wentyss/signalrgb-logitech-g515-rapid-tkl, MIT), and in onboard
+    // mode its profile's actuation point and Rapid Trigger stay in force.
+    bool HostMode { get { return found.Has(0x8101) && !kind.SavesRunningProfile; } }
+
     void ClaimLights(Hidpp hidpp)
     {
-        if (found.Has(0x8101)) G515Profile.Claim(hidpp);
+        if (HostMode) G515Profile.Claim(hidpp);
         else G915Lighting.Claim(hidpp);
     }
 
@@ -1038,7 +1059,7 @@ class KeyboardPage : DevicePage
         get
         {
             if (current == null) return false;
-            if (live && kind.Profile) return dirty || Screening || GKeysChanged || gameKeys.Count > 0;
+            if (live && (kind.Profile || kind.SavesRunningProfile)) return dirty || Screening || GKeysChanged || gameKeys.Count > 0;
             if (live) return Known();
             return stored != null && (dirty || Screening);
         }
@@ -1157,6 +1178,7 @@ class KeyboardPage : DevicePage
         // Off for the Screen and live effects, decided here once: switched on, then off further down, it flashed on each slider move.
         saveButton.Enabled = (dirty || GKeysChanged) && !broken && !takenOver && !screening;
         ShowSlots();
+        ShowFiles();
         ShowViews();
         picture.Display(known ? current : null, known ? bar : null, brightness);
         bool liveEffect = screening && !sampling;
@@ -1293,6 +1315,21 @@ class KeyboardPage : DevicePage
         saveButton.Invalidate();
     }
 
+    void ShowFiles()
+    {
+        if (filePicker == null) return;
+        filePicker.Items = profileFiles.Select((entry, i) => "P" + (i + 1)).ToArray();
+        filePicker.Visible = profileFiles.Count > 1;
+        FooterPickerShown = filePicker.Visible;
+        filePicker.Index = profileFiles.FindIndex(entry => entry.Number == runningFile);
+        filePicker.Invalidate();
+        if (!kind.SavesRunningProfile) return;
+        saveButton.Text = filePicker.Visible && filePicker.Index >= 0 ? "Save to " + FileName(runningFile) : "Save to keyboard";
+        saveButton.Invalidate();
+    }
+
+    string FileName(int number) { return "P" + (profileFiles.FindIndex(entry => entry.Number == number) + 1); }
+
     // 0x8100 event fn 0 is a new running profile on the mice (MousePage.Heard); 0x8040 event fn 0 a new brightness, from the
     // keyboard's brightness key. The G815 sends both (2026-11-20); the window's activation checks too (MainWindow), for an event missed
     // while G-Lite was closed or a keyboard that sends none.
@@ -1300,6 +1337,7 @@ class KeyboardPage : DevicePage
     {
         if (fn != 0) return;
         if (profilesFeature != 0 && feature == profilesFeature) CheckSlot();
+        if (filesFeature != 0 && feature == filesFeature) CheckFile();
         if (brightnessFeature != 0 && feature == brightnessFeature) CheckBrightness();
     }
 
@@ -1308,6 +1346,7 @@ class KeyboardPage : DevicePage
     {
         if (found.Asleep) return;
         CheckSlot();
+        CheckFile();
         CheckBrightness();
     }
 
@@ -1371,6 +1410,33 @@ class KeyboardPage : DevicePage
             Log.Add(DeviceLabel, "found", "M" + now + " picked on the keyboard");
             SlotSwitched(now, false);
         }, message => { checkingSlot = false; });
+    }
+
+    void CheckFile()
+    {
+        if (filePicker == null || profileFiles.Count < 2 || checkingFile) return;
+        checkingFile = true;
+        int now = 0;
+        RunOnDevice(hidpp => now = KeyboardCalls.RunningFile(hidpp), () =>
+        {
+            checkingFile = false;
+            if (now == runningFile || !profileFiles.Any(entry => entry.Number == now)) return;
+            Log.Add(DeviceLabel, "found", FileName(now) + " picked on the keyboard");
+            FileSwitched(now, false);
+        }, message => { checkingFile = false; });
+    }
+
+    // fn 9 hands the lighting back to the keyboard, which shows the profile's own; the load claims it again for G-Lite's lighting, as
+    // when the screen opens. Its actuation and Rapid Trigger settings are the profile's, as when it's picked on the keyboard.
+    void FileSwitched(int number, bool picked)
+    {
+        var entry = profileFiles.FirstOrDefault(candidate => candidate.Number == number);
+        if (entry == null || (picked && number == runningFile)) return;
+        if (picked) LogUserAction("Switch to " + FileName(number));
+        runningFile = number;
+        RefreshControls();
+        if (picked) RunOnDevice(hidpp => { KeyboardCalls.RunFile(hidpp, entry); claimed = false; });
+        Load();
     }
 
     // Another onboard profile runs, picked here or with an M key. The keyboard shows that profile's saved lighting, so a live lighting
@@ -1453,6 +1519,8 @@ class KeyboardPage : DevicePage
             ShowStatus(dirty ? "Set by G-Lite, not saved to the keyboard"
                 : GKeysChanged ? "G keys not saved to " + (slots.Contains(running) && slots.Count > 1 ? "M" + running : "the keyboard")
                 : Known() ? "Matches the keyboard" : "");
+        else if (live && kind.SavesRunningProfile)
+            ShowStatus(dirty ? "Set by G-Lite, not saved to the keyboard" : Known() ? "Matches the keyboard" : "");
         else if (live) ShowStatus(Known() ? "Set by G-Lite, not saved to the keyboard" : "");
         else ShowStatus(dirty ? "Not saved to the keyboard" : stored == null ? "" : "Matches the keyboard");
     }
@@ -1513,7 +1581,7 @@ class KeyboardPage : DevicePage
             dirty = true;
             current = stored != null ? stored.Clone() : new Lighting();
         }
-        if (live) { Forget(); if (kind.Profile) Load(); return; }
+        if (live) { Forget(); if (kind.Profile || kind.SavesRunningProfile) Load(); return; }
         if (stored == null) { RefreshControls(); ClearStatus(); return; }
         current = stored.Clone();
         brightness = storedBrightness;
@@ -1555,6 +1623,7 @@ class KeyboardPage : DevicePage
 
     void Save()
     {
+        if (live && kind.SavesRunningProfile) { SaveRunning(); return; }
         if (live) { SaveProfile(); return; }
         var lighting = current.Clone();
         int level = brightness;
@@ -1621,6 +1690,96 @@ class KeyboardPage : DevicePage
             if (editsAtStart == edits) dirty = false;
             RefreshControls();
             ShowStatus("Saved to the keyboard");
+        });
+    }
+
+    // Saves into the 0x8101 profile the keyboard runs (the RAPID keyboards), after a backup of it and of the directory, which the save
+    // changes too. As with SaveProfile, the keyboard then runs the lighting itself.
+    void SaveRunning()
+    {
+        var lighting = current.Clone();
+        int expected = runningFile, editsAtStart = edits;
+        debounce.Stop();
+        previewSequence++;
+        saveButton.Enabled = false;
+        ShowStatus("Saving…");
+        LogUserAction(saveButton.Text);
+        RunOnDevice(hidpp =>
+        {
+            var running = G515Profile.ReadRunning(hidpp, expected);
+            Backups.Save(ProfileBackups, new Dictionary<string, byte[]>
+            {
+                { "0000", running.Directory }, { running.Entry.File.ToString("X4"), running.Profile }
+            }, DeviceLabel);
+            G515Profile.StoreRunning(hidpp, running, G515Profile.BuildRapid(running.Profile, lighting));
+            claimed = false;
+        }, () =>
+        {
+            Settings.Remove(Remembered);
+            stored = lighting;
+            unknownStored = false;
+            if (editsAtStart == edits) dirty = false;
+            RefreshControls();
+            ShowStatus("Saved to the keyboard");
+        });
+    }
+
+    // A backup of a SaveRunning: the directory and the profile file it held.
+    static int BackupFile(Backups.Entry entry)
+    {
+        int file;
+        var other = entry.Data.Keys.FirstOrDefault(key => key != "0000");
+        return entry.Data.Count == 2 && entry.Get("0000") != null && other != null
+            && int.TryParse(other, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out file) && file > 0 && file < 0x100
+            && entry.Data[other].Length == G515Profile.RapidLength ? file : -1;
+    }
+
+    void ShowRunningBackups()
+    {
+        BackupMenu(backupsButton, ProfileBackups, null, null,
+            entry =>
+            {
+                if (BackupFile(entry) < 0) return "damaged, can't be restored";
+                var lighting = G515Profile.Decode(entry.Data[BackupFile(entry).ToString("X4")]);
+                return (profileFiles.Count > 1 ? FileNameOfFile(BackupFile(entry)) + ", " : "")
+                    + (lighting == null ? "an effect G-Lite doesn't know" : G515Profile.EffectById(lighting.Effect).Name);
+            },
+            entry => BackupFile(entry) > 0, RestoreRunning);
+    }
+
+    string FileNameOfFile(int file)
+    {
+        var entry = profileFiles.FirstOrDefault(candidate => candidate.File == file);
+        return entry == null ? "file " + file.ToString("X2") : FileName(entry.Number);
+    }
+
+    // Writes a backup's profile back into the profile the keyboard runs, which must be the one it was taken from.
+    void RestoreRunning(Backups.Entry entry)
+    {
+        int file = BackupFile(entry), expected = runningFile;
+        var backup = entry.Data[file.ToString("X4")];
+        string what = "the backup from " + When(entry);
+        debounce.Stop();
+        previewSequence++;
+        saveButton.Enabled = false;
+        ShowStatus("Restoring " + what + "…");
+        LogUserAction("Restore " + what);
+        RunOnDevice(hidpp =>
+        {
+            var running = G515Profile.ReadRunning(hidpp, expected);
+            if (running.Entry.File != file) throw new RefusedException("The keyboard runs another profile than the one in this backup");
+            Backups.Save(ProfileBackups, new Dictionary<string, byte[]>
+            {
+                { "0000", running.Directory }, { running.Entry.File.ToString("X4"), running.Profile }
+            }, DeviceLabel);
+            G515Profile.StoreRunning(hidpp, running, backup);
+            claimed = false;
+        }, () =>
+        {
+            Settings.Remove(Remembered);
+            Note = "Restored " + what;
+            dirty = false;
+            Load();
         });
     }
 
@@ -1747,7 +1906,8 @@ class KeyboardPage : DevicePage
         bool screening = Screening, readLayout = layoutCode < 0 && found.Has(0x4540);
         Lighting saved = null;
         var slotsRead = new List<int>();
-        int runningRead = 0, keyEditsAtStart = gKeyEdits;
+        var filesRead = new List<OnboardEntry>();
+        int runningRead = 0, runningFileRead = 0, keyEditsAtStart = gKeyEdits;
         bool hostRead = false, switched = false;
         List<LogitechSoftware> takenByRead = null;
         byte[][] keysRead = null;
@@ -1772,9 +1932,19 @@ class KeyboardPage : DevicePage
                     }
                 }
                 catch (Exception) { slotsRead = new List<int>(); }
+            if (filePicker != null)
+                try
+                {
+                    filesRead = KeyboardCalls.ProfileFiles(hidpp, out runningFileRead);
+                    filesFeature = hidpp.FeatureIndex(0x8101);
+                }
+                catch (Exception) { filesRead = new List<OnboardEntry>(); }
             brightnessFeature = hidpp.FeatureIndex(0x8040);
             // The saved lighting only when nothing is remembered, since a remembered lighting replaces it; the G keys always. Optional,
             // so any failure leaves the screen on live lighting as before.
+            if (kind.SavesRunningProfile && lighting == null)
+                try { saved = G515Profile.Decode(G515Profile.ReadRunning(hidpp, runningFileRead).Profile); }
+                catch (Exception) { }
             if (kind.Profile && (lighting == null || kind.GKeys != null))
                 try
                 {
@@ -1799,6 +1969,8 @@ class KeyboardPage : DevicePage
             if (dropped) { Settings.Remove(Remembered); lighting = null; }
             slots = slotsRead;
             running = runningRead;
+            profileFiles = filesRead;
+            runningFile = runningFileRead;
             takenOver = hostRead;
             takenBy = hostRead && takenByRead != null && takenByRead.Count > 0 ? takenByRead : null;
             if (switched && !hostRead) Note = BackOnboard;
@@ -1814,7 +1986,7 @@ class KeyboardPage : DevicePage
             storedBrightness = level;
             if (editsAtStart == edits)
             {
-                dirty = lighting != null && kind.Profile;
+                dirty = lighting != null && (kind.Profile || kind.SavesRunningProfile);
                 if (lighting == null && saved != null) lighting = saved;
                 stored = lighting == null ? null : lighting.Clone();
                 unknownStored = lighting == null;

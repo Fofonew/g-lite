@@ -11,7 +11,7 @@ The larger pieces have their own plans:
 Ranked on 2026-12-02 by how many people own them, how many models one piece of work covers, and how close the code already is.
 
 1. **Classic HID++ headsets** (G733, G933, G935, G635, G535, G533, the other PRO variants): "Report only" today. The headset screen, sidetone, idle turn-off and battery exist for the PRO X Wireless, and HeadsetControl shows these use the same kind of calls (look the indexes up at runtime, don't copy its fixed ones). The G733 and G935 have lighting too. The PRO X 2 LIGHTSPEED, G522 and A50 use other transports (Centurion, ASTRO's own), a separate and larger job ([research/headsets.md](research/headsets.md)).
-2. **Saving on the 0x8101 keyboards** (G915 X, G515 RAPID TKL, PRO X TKL RAPID, PRO X 60, G512 X 75): live only today. The gap is the same on each: writing one profile into a directory that lists several, of other sizes than the G515's ([G915X.md](G915X.md), "Saving: not done"; [G512X.md](G512X.md): byte 2 and why 0x0008 doesn't answer). The G512 X 75 can be tried here.
+2. **Saving on the 0x8101 keyboards** (G915 X, G515 RAPID TKL, PRO X TKL RAPID, PRO X 60, G512 X 75): live only today. The gap is the same on each: writing one profile into a directory that lists several, of other sizes than the G515's ([G915X.md](G915X.md), "Saving: not done"; [G512X.md](G512X.md): byte 2 and why 0x0008 doesn't answer; [G515-RAPID.md](G515-RAPID.md): five files, three profiles picked on the keyboard). The G512 X 75 can be tried here.
 3. **PRO X SUPERLIGHT 2, DEX, PRO X 2 and the G502 X PLUS**: built, untested. A report from each, and a try. Format 10, which a firmware update gives the G502 X PLUS, is only read ([newer-mice.md](newer-mice.md), [G502-plan.md](G502-plan.md) step 4).
 4. **The 0x8080 keyboards** (G512, G513, G810, G910, G PRO keyboard): untested, not saved, no per-key colours of your own. One report checks the family ([keyboards-8070.md](keyboards-8070.md)).
 5. **Mice on the general mouse screen that aren't named** (G703, G903, G403, G PRO wired and HERO, G705): probably working through `HidppMouse` (formats 2 and 3). Demo devices and traces from the Solaar dumps of the G703 and G903 HERO, and rows in the README and on the site.
@@ -22,6 +22,7 @@ Items 3 and 4 need reports more than code: ask for them in [#11](https://github.
 
 - DPI slider: send the DPI only when the slider is released. Sent while dragging, the pointer's speed changes under the hand that moves it.
 - DPI: let a value be typed (2111, say), in the steps the mouse takes.
+- DPI shift: pick which stage a DPI shift button switches to while held, as G HUB's Assign DPI Shift does (a mark beside the stage, as for the default one). On formats 1 to 5 it's byte 2 of the profile, the shift stage (docs/G502.md); the button action, `90 07`, is in the Bindings list already. Where formats 6 to 8 keep it is still to find (OMM's builders), and the G600 and G300 have theirs elsewhere (G600 byte 12, the DPI × 50; G300 byte 7).
 
 ## Mice and keyboards
 

@@ -47,6 +47,35 @@ class Lighting
     }
 }
 
+// A 0x8101 directory: its CRC32, a count, then 10 bytes an entry: the entry's number (from 1), the feature whose file it is (8101 for
+// a profile; 1B05 and 1B08 on the analog keyboards), 40 and the length, the file's CRC32, the file. The G515's lists one profile, the
+// G512 X 75's 6 entries and the G515 RAPID TKL's 5 (docs/G515-RAPID.md).
+class OnboardEntry
+{
+    public int Number, Feature, Length, File;
+    public uint Checksum;
+    public bool IsProfile { get { return Feature == 0x8101; } }
+
+    public static List<OnboardEntry> Read(byte[] directory)
+    {
+        var entries = new List<OnboardEntry>();
+        if (directory == null || directory.Length < 15) return entries;
+        for (int i = 0; i < directory[4]; i++)
+        {
+            int at = 5 + 10 * i;
+            if (at + 10 > directory.Length || directory[at] != i + 1) break;
+            entries.Add(new OnboardEntry
+            {
+                Number = directory[at], Feature = directory[at + 1] << 8 | directory[at + 2],
+                Length = (directory[at + 3] & 0x0F) << 8 | directory[at + 4],
+                Checksum = (uint)(directory[at + 5] << 24 | directory[at + 6] << 16 | directory[at + 7] << 8 | directory[at + 8]),
+                File = directory[at + 9]
+            });
+        }
+        return entries;
+    }
+}
+
 static class G515Profile
 {
     // The onboard files (0x8101), read off the G515: never write the factory ones (CLAUDE.md).
@@ -223,7 +252,7 @@ static class G515Profile
 
     static void SaveFile(Hidpp hidpp, int address, byte[] data, uint checksum)
     {
-        if (address != UserDirFile && address != UserProfileFile) throw new InvalidOperationException("refusing to write factory storage");
+        if (address >= FactoryDirFile) throw new InvalidOperationException("refusing to write factory storage");
         byte feature = hidpp.FeatureIndex(0x8101);
         hidpp.Call(feature, 2, 0, (byte)data.Length);
         for (int offset = 0; offset < data.Length; offset += 16) hidpp.Call(feature, 3, data.Skip(offset).Take(16).ToArray());
@@ -354,17 +383,91 @@ static class G515Profile
         Activate(hidpp, profile);
     }
 
-    public static void Activate(Hidpp hidpp, byte[] profile)
+    public static void Activate(Hidpp hidpp, byte[] profile) { Select(hidpp, 1, ProfileLength, Crc32(profile)); }
+
+    // Runs a directory entry: fn 9 `81 01 01 00 <entry> <length BE16> <CRC32>`, with the CRC its entry lists, then the state (fn 6 `00`)
+    // names the entry (docs/G915X.md). The keyboard's own lighting comes back with it.
+    public static void Select(Hidpp hidpp, int entry, int length, uint checksum)
     {
         hidpp.Call(hidpp.FeatureIndex(0x8071), 5, 0x01, 0x00, 0x00);
         byte feature = hidpp.FeatureIndex(0x8101);
         hidpp.Call(feature, 6, 0x0B);
-        var config = new byte[] { 0x81, 0x01, 0x01, 0x00, 0x01, 0x00, 0x63, 0, 0, 0, 0 };
-        Put32(config, 7, Crc32(profile));
+        var config = new byte[] { 0x81, 0x01, 0x01, 0x00, (byte)entry, (byte)(length >> 8), (byte)length, 0, 0, 0, 0 };
+        Put32(config, 7, checksum);
         hidpp.Call(feature, 9, config);
         var reply = hidpp.Call(feature, 6, 0x00);
-        if ((reply[0] & 1) == 0 || reply[1] != 0 || reply[2] != 1)
+        if ((reply[0] & 1) == 0 || reply[1] != 0 || reply[2] != entry)
             throw new IOException(string.Format("Unexpected state {0:x2} {1:x2} {2:x2} after activating", reply[0], reply[1], reply[2]));
+    }
+
+    // The user directory, whole: 16 bytes hold one entry, so a directory that counts more is read again at its length, with the FF
+    // that ends the G515's (6 + 10 bytes an entry) or without (5 +), whichever its CRC32 checks.
+    public static byte[] ReadDirectory(Hidpp hidpp)
+    {
+        var head = ReadFile(hidpp, UserDirFile, 16);
+        if (head == null || head[4] < 2 || head[4] > 24) return head;
+        byte[] withEnd = null;
+        try { withEnd = ReadFile(hidpp, UserDirFile, 6 + 10 * head[4]); }
+        catch (HidppError) { }
+        if (ValidDirectory(withEnd)) return withEnd;
+        return ReadFile(hidpp, UserDirFile, 5 + 10 * head[4]) ?? withEnd ?? head;
+    }
+
+    // A directory whose CRC32 (big-endian, at 0) is over the rest, as the G515's: it was read whole, and as G-Lite expects.
+    public static bool ValidDirectory(byte[] directory)
+    {
+        return directory != null && directory.Length >= 16 && Crc32(directory.Skip(4).ToArray()) == Get32(directory, 0);
+    }
+
+    // ---- the Rapids' profiles ----
+
+    // A G515 RAPID TKL profile (0x6D bytes; docs/G515-RAPID.md): the G515's layout for its first 99 bytes (idle and sleep times, FFFF
+    // on this wired keyboard, the name, the four light records from 0x1E, the record choice at 0x4A), then 10 bytes that look like
+    // its analog settings. A save changes the records and the choice only.
+    public const int RapidLength = 0x6D;
+
+    public class RunningProfile { public OnboardEntry Entry; public byte[] Directory, Profile; }
+
+    // The profile the keyboard runs, read and checked before anything is written: the directory's CRC32, the entry (one of the
+    // Rapids' profiles, in user storage), the profile's CRC32 against the entry's. expected is the entry the screen shows (0 when
+    // none): the state may not name one while G-Lite holds the lighting, and a keyboard that switched since is refused.
+    public static RunningProfile ReadRunning(Hidpp hidpp, int expected)
+    {
+        int now = KeyboardCalls.RunningFile(hidpp);
+        if (now != 0 && expected != 0 && now != expected)
+            throw new RefusedException("The keyboard switched profiles: read it again before saving");
+        var directory = ReadDirectory(hidpp);
+        if (!ValidDirectory(directory))
+            throw new RefusedException("The keyboard's list of profiles isn't laid out the way G-Lite expects, not touching it");
+        var profiles = OnboardEntry.Read(directory).Where(entry => entry.IsProfile).ToList();
+        if (now == 0) now = expected != 0 ? expected : profiles.Count == 1 ? profiles[0].Number : 0;
+        var running = profiles.FirstOrDefault(entry => entry.Number == now);
+        if (running == null || running.Length != RapidLength || running.File == 0)
+            throw new RefusedException("The keyboard's profile isn't laid out the way G-Lite expects, not touching it");
+        var profile = ReadFile(hidpp, running.File, running.Length);
+        if (profile == null || Crc32(profile) != running.Checksum)
+            throw new RefusedException("The keyboard's profile doesn't match its entry, not touching it");
+        return new RunningProfile { Entry = running, Directory = directory, Profile = profile };
+    }
+
+    // The idle and sleep times stay as read: the keyboard has none to set.
+    public static byte[] BuildRapid(byte[] profile, Lighting lighting)
+    {
+        var built = BuildProfile(profile, lighting);
+        Array.Copy(profile, IdleAt, built, IdleAt, 4);
+        return built;
+    }
+
+    // Writes the profile into the running entry's file, then the directory with only that entry's CRC32 and its own changed, then
+    // runs it: the other files (profiles, analog settings) aren't touched.
+    public static void StoreRunning(Hidpp hidpp, RunningProfile running, byte[] profile)
+    {
+        var directory = (byte[])running.Directory.Clone();
+        Put32(directory, 5 + 10 * (running.Entry.Number - 1) + 5, Crc32(profile));
+        Put32(directory, 0, Crc32(directory.Skip(4).ToArray()));
+        if (!profile.SequenceEqual(running.Profile)) SaveFile(hidpp, running.Entry.File, profile, Crc32(profile));
+        if (!directory.SequenceEqual(running.Directory)) SaveFile(hidpp, UserDirFile, directory, Crc32(directory.Skip(4).ToArray()));
+        Select(hidpp, running.Entry.Number, running.Entry.Length, Crc32(profile));
     }
 }
 
@@ -722,6 +825,17 @@ static class KeyboardCalls
 
     // 0x8100 fn 3: run that onboard profile.
     public static void RunSector(Hidpp hidpp, int sector) { hidpp.Call(hidpp.FeatureIndex(0x8100), 3, (byte)(sector >> 8), (byte)sector); }
+
+    // A 0x8101 keyboard's profiles, from its directory, and the entry that runs (fn 6 `00`: `<mode> 00 <entry>`).
+    public static List<OnboardEntry> ProfileFiles(Hidpp hidpp, out int running)
+    {
+        running = RunningFile(hidpp);
+        return OnboardEntry.Read(G515Profile.ReadDirectory(hidpp)).Where(entry => entry.IsProfile).ToList();
+    }
+
+    public static int RunningFile(Hidpp hidpp) { return hidpp.Call(hidpp.FeatureIndex(0x8101), 6, 0x00)[2]; }
+
+    public static void RunFile(Hidpp hidpp, OnboardEntry entry) { G515Profile.Select(hidpp, entry.Number, entry.Length, entry.Checksum); }
 
     // 0x8071 fn 5 00: b1 is 0 once the keyboard runs its own lighting again (docs/G815-G915.md).
     public static bool StillClaimed(Hidpp hidpp) { return hidpp.CallUnlogged(hidpp.FeatureIndex(0x8071), 5, 0x00)[1] != 0; }

@@ -1,0 +1,316 @@
+open
+  4540 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  01 04
+  8071 fn0  01 05
+  8071 fn0  01 06
+  8071 fn0  02
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fn8  00 08 00 6D
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fnC  00 30
+  8101 fnC  00 40
+  8101 fnC  00 50
+  8101 fnC  00 60
+  8040 fn1
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  01 04
+  8071 fn0  01 05
+  8071 fn0  01 06
+  8071 fn0  02
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fn8  00 08 00 6D
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fnC  00 30
+  8101 fnC  00 40
+  8101 fnC  00 50
+  8101 fnC  00 60
+  8040 fn1
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Your color> Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Pause on low battery=off (off)
+pick Effect Static
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 01 0B C7 FD 02 00 00 00 00 00 00 01
+  8071 fn1  01 01 0B C7 FD 02 00 00 00 00 00 00 01
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Your color> Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+press Color 30D050
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 01 30 D0 50 02 00 00 00 00 00 00 01
+  8071 fn1  01 01 30 D0 50 02 00 00 00 00 00 00 01
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+press Save to P1
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fn8  00 08 00 6D
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fnC  00 30
+  8101 fnC  00 40
+  8101 fnC  00 50
+  8101 fnC  00 60
+  8101 fn2  00 6D
+  8101 fn3  00 01 FF FF FF FF 00 50 00 52 00 4F 00 46 00 49
+  8101 fn3  00 4C 00 45 00 5F 00 4E 00 41 00 4D
+  8101 fn3  00 00 00 00 00 00 00 00 00 01 30 D0 50 02
+  8101 fn3  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01
+  8101 fn3  18 68 28 02
+  8101 fn3  00 00 00 08 01 00 00 00 00 00 00 14 00 00 06 FF
+  8101 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fnC  00 30
+  8101 fnC  00 40
+  8101 fnC  00 50
+  8101 fnC  00 60
+  8101 fn7  00 08 00 6D DD 6A A8 32
+  8101 fn8  00 08 00 6D
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fnC  00 30
+  8101 fnC  00 40
+  8101 fnC  00 50
+  8101 fnC  00 60
+  8101 fn2  00 2E
+  8101 fn3  A3 37 12 3D 04 01 81 01 40 6D DD 6A A8 32 08 02
+  8101 fn3  81 01 40 6D 66 B6 58 C7 09 03 81 01 40 6D 66 B6
+  8101 fn3  58 C7 0A 04 1B 08 40 10 EC BB 4B 55 0B FF
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8101 fn7  00 00 00 2E A3 37 12 3D
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8071 fn5  01
+  8101 fn6  0B
+  8101 fn9  81 01 01 00 01 00 6D DD 6A A8 32
+  8101 fn6
+  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Pause on low battery=off (off)
+check P1 and the directory
+  = status "Saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Static <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Pause on low battery=off (off)
+pick Effect Breathe
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 02 30 D0 50 13 88 00 64 00 00 00 01
+  8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+pick Onboard profile P2
+  8071 fn5  01
+  8101 fn6  0B
+  8101 fn9  81 01 01 00 02 00 6D 66 B6 58 C7
+  8101 fn6
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  01 04
+  8071 fn0  01 05
+  8071 fn0  01 06
+  8071 fn0  02
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 02 30 D0 50 13 88 00 64 00 00 00 01
+  8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
+  8040 fn1
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P2 [Revert] [Save to P2] Pause on low battery=off (off)
+check P2 runs
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P2 [Revert] [Save to P2] Pause on low battery=off (off)
+FN+F2 pressed on the keyboard
+  8101 fn6
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  01 04
+  8071 fn0  01 05
+  8071 fn0  01 06
+  8071 fn0  02
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 02 30 D0 50 13 88 00 64 00 00 00 01
+  8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
+  8040 fn1
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+FN+F4 pressed while the window was in the tray
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+the window comes to the front
+  8101 fn6
+  8040 fn1
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  01 04
+  8071 fn0  01 05
+  8071 fn0  01 06
+  8071 fn0  02
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 02 30 D0 50 13 88 00 64 00 00 00 01
+  8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
+  8040 fn1
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P3 [Revert] [Save to P3] Pause on low battery=off (off)
+pick Onboard profile P1
+  8071 fn5  01
+  8101 fn6  0B
+  8101 fn9  81 01 01 00 01 00 6D DD 6A A8 32
+  8101 fn6
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  00 05
+  8071 fn0  00 06
+  8071 fn0  00 07
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  01 04
+  8071 fn0  01 05
+  8071 fn0  01 06
+  8071 fn0  02
+  8101 fn6
+  8101 fn8  00 00 00 10
+  8101 fnC
+  8101 fn8  00 00 00 2E
+  8101 fnC
+  8101 fnC  00 10
+  8101 fnC  00 20
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 02 30 D0 50 13 88 00 64 00 00 00 01
+  8071 fn1  01 02 30 D0 50 13 88 00 64 00 00 00 01
+  8040 fn1
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Breathe <Color 30D050> Solid color=off (off) Direction=- (off) Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+pick Effect Wave
+  8040 fn1
+  8071 fn5  01 03 04
+  8071 fn8  01 01
+  8071 fn1  00 04 00 FF 00 00 00 00 13 88 64 01 01
+  8071 fn1  01 04 00 FF 00 00 00 00 13 88 64 01 01
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Direction=Right Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+FN+F3 pressed, its event lost
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Direction=Right Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1] Pause on low battery=off (off)
+press Save to P1
+  8101 fn6
+  = status "The keyboard switched profiles: read it again before saving" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Direction=Right Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1 (off)] Pause on low battery=off (off)
+check nothing was written
+  = status "The keyboard switched profiles: read it again before saving" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Direction=Right Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1 (off)] Pause on low battery=off (off)
+quit
+  = status "The keyboard switched profiles: read it again before saving" [Report] [Backups] G-Lite preset=– [New…] […] Effect=Wave Solid color=off (off) Direction=Right Brightness=80 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=P1 [Revert] [Save to P1 (off)] Pause on low battery=off (off)
