@@ -1706,12 +1706,12 @@ class KeyboardPage : DevicePage
         LogUserAction(saveButton.Text);
         RunOnDevice(hidpp =>
         {
-            var running = G515Profile.ReadRunning(hidpp, expected);
+            var runningProfile = G515Profile.ReadRunning(hidpp, expected);
             Backups.Save(ProfileBackups, new Dictionary<string, byte[]>
             {
-                { "0000", running.Directory }, { running.Entry.File.ToString("X4"), running.Profile }
+                { "0000", runningProfile.Directory }, { runningProfile.Entry.File.ToString("X4"), runningProfile.Profile }
             }, DeviceLabel);
-            G515Profile.StoreRunning(hidpp, running, G515Profile.BuildRapid(running.Profile, lighting));
+            G515Profile.StoreRunning(hidpp, runningProfile, G515Profile.BuildRapid(runningProfile.Profile, lighting));
             claimed = false;
         }, () =>
         {
@@ -1753,7 +1753,8 @@ class KeyboardPage : DevicePage
         return entry == null ? "file " + file.ToString("X2") : FileName(entry.Number);
     }
 
-    // Writes a backup's profile back into the profile the keyboard runs, which must be the one it was taken from.
+    // Writes a backup's profile back into the profile the keyboard runs, which must be the one it was taken from. It also mends a save
+    // that stopped between the profile and the directory, when the backup is the profile the directory still lists.
     void RestoreRunning(Backups.Entry entry)
     {
         int file = BackupFile(entry), expected = runningFile;
@@ -1766,13 +1767,14 @@ class KeyboardPage : DevicePage
         LogUserAction("Restore " + what);
         RunOnDevice(hidpp =>
         {
-            var running = G515Profile.ReadRunning(hidpp, expected);
-            if (running.Entry.File != file) throw new RefusedException("The keyboard runs another profile than the one in this backup");
+            var runningProfile = G515Profile.ReadRunning(hidpp, expected, backup);
+            if (runningProfile.Entry.File != file)
+                throw new RefusedException("The keyboard runs another profile than the one in this backup");
             Backups.Save(ProfileBackups, new Dictionary<string, byte[]>
             {
-                { "0000", running.Directory }, { running.Entry.File.ToString("X4"), running.Profile }
+                { "0000", runningProfile.Directory }, { runningProfile.Entry.File.ToString("X4"), runningProfile.Profile }
             }, DeviceLabel);
-            G515Profile.StoreRunning(hidpp, running, backup);
+            G515Profile.StoreRunning(hidpp, runningProfile, backup);
             claimed = false;
         }, () =>
         {

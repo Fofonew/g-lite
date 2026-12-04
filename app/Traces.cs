@@ -537,12 +537,17 @@ static class Traces
             script.Do("the window comes to the front", () => page.CheckKeyboard());
             script.Pick("Onboard profile", "P1");
             script.Pick("Effect", "Wave");
-            script.Do("FN+F3 pressed, its event lost", () => keyboard.RunningEntry = 2);
+            Dictionary<int, byte[]> beforeRefused = null;
+            script.Do("FN+F3 pressed, its event lost", () =>
+            {
+                keyboard.RunningEntry = 2;
+                beforeRefused = keyboard.Files.ToDictionary(file => file.Key, file => (byte[])file.Value.Clone());
+            });
             script.Press("Save to P1");
             script.Do("check nothing was written", () =>
             {
-                if (keyboard.Files[0x0009].SequenceEqual(before[0x0009]) && keyboard.Files[0x0008][0x29] == 0x01) return;
-                throw new InvalidOperationException("a profile was written");
+                if (keyboard.Files.All(file => file.Value.SequenceEqual(beforeRefused[file.Key]))) return;
+                throw new InvalidOperationException("a file was written");
             });
             script.Do("quit", () => page.Exiting());
             return script.Text;

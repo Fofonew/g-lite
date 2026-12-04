@@ -32,7 +32,7 @@ G-Lite shows the profiles its directory lists as P1, P2… in the footer (in the
 [wentyss/signalrgb-logitech-g515-rapid-tkl](https://github.com/wentyss/signalrgb-logitech-g515-rapid-tkl) (MIT), a SignalRGB plugin tested on a G515 RAPID TKL (C363, interface 2), sends the start-up G HUB sent, captured. With this keyboard's feature indexes (0x06 is 0x8071, 0x07 0x8081, 0x0D 0x1B05):
 
 - 0x8071 fn 8 `00 00 00`, fn 7 `00…`, fn 3 `00 00 20`, fn 5 `00 00 00` (the power mode, power settings, an NV setting and the control, read), then fn 5 `01 03 07`, fn 8 `01 01 00` (full power), fn 5 `01 03 05`; then fn 1 `00 01 00 00 00 02 …` (cluster 0 Static) and 0x1B05 fn 1 `00 00 00`.
-- No 0x8101 call: G HUB doesn't put it in host mode. G-Lite takes it the same way (0x8071 fn 5 `01 03 04` and fn 8 `01 01 00`, `G915Lighting.Claim`), where it sends 0x8101 fn 6 `05` first on the other 0x8101 keyboards (`KeyboardPage.HostMode`), so the profile's actuation point and Rapid Trigger stay in force.
+- No 0x8101 call: G HUB doesn't put it in host mode. G-Lite takes it without host mode too, with its own control call (0x8071 fn 5 `01 03 04`, as on every keyboard, where G HUB sends `01 03 07` then `01 03 05`) and fn 8 `01 01 00` (`G915Lighting.Claim`), where it sends 0x8101 fn 6 `05` first on the other 0x8101 keyboards (`KeyboardPage.HostMode`), so the profile's actuation point and Rapid Trigger should stay in force. G-Lite 0.1.7-beta did put it in host mode and never back: unplugging it once, or picking a profile in the footer (fn 6 `0B`), ends that.
 - Per-key colours as on the G515: 0x8081 fn 1 (four `id R G B`), fn 5 (three ranges), fn 3 (5-bit deltas from an id) and fn 7 to show the frame. Its 87 ids are the G515's (0x01–0x6F); it lights none of 0x96–0x9B. It answers 0x08, busy, to commits sent too fast; the plugin sends a frame at most every 50 ms.
 - Its README: the keyboard can show its onboard lighting briefly before the plugin takes it, and Windows Dynamic Lighting turned on from G HUB froze the lighting after a while.
 
@@ -40,12 +40,16 @@ G-Lite shows the profiles its directory lists as P1, P2… in the footer (in the
 
 Save (Save to P1 when the footer shows the profiles) writes into the profile the keyboard runs (`G515Profile.ReadRunning`, `BuildRapid`, `StoreRunning`; tried on a fake built from the report's bytes, not on a real one):
 
-1. The state names the entry that runs (or, when it names none, the one the footer shows); a keyboard that switched since is refused.
-2. The directory is read whole, with the FF that ends the G515's or without, whichever its CRC32 checks; one that doesn't check is refused, so a directory read short is never written back.
-3. The entry must be a profile of 0x6D bytes in user storage, and the profile's CRC32 the entry's.
+1. The state names the entry that runs; a keyboard that switched since the footer last showed it is refused, and so is one whose state names none while its directory lists several profiles.
+2. The directory is read whole: its entries (5 + 10 bytes an entry) first, then with the FF that ends the G515's when the CRC32 doesn't check without it; one that doesn't check either way is refused, so a directory read short is never written back.
+3. The entry must be a profile of 0x6D bytes in user storage, its file listed by no other entry, and the profile's CRC32 the entry's.
 4. A backup of the directory and the profile (Backups restores one into the same profile).
 5. The profile with only its light records and the record choice changed (`G515Profile.BuildProfile`, the G515's, keeping bytes 0–29 and from 0x4B as read), written to its file; then the directory with that entry's CRC32 and its own; then fn 9 runs it, and the keyboard shows the saved lighting.
 
 The other files (the other profiles, the analog settings) are never written, nor anything from 0x0100. mevdschee/logirgb (MIT) changes only the active profile's entry the same way on a G515 Rapid TKL ([G915X.md](G915X.md)). No factory restore: the factory files don't carry a plain CRC32.
+
+A save that stops between the profile and the directory (the cable pulled) leaves a profile that doesn't match its entry: Save then refuses and says to restore the last backup, and Backups writes it back, accepted because its CRC32 is the one the directory still lists (`ReadRunning`'s `repairWith`).
+
+Only the G515 RAPID TKL saves (a name with G515 and RAPID, and 0x8101): the PRO X TKL RAPID's profiles have the same length, but no report shows their layout. Its key picture isn't marked as a guess, since the plugin above maps its 87 keys to the G515's ids.
 
 To check on a real one, with the next report: that the directory's CRC32 checks (if not, Save refuses and says so), and that a save shows its lighting after a restart.

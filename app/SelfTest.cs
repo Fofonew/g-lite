@@ -20,6 +20,51 @@ static class SelfTest
 
     static void Check(bool ok, string what) { if (!ok) { Console.WriteLine("FAIL " + what); Environment.Exit(1); } }
 
+    static bool Refused(Action action)
+    {
+        try { action(); return false; }
+        catch (RefusedException) { return true; }
+    }
+
+    // The G515 RAPID TKL's save refuses what it can't check (docs/G515-RAPID.md), reads a directory with or without the G515's ending
+    // FF, and a backup mends a save that stopped between the profile and the directory.
+    static void CheckRapidSaves()
+    {
+        var keyboard = FakeG915.RapidTkl();
+        var lighting = new Lighting { Effect = 0x01, Color = 0x30D050, Dim = 50 };
+        var running = G515Profile.ReadRunning(keyboard, 1);
+        Check(running.Entry.File == 0x08 && running.Directory.Length == 46 && running.Profile.Length == 0x6D
+            && G515Profile.ReadRunning(FakeG915.RapidTkl(false), 1).Directory.Length == 45,
+            "the Rapid's directory is read whole, with its ending FF or without");
+
+        Check(Refused(() => G515Profile.ReadRunning(keyboard, 2)), "a save refuses when the keyboard switched profiles");
+        keyboard.RunningEntry = 0;
+        Check(Refused(() => G515Profile.ReadRunning(keyboard, 0)), "a save refuses when the keyboard names no profile among several");
+        keyboard.RunningEntry = 1;
+
+        var broken = FakeG915.RapidTkl();
+        broken.Files[0x0000][20] ^= 1;
+        Check(Refused(() => G515Profile.ReadRunning(broken, 1)), "a save refuses a directory whose CRC32 doesn't check");
+
+        var halfway = FakeG915.RapidTkl();
+        var backup = (byte[])halfway.Files[0x0008].Clone();
+        halfway.Files[0x0008] = G515Profile.BuildRapid(backup, lighting);
+        Check(Refused(() => G515Profile.ReadRunning(halfway, 1)), "a save refuses a profile that doesn't match its entry");
+        var mending = G515Profile.ReadRunning(halfway, 1, backup);
+        G515Profile.StoreRunning(halfway, mending, backup);
+        Check(halfway.Files[0x0008].SequenceEqual(backup) && G515Profile.ReadRunning(halfway, 1).Profile.SequenceEqual(backup),
+            "a backup mends a save that stopped before the directory");
+        Check(Refused(() => G515Profile.ReadRunning(halfway, 1, new byte[0x6D])) == false
+            && Refused(() => { halfway.Files[0x0008][0x29] ^= 1; G515Profile.ReadRunning(halfway, 1, new byte[0x6D]); }),
+            "only the profile the directory lists mends it");
+
+        var saved = G515Profile.BuildRapid(running.Profile, lighting);
+        G515Profile.StoreRunning(keyboard, running, saved);
+        Check(keyboard.Files[0x0008].SequenceEqual(saved) && G515Profile.ValidDirectory(keyboard.Files[0x0000])
+            && saved.Skip(2).Take(4).SequenceEqual(running.Profile.Skip(2).Take(4)) && keyboard.RunningEntry == 1,
+            "a save writes the profile, the directory with its CRC32s, keeps the idle times and runs the profile");
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -485,13 +530,16 @@ static class SelfTest
         var rapid = new FoundDevice { Name = "G515 RAPID TKL", Kind = "keyboard", Features = new[] { 0x8071, 0x8040, 0x8101 } };
         var bigBoard = KeyboardKinds.For(new FoundDevice { Name = "G316 X 75", Kind = "keyboard" });
         Check(!rapid.IsG515 && rapid.IsRgbKeyboard && DeviceTable.For(rapid).Screen == typeof(KeyboardPage)
-            && KeyboardKinds.For(rapid).Guessed && !KeyboardKinds.For(rapid).Saves && KeyboardKinds.For(rapid).Keys.Name == "G515 RAPID TKL"
+            && !KeyboardKinds.For(rapid).Guessed && !KeyboardKinds.For(rapid).Saves && KeyboardKinds.For(rapid).SavesRunningProfile
+            && KeyboardKinds.For(rapid).Keys.Name == "G515 RAPID TKL"
+            && !KeyboardKinds.For(new FoundDevice { Name = "PRO X TKL RAPID", Kind = "keyboard", Features = new[] { 0x8101 } }).SavesRunningProfile
+            && KeyboardKinds.For(new FoundDevice { Name = "PRO X TKL RAPID", Kind = "keyboard" }).Guessed
             && KeyboardKinds.File("PRO X 60") == "g-60.json" && KeyboardKinds.File("G512 X 98") == "g-full.json"
             && KeyboardKinds.File("G915 X LIGHTSPEED TKL") == "g915-x-tkl.json" && KeyboardKinds.File("G915 X") == "g915-x.json"
             && KeyboardKinds.File("G715") == "g515-tkl.json"
             && bigBoard.Keys.Rows.Length == 7 && KeyboardKinds.For(new FoundDevice { Name = "G915 X LIGHTSPEED TKL" }).Keys.Rows.Length == 9
             && bigBoard.Bar == null && bigBoard.Prefix == "profile.g316x75.",
-            "other G keyboards with 0x8071 get live lighting with a picture picked by their name, and never save");
+            "other G keyboards with 0x8071 get live lighting with a picture picked by their name, and only the G515 RAPID TKL saves");
         Check(Devices.Unfound(@"HID\VID_046D&PID_0AD8&MI_03\8&1A2B3C&0&0000",
                 new string[] { null, @"\\?\hid#vid_046d&pid_c547&mi_02&col02#x" }) == "0AD8"
             && Devices.Unfound(@"HID\VID_046D&PID_0ABA&MI_03&COL02\8&1A2B3C&0&0001",
@@ -1290,6 +1338,7 @@ static class SelfTest
             && rapidReport.Contains("000B=" + string.Concat(Enumerable.Repeat("0B", 0x10)) + "\r\n") && rapidReport.Contains("state=")
             && Report.IsRead(0x8101, 6, new byte[] { 0 }) && !Report.IsRead(0x8101, 6, new byte[] { 5 }),
             "the report reads a directory of several entries whole, each file it lists and the onboard state");
+        CheckRapidSaves();
         var g915WithMacros = new FakeG915();
         g915WithMacros.Sectors[4] = Enumerable.Repeat((byte)0xAB, 255).ToArray();
         g915WithMacros.Sectors[6] = Enumerable.Repeat((byte)0xFF, 255).ToArray();

@@ -400,17 +400,23 @@ static class G515Profile
             throw new IOException(string.Format("Unexpected state {0:x2} {1:x2} {2:x2} after activating", reply[0], reply[1], reply[2]));
     }
 
-    // The user directory, whole: 16 bytes hold one entry, so a directory that counts more is read again at its length, with the FF
-    // that ends the G515's (6 + 10 bytes an entry) or without (5 +), whichever its CRC32 checks.
+    // The user directory, whole: 16 bytes hold one entry, so a directory that counts more is read again at its entries' length (5 + 10
+    // bytes an entry), then with the FF that ends the G515's (6 +) when its CRC32 doesn't check without it. The entries first: a read
+    // longer than the file may be refused or not answered, and that one is only tried.
     public static byte[] ReadDirectory(Hidpp hidpp)
     {
         var head = ReadFile(hidpp, UserDirFile, 16);
         if (head == null || head[4] < 2 || head[4] > 24) return head;
-        byte[] withEnd = null;
-        try { withEnd = ReadFile(hidpp, UserDirFile, 6 + 10 * head[4]); }
+        var entries = ReadFile(hidpp, UserDirFile, 5 + 10 * head[4]);
+        if (entries == null || ValidDirectory(entries)) return entries ?? head;
+        try
+        {
+            var withEnd = ReadFile(hidpp, UserDirFile, 6 + 10 * head[4]);
+            if (ValidDirectory(withEnd)) return withEnd;
+        }
         catch (HidppError) { }
-        if (ValidDirectory(withEnd)) return withEnd;
-        return ReadFile(hidpp, UserDirFile, 5 + 10 * head[4]) ?? withEnd ?? head;
+        catch (TimeoutException) { }
+        return entries;
     }
 
     // A directory whose CRC32 (big-endian, at 0) is over the rest, as the G515's: it was read whole, and as G-Lite expects.
@@ -429,9 +435,11 @@ static class G515Profile
     public class RunningProfile { public OnboardEntry Entry; public byte[] Directory, Profile; }
 
     // The profile the keyboard runs, read and checked before anything is written: the directory's CRC32, the entry (one of the
-    // Rapids' profiles, in user storage), the profile's CRC32 against the entry's. expected is the entry the screen shows (0 when
-    // none): the state may not name one while G-Lite holds the lighting, and a keyboard that switched since is refused.
-    public static RunningProfile ReadRunning(Hidpp hidpp, int expected)
+    // Rapids' profiles, in user storage, its file listed once), the profile's CRC32 against the entry's. expected is the entry the
+    // screen shows (0 when none): a keyboard that switched since is refused, and one whose state names none only with one profile.
+    // repairWith: a backup's profile that may replace one that doesn't match its entry, when it matches the entry itself (a save
+    // that stopped after writing the profile, before the directory).
+    public static RunningProfile ReadRunning(Hidpp hidpp, int expected, byte[] repairWith = null)
     {
         int now = KeyboardCalls.RunningFile(hidpp);
         if (now != 0 && expected != 0 && now != expected)
@@ -439,14 +447,19 @@ static class G515Profile
         var directory = ReadDirectory(hidpp);
         if (!ValidDirectory(directory))
             throw new RefusedException("The keyboard's list of profiles isn't laid out the way G-Lite expects, not touching it");
-        var profiles = OnboardEntry.Read(directory).Where(entry => entry.IsProfile).ToList();
-        if (now == 0) now = expected != 0 ? expected : profiles.Count == 1 ? profiles[0].Number : 0;
+        var entries = OnboardEntry.Read(directory);
+        var profiles = entries.Where(entry => entry.IsProfile).ToList();
+        if (now == 0 && profiles.Count == 1) now = profiles[0].Number;
+        if (now == 0) throw new RefusedException("The keyboard doesn't say which profile it runs, not touching it");
         var running = profiles.FirstOrDefault(entry => entry.Number == now);
-        if (running == null || running.Length != RapidLength || running.File == 0)
+        if (running == null || running.Length != RapidLength || running.File == 0
+            || entries.Count(entry => entry.File == running.File) != 1)
             throw new RefusedException("The keyboard's profile isn't laid out the way G-Lite expects, not touching it");
         var profile = ReadFile(hidpp, running.File, running.Length);
-        if (profile == null || Crc32(profile) != running.Checksum)
-            throw new RefusedException("The keyboard's profile doesn't match its entry, not touching it");
+        bool repairing = repairWith != null && Crc32(repairWith) == running.Checksum;
+        if (profile == null || (Crc32(profile) != running.Checksum && !repairing))
+            throw new RefusedException("The keyboard's profile doesn't match its list, so a save may have stopped halfway."
+                + " Restore the last backup from Backups.");
         return new RunningProfile { Entry = running, Directory = directory, Profile = profile };
     }
 

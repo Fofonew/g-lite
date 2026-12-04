@@ -424,8 +424,8 @@ class FakeG915 : Hidpp
 
     // A G515 RAPID TKL: its directory lists three profiles and an analog settings file. P1 is the user profile from its report
     // (docs/reports/g515rapidtkl-c363.txt), P2 and P3 its factory profile; the directory is built as G-Lite reads one, with the CRC32s,
-    // and ends with FF as the G515's does (docs/G515-RAPID.md).
-    public static FakeG915 RapidTkl()
+    // and ends with FF as the G515's does, or not (docs/G515-RAPID.md).
+    public static FakeG915 RapidTkl(bool directoryEnd = true)
     {
         var keyboard = G512X();
         var user = FakeHidpp.Hex("0001FFFFFFFF00500052004F00460049004C0045005F004E0041004D00000000000000000000000000010BC7FD02000000000000000000"
@@ -450,7 +450,7 @@ class FakeG915 : Hidpp
                 (byte)(checksum >> 24), (byte)(checksum >> 16), (byte)(checksum >> 8), (byte)checksum, (byte)files[i]
             });
         }
-        directory.Add(0xFF);
+        if (directoryEnd) directory.Add(0xFF);
         var bytes = directory.ToArray();
         uint directoryChecksum = G515Profile.Crc32(bytes.Skip(4).ToArray());
         bytes[0] = (byte)(directoryChecksum >> 24); bytes[1] = (byte)(directoryChecksum >> 16);
