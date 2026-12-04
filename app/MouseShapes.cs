@@ -33,6 +33,7 @@ abstract class MouseShape
         if (upper.Contains("G502")) return new G502Shape();
         if (upper.Contains("G305") || upper.Contains("G304")) return new G305Shape();
         if (upper.Contains("G203") || upper.Contains("G102")) return new G203Shape();
+        if (upper.Contains("G604")) return new G604Shape();
         if (Regex.IsMatch(upper, @"\bDEX\b")) return new DexShape();
         if (Regex.IsMatch(upper, @"\bPRO\b")) return new ProShape();
         return new PlainShape();
@@ -406,5 +407,79 @@ class G203Shape : G305Shape
             graphics.ResetClip();
         }
         Logo.Paint(graphics, light, fill, Theme.KeyOff);
+    }
+}
+
+// The G604, traced from the outline in its manual: the front's left corner with the DPI + and - buttons on the left edge, the thumb
+// rest flaring out below them with the six thumb buttons in three pairs on the body's side, the strip with the tilting wheel, the
+// wheel mode and connection buttons in a pill behind it, the LED below it and the logo, unlit, on the right. Which light 0x8070's
+// one zone drives isn't known; the LED is the one the outline shows.
+class G604Shape : MouseShape
+{
+    public override float Aspect { get { return 0.6f; } }
+    public override PointF LightAt { get { return new PointF(0.575f, 0.533f); } }
+    public override float LightRadius { get { return 0.02f; } }
+    public override float GlowReach { get { return 5; } }
+
+    public override GraphicsPath Outline(RectangleF box)
+    {
+        var at = Points(box);
+        var path = new GraphicsPath();
+        path.AddBezier(at(0.597f, 0.002f), at(0.768f, 0.005f), at(0.922f, 0.082f), at(0.956f, 0.204f));
+        path.AddBezier(at(0.956f, 0.204f), at(0.99f, 0.357f), at(0.998f, 0.561f), at(0.99f, 0.714f));
+        path.AddBezier(at(0.99f, 0.714f), at(0.981f, 0.898f), at(0.785f, 1), at(0.529f, 1));
+        path.AddBezier(at(0.529f, 1), at(0.358f, 1), at(0.256f, 0.918f), at(0.239f, 0.806f));
+        path.AddBezier(at(0.239f, 0.806f), at(0.222f, 0.714f), at(0.119f, 0.673f), at(0.051f, 0.612f));
+        path.AddBezier(at(0.051f, 0.612f), at(0, 0.561f), at(0, 0.48f), at(0.051f, 0.429f));
+        path.AddBezier(at(0.051f, 0.429f), at(0.094f, 0.393f), at(0.137f, 0.378f), at(0.154f, 0.362f));
+        path.AddLines(new[] { at(0.154f, 0.362f), at(0.184f, 0.352f), at(0.184f, 0.194f), at(0.213f, 0.179f) });
+        path.AddBezier(at(0.213f, 0.179f), at(0.247f, 0.092f), at(0.41f, 0.005f), at(0.597f, 0.002f));
+        path.CloseFigure();
+        return path;
+    }
+
+    public override void Draw(Graphics graphics, RectangleF body)
+    {
+        var at = Points(body);
+        Body(graphics, body, pen =>
+        {
+            // The strip's edges, the buttons' rear edges either side of the pill, the DPI buttons' inner edge and the line between
+            // them, the body's side along the thumb buttons, and the palm's rear edge.
+            graphics.DrawLine(pen, at(0.509f, 0), at(0.515f, 0.327f));
+            graphics.DrawLine(pen, at(0.64f, 0), at(0.635f, 0.327f));
+            graphics.DrawLine(pen, at(0.205f, 0.456f), at(0.515f, 0.429f));
+            graphics.DrawLine(pen, at(0.635f, 0.413f), at(0.952f, 0.386f));
+            graphics.DrawLine(pen, at(0.273f, 0.184f), at(0.273f, 0.352f));
+            graphics.DrawLine(pen, at(0.184f, 0.261f), at(0.273f, 0.261f));
+            graphics.DrawLine(pen, at(0.184f, 0.352f), at(0.273f, 0.352f));
+            graphics.DrawBezier(pen, at(0.205f, 0.36f), at(0.2f, 0.5f), at(0.21f, 0.65f), at(0.239f, 0.806f));
+            graphics.DrawLine(pen, at(0.239f, 0.791f), at(0.976f, 0.702f));
+        });
+        // The thumb buttons, a pair each, on the body's side.
+        foreach (var button in new[] { new[] { 0.372f, 0.446f }, new[] { 0.468f, 0.558f }, new[] { 0.575f, 0.655f } })
+        {
+            var rectangle = new RectangleF(at(0.15f, button[0]), new SizeF(body.Width * 0.06f, body.Height * (button[1] - button[0])));
+            Ui.Fill(graphics, rectangle, 2 * Scale, Theme.KeyOff, Theme.Border);
+        }
+        // The wheel, its tilt arrows, and the pill behind it with the wheel mode and connection buttons.
+        Wheel(graphics, new RectangleF(at(0.538f, 0.163f), new SizeF(body.Width * 0.076f, body.Height * 0.153f)), body.Width * 0.02f);
+        using (var brush = new SolidBrush(Theme.Border))
+        {
+            graphics.FillPolygon(brush, new[] { at(0.46f, 0.253f), at(0.49f, 0.24f), at(0.49f, 0.266f) });
+            graphics.FillPolygon(brush, new[] { at(0.683f, 0.253f), at(0.653f, 0.24f), at(0.653f, 0.266f) });
+        }
+        var pill = new RectangleF(at(0.522f, 0.33f), new SizeF(body.Width * 0.106f, body.Height * 0.165f));
+        Ui.Fill(graphics, pill, pill.Width / 2, Theme.PictureBackground, Theme.PictureBackground);
+        foreach (var down in new[] { 0.367f, 0.423f })
+            Ui.Fill(graphics, new RectangleF(at(0.543f, down), new SizeF(body.Width * 0.063f, body.Height * 0.051f)), 3 * Scale,
+                Theme.KeyOff, Theme.Border);
+        float logo = body.Width * 0.07f;
+        var palm = at(0.776f, 0.474f);
+        Logo.Paint(graphics, new RectangleF(palm.X - logo, palm.Y - logo, 2 * logo, 2 * logo), Theme.Border, Theme.KeyOff);
+    }
+
+    public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)
+    {
+        using (var brush = new SolidBrush(fill)) graphics.FillEllipse(brush, light);
     }
 }

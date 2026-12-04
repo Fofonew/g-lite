@@ -427,6 +427,18 @@ static class SelfTest
             && Bindings.Describe(Hex("90000000")) == "Disabled" && Bindings.Find(Bindings.KeyboardActions, Hex("9000FF00")) >= 0
             && Bindings.Names(new FoundDevice { Models = "USB C08B" }, 11)[5] == "Sniper",
             "factory special bindings (90 xx FF FF) are named, and the G502 HERO gets the G502's button names");
+        Check(Bindings.Describe(Hex("8002005E")) == "Keypad 6" && Bindings.Describe(Hex("80020056")) == "Keypad -"
+            && Bindings.Describe(Hex("80020062")) == "Keypad 0" && Bindings.Usage(System.Windows.Forms.Keys.NumPad6) == 0x5E
+            && Bindings.Usage(System.Windows.Forms.Keys.Subtract) == 0x56 && Bindings.Usage(System.Windows.Forms.Keys.NumPad0) == 0x62,
+            "keypad keys are named and recorded (a G604's G HUB profile binds them, docs/reports/g604-4085.txt)");
+        var g604 = new FoundDevice { WirelessId = 0x4085 };
+        var g604Names = Bindings.Names(g604, 16);
+        Check(g604Names[3] == "G4" && g604Names[8] == "G9" && g604Names[14] == "Wheel up"
+            && string.Join(",", Bindings.Order(g604, 16).Select(slot => g604Names[slot]))
+                == "Left button,Right button,Wheel click,Wheel up,Wheel down,Wheel tilt left,Wheel tilt right,DPI up,DPI down,G4,G5,G6,G7,G8,G9"
+            && Bindings.Order(new FoundDevice { WirelessId = 0x4079 }, 8).SequenceEqual(Enumerable.Range(0, 8))
+            && MouseShape.For("G604 Wireless Gaming Mouse") is G604Shape,
+            "the G604's buttons are named as in its manual and listed wheel first, thumb last, without the 16th slot; it gets its own picture");
         Check(g512.IsLedKeyboard && g512.ShortName == "G512" && DeviceTable.For(g512).Screen == typeof(ZonesPage)
             && !new FoundDevice { Name = "G515 LIGHTSPEED TKL", Kind = "keyboard", Features = new[] { 0x8070, 0x8071 } }.IsLedKeyboard
             && !new FoundDevice { Name = "G502 HERO Gaming Mouse", Kind = "mouse", Features = new[] { 0x8070 } }.IsLedKeyboard,

@@ -14,7 +14,7 @@ Ranked on 2026-12-02 by how many people own them, how many models one piece of w
 2. **Saving on the 0x8101 keyboards** (G915 X, G515 RAPID TKL, PRO X TKL RAPID, PRO X 60, G512 X 75): live only today. The gap is the same on each: writing one profile into a directory that lists several, of other sizes than the G515's ([G915X.md](G915X.md), "Saving: not done"; [G512X.md](G512X.md): byte 2 and why 0x0008 doesn't answer). The G512 X 75 can be tried here.
 3. **PRO X SUPERLIGHT 2, DEX, PRO X 2 and the G502 X PLUS**: built, untested. A report from each, and a try. Format 10, which a firmware update gives the G502 X PLUS, is only read ([newer-mice.md](newer-mice.md), [G502-plan.md](G502-plan.md) step 4).
 4. **The 0x8080 keyboards** (G512, G513, G810, G910, G PRO keyboard): untested, not saved, no per-key colours of your own. One report checks the family ([keyboards-8070.md](keyboards-8070.md)).
-5. **Mice on the general mouse screen that aren't named** (G703, G903, G403, G604, G PRO wired and HERO, G705): probably working through `HidppMouse` (formats 2 and 3). Demo devices and traces from the Solaar dumps of the G703, G903 HERO and G604, and rows in the README and on the site.
+5. **Mice on the general mouse screen that aren't named** (G703, G903, G403, G PRO wired and HERO, G705): probably working through `HidppMouse` (formats 2 and 3). Demo devices and traces from the Solaar dumps of the G703 and G903 HERO, and rows in the README and on the site.
 
 Items 3 and 4 need reports more than code: ask for them in [#11](https://github.com/csmarvz/g-lite/issues/11).
 

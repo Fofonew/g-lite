@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- G604 LIGHTSPEED, from a user's report: its own picture, its buttons named as in its manual (G4 to G9 on the side, DPI up and down, the wheel's tilt, up and down), and a demo one with a real one's profiles. Untried on a real one.
+- Keypad keys are named in button bindings (Keypad 6 rather than key 5E) and can be recorded.
+
 ## [0.1.5-beta] - 2026-12-03
 
 ### Added

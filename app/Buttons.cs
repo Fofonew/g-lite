@@ -77,6 +77,7 @@ static class Bindings
         if (usage >= 0x04 && usage <= 0x1D) return ((char)('A' + usage - 0x04)).ToString();
         if (usage >= 0x1E && usage <= 0x26) return ((char)('1' + usage - 0x1E)).ToString();
         if (usage >= 0x3A && usage <= 0x45) return "F" + (usage - 0x39);
+        if (usage >= 0x59 && usage <= 0x61) return "Keypad " + (usage - 0x58);
         var names = new Dictionary<int, string>
         {
             { 0x27, "0" }, { 0x28, "Enter" }, { 0x29, "Esc" }, { 0x2A, "Backspace" }, { 0x2B, "Tab" }, { 0x2C, "Space" },
@@ -85,6 +86,8 @@ static class Bindings
             { 0x39, "Caps Lock" }, { 0x46, "Print Screen" }, { 0x47, "Scroll Lock" }, { 0x48, "Pause" }, { 0x49, "Insert" },
             { 0x4A, "Home" }, { 0x4B, "Page Up" }, { 0x4C, "Delete" }, { 0x4D, "End" }, { 0x4E, "Page Down" },
             { 0x4F, "Right" }, { 0x50, "Left" }, { 0x51, "Down" }, { 0x52, "Up" },
+            { 0x53, "Num Lock" }, { 0x54, "Keypad /" }, { 0x55, "Keypad *" }, { 0x56, "Keypad -" }, { 0x57, "Keypad +" },
+            { 0x58, "Keypad Enter" }, { 0x62, "Keypad 0" }, { 0x63, "Keypad ." },
         };
         string name;
         return names.TryGetValue(usage, out name) ? name : "key " + usage.ToString("X2");
@@ -122,6 +125,7 @@ static class Bindings
         if (key >= Keys.A && key <= Keys.Z) return 0x04 + (int)key - (int)Keys.A;
         if (key >= Keys.D1 && key <= Keys.D9) return 0x1E + (int)key - (int)Keys.D1;
         if (key >= Keys.F1 && key <= Keys.F12) return 0x3A + (int)key - (int)Keys.F1;
+        if (key >= Keys.NumPad1 && key <= Keys.NumPad9) return 0x59 + (int)key - (int)Keys.NumPad1;
         switch (key)
         {
             case Keys.D0: return 0x27;
@@ -155,6 +159,13 @@ static class Bindings
             case Keys.Left: return 0x50;
             case Keys.Down: return 0x51;
             case Keys.Up: return 0x52;
+            case Keys.NumLock: return 0x53;
+            case Keys.Divide: return 0x54;
+            case Keys.Multiply: return 0x55;
+            case Keys.Subtract: return 0x56;
+            case Keys.Add: return 0x57;
+            case Keys.NumPad0: return 0x62;
+            case Keys.Decimal: return 0x63;
         }
         return 0;
     }
@@ -201,8 +212,25 @@ static class Bindings
                     "Left button", "Right button", "Wheel click", "Left side, back", "Left side, front", "DPI, underneath",
                     "Right side, back", "Right side, front"
                 }
+            // The G604's slots, from its factory bindings (docs/reports/g604-4085.txt) and its manual's defaults: G4 to G9, the thumb
+            // buttons, are DPI shift, Back, Forward, 3, 2 and 1, as slots 4 to 9 are; the wheel's down and up are slots 14 and 15.
+            : wpid == 0x4085
+                ? new[]
+                {
+                    "Left button", "Right button", "Wheel click", "G4", "G5", "G6", "G7", "G8", "G9", "DPI down", "DPI up",
+                    "Wheel tilt left", "Wheel tilt right", "Wheel down", "Wheel up"
+                }
             : new[] { "Left button", "Right button", "Wheel click" };
         return Enumerable.Range(0, count).Select(i => i < known.Length ? known[i] : "Button " + (i + 1)).ToArray();
+    }
+
+    // The slots in the order the Bindings view lists them, each once; a slot left out keeps its binding but isn't shown. The G604's:
+    // the wheel together (up, down, then the tilt), DPI up before down, the thumb's G4 to G9 last, and not its 16th slot, past its
+    // 15 controls, where G HUB writes Disabled.
+    public static int[] Order(FoundDevice found, int count)
+    {
+        if (found.WirelessId == 0x4085 && count == 16) return new[] { 0, 1, 2, 14, 13, 11, 12, 10, 9, 3, 4, 5, 6, 7, 8 };
+        return Enumerable.Range(0, count).ToArray();
     }
 }
 
@@ -220,8 +248,11 @@ class ButtonRows
     readonly TextField keyField;
     string[] names = new string[0];
     byte[][] bindings;
+    // The slot each row shows (Bindings.Order); every slot in turn when null.
+    int[] order;
     bool editable;
     string idleHint = "";
+    // Recording is a row, Pressed a slot (the button spy's bit).
     public int Recording = -1, Pressed = -1;
     public event Action<int, byte[]> Assigned;
 
@@ -245,11 +276,12 @@ class ButtonRows
         keyField.Box.KeyDown += (s, e) => { e.Handled = e.SuppressKeyPress = true; Recorded(e.KeyData); };
     }
 
-    // Null bindings show no rows. hintText is the hint while nothing is being recorded.
-    public void Show(string[] buttonNames, byte[][] buttonBindings, bool canEdit, string hintText)
+    // Null bindings show no rows. hintText is the hint while nothing is being recorded. Names and bindings are by slot.
+    public void Show(string[] buttonNames, byte[][] buttonBindings, bool canEdit, string hintText, int[] slotOrder = null)
     {
         names = buttonNames;
         bindings = buttonBindings;
+        order = slotOrder;
         editable = canEdit;
         idleHint = hintText;
         Sync();
@@ -257,20 +289,22 @@ class ButtonRows
 
     void Sync()
     {
-        int count = bindings == null ? 0 : Math.Min(Max, Math.Min(names.Length, bindings.Length));
+        int slots = bindings == null ? 0 : Math.Min(names.Length, bindings.Length);
+        int count = Math.Min(Max, order == null ? slots : order.Count(slot => slot < slots));
         for (int i = 0; i < Max; i++)
         {
             bool on = i < count;
+            int slot = on ? Slot(i) : -1;
             rowNames[i].Visible = on;
             // The button being pressed (the mouse screen's spy) has its name in the accent colour: the rows have no box to tint.
-            rowNames[i].ForeColor = i == Pressed ? Theme.Accent : Theme.Text;
+            rowNames[i].ForeColor = on && slot == Pressed ? Theme.Accent : Theme.Text;
             rowDropdowns[i].Visible = on && i != Recording;
             if (!on) continue;
-            rowNames[i].Text = names[i];
-            rowDropdowns[i].AccessibleName = names[i];
-            int actionIndex = Bindings.Find(actions, bindings[i]);
+            rowNames[i].Text = names[slot];
+            rowDropdowns[i].AccessibleName = names[slot];
+            int actionIndex = Bindings.Find(actions, bindings[slot]);
             rowDropdowns[i].Index = actionIndex;
-            if (actionIndex < 0) rowDropdowns[i].Text = Bindings.Describe(bindings[i]);
+            if (actionIndex < 0) rowDropdowns[i].Text = Bindings.Describe(bindings[slot]);
             rowDropdowns[i].Enabled = editable && Recording < 0;
         }
         parent.Invalidate(true);
@@ -278,6 +312,13 @@ class ButtonRows
         keyField.Visible = recording;
         if (recording) keyField.Top = rowDropdowns[Recording].Top;
         Hint.Text = Recording >= 0 ? "Press the keys, or Esc to cancel." : idleHint;
+    }
+
+    int Slot(int row)
+    {
+        if (order == null) return row;
+        int slots = Math.Min(names.Length, bindings.Length);
+        return order.Where(slot => slot < slots).ElementAt(row);
     }
 
     void Pick(int row, int actionIndex)
@@ -291,7 +332,7 @@ class ButtonRows
             keyField.Box.Focus();
             return;
         }
-        if (Assigned != null) Assigned(row, (byte[])actions[actionIndex].Bytes.Clone());
+        if (Assigned != null) Assigned(Slot(row), (byte[])actions[actionIndex].Bytes.Clone());
     }
 
     public void Recorded(Keys keys)
@@ -304,7 +345,7 @@ class ButtonRows
         int modifiers = ((keys & Keys.Control) != 0 ? 1 : 0) | ((keys & Keys.Shift) != 0 ? 2 : 0) | ((keys & Keys.Alt) != 0 ? 4 : 0);
         int row = Recording;
         Recording = -1;
-        if (Assigned != null) Assigned(row, Bindings.Key(modifiers, usage));
+        if (Assigned != null) Assigned(Slot(row), Bindings.Key(modifiers, usage));
     }
 }
 

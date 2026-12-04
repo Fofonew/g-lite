@@ -1398,6 +1398,30 @@ static class Traces
         }
     }
 
+    // Format 3 with 16 slots, the G604's (docs/reports/g604-4085.txt): G HUB's keypad keys named, the rows wheel first and G4 to G9
+    // last, profiles 1 and 2 on and 3 to 5 off in the footer, a save that rewrites what changed and keeps the hidden 16th slot (90 00)
+    // and the LED records.
+    static string G604()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g604", Name = "G604 Wireless Gaming Mouse", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4085,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1000, 0x1300, 0x1814, 0x1815, 0x1D4B, 0x2121, 0x2201, 0x8060, 0x8070, 0x8100, 0x8110 }
+        };
+        var device = FakeMouse.G604();
+        var read = (byte[])device.Sectors[1].Clone();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("DPI stage", "3000");
+            script.Pick("View", "Bindings");
+            script.Pick("Wheel up", "Scroll right");
+            script.Press("Save to P1");
+            var changed = Enumerable.Range(0, 253).Where(offset => device.Sectors[1][offset] != read[offset])
+                .Select(offset => offset.ToString("X2"));
+            return script.Text + "bytes changed by the save: " + string.Join(" ", changed) + "\n";
+        }
+    }
+
     // Format 7: the buttons read from 0x30.
     static string Dex()
     {
@@ -1791,6 +1815,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("litra", Litra);
         yield return new KeyValuePair<string, Func<string>>("superlight", Superlight);
         yield return new KeyValuePair<string, Func<string>>("g502xplus", G502XPlus);
+        yield return new KeyValuePair<string, Func<string>>("g604", G604);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);

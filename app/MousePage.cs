@@ -766,8 +766,9 @@ class MousePage : DevicePage
         int height = layout.Place(Scaled, !showingButtons);
         if (showingButtons)
         {
-            buttonsBox.Height = Scaled(ButtonCount * Ui.RowHeight);
-            height = Rows.TitleGap + ButtonCount * Ui.RowHeight + Rows.SectionGap;
+            int rows = Bindings.Order(found, ButtonCount).Length;
+            buttonsBox.Height = Scaled(rows * Ui.RowHeight);
+            height = Rows.TitleGap + rows * Ui.RowHeight + Rows.SectionGap;
         }
         FitBody(height);
     }
@@ -778,7 +779,7 @@ class MousePage : DevicePage
             ? 0
             : Math.Min(state.ButtonCount, current.Buttons.Length);
         buttonRows.Show(Bindings.Names(found, count), current.Buttons, state != null && state.Savable,
-            spying ? "Press a button on the mouse to find it." : "");
+            spying ? "Press a button on the mouse to find it." : "", Bindings.Order(found, count));
     }
 
     protected override bool Keepable
