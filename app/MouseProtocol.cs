@@ -124,7 +124,11 @@ static class MouseProtocol
         }
         public string Key { get { return Sector.ToString("X4"); } }
         // A G9x's profiles are pages 2 and up: they're named by their place in the directory, as LGS numbers them.
-        public string ProfileName(int sector) { return "P" + (Flash ? Array.IndexOf(Profiles, sector) + 1 : sector); }
+        public string ProfileName(int sector)
+        {
+            int place = Array.IndexOf(Profiles, sector);
+            return "P" + (Flash && place >= 0 ? place + 1 : sector);
+        }
     }
 
     public const int RomSector = 0x0101;

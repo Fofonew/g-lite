@@ -34,7 +34,7 @@ abstract class MouseShape
         if (upper.Contains("G305") || upper.Contains("G304")) return new G305Shape();
         if (upper.Contains("G203") || upper.Contains("G102")) return new G203Shape();
         if (upper.Contains("G604")) return new G604Shape();
-        if (upper.Contains("G9X")) return new G9xShape();
+        if (Regex.IsMatch(upper, @"\bG9X?\b")) return new G9xShape();
         if (Regex.IsMatch(upper, @"\bDEX\b")) return new DexShape();
         if (Regex.IsMatch(upper, @"\bPRO\b")) return new ProShape();
         return new PlainShape();
@@ -488,6 +488,7 @@ class G604Shape : MouseShape
 
 // The G9x, from an outline the user drew of theirs: narrow at the front, wide at the rear, the long buttons, the wheel's strip
 // between them, the two thumb buttons on the left, and the four DPI LEDs across the left button, lit in the mouse's colour (0x57).
+// The G9 before it has the same body.
 class G9xShape : MouseShape
 {
     public override float Aspect { get { return 0.73f; } }

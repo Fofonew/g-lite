@@ -181,6 +181,7 @@ press Save to P1
   register 83 A2  02 E8
   register 83 A2  02 F0
   register 83 A2  02 F8
+  register 81 0F
   register 80 0F  FF
   register 80 A1  01
   upload 92 00  01 00 00 00 00 01 00 00 00 30 80 FF 80 00 11
@@ -372,6 +373,7 @@ press Save to P1
   register 83 A2  02 E8
   register 83 A2  02 F0
   register 83 A2  02 F8
+  register 81 0F
   register 80 0F  FF
   register 80 A1  01
   upload 92 00  01 00 00 00 00 01 00 00 00 30 80 FF 80 00 11
@@ -622,6 +624,7 @@ press Save to P3
   register 83 A2  04 E8
   register 83 A2  04 F0
   register 83 A2  04 F8
+  register 81 0F
   register 80 0F  FF
   register 80 A1  01
   upload 92 00  01 00 00 00 00 01 00 00 00 30 80 FF 80 00 11

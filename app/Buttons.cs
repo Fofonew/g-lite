@@ -116,6 +116,8 @@ static class Bindings
         if (binding[0] == 0x90) return "Special " + binding[1].ToString("X2");
         if (binding[0] == 0x00) return "Macro";
         if (binding[0] == 0xFF) return "Not set";
+        // A6: a G300's, G600's or G9x's own entry with no HID++ 2.0 binding, kept as read.
+        if (binding[0] == 0xA6) return "Other action";
         return BitConverter.ToString(binding).Replace("-", " ");
     }
 
@@ -238,7 +240,7 @@ static class Bindings
     {
         var order = Enumerable.Range(0, count).ToArray();
         if (found.IsG604 && count == 16) order = new[] { 0, 1, 2, 14, 13, 11, 12, 10, 9, 3, 4, 5, 6, 7, 8 };
-        // The G9x has nine controls; slots 6 and 11 to 13 are Off in every profile LGS writes.
+        // The G9x has nine controls; slots 5 and 10 to 12 are Off in every profile LGS writes.
         if (found.IsG9x && count == G9xRegisters.ButtonCount) order = new[] { 0, 1, 2, 6, 7, 8, 9, 3, 4 };
         return FrontFirst(Names(found, count), order);
     }
@@ -249,24 +251,24 @@ static class Bindings
     // DPI up before DPI down.
     static int[] FrontFirst(string[] names, int[] order)
     {
-        var rows = order.ToList();
-        for (int i = 0; i < rows.Count; i++)
+        var slots = order.ToList();
+        for (int i = 0; i < slots.Count; i++)
         {
-            string name = rows[i] < names.Length ? names[rows[i]] : "";
+            string name = slots[i] < names.Length ? names[slots[i]] : "";
             foreach (var pair in Pairs)
             {
                 int at = name.IndexOf(pair[0], StringComparison.Ordinal);
                 if (at < 0) continue;
-                string first = name.Substring(0, at) + pair[1];
-                int later = rows.FindIndex(i + 1, row => row < names.Length && names[row].StartsWith(first, StringComparison.Ordinal));
+                string frontName = name.Substring(0, at) + pair[1];
+                int later = slots.FindIndex(i + 1, slot => slot < names.Length && names[slot].StartsWith(frontName, StringComparison.Ordinal));
                 if (later < 0) continue;
-                int slot = rows[later];
-                rows.RemoveAt(later);
-                rows.Insert(i, slot);
+                int moved = slots[later];
+                slots.RemoveAt(later);
+                slots.Insert(i, moved);
                 break;
             }
         }
-        return rows.ToArray();
+        return slots.ToArray();
     }
 }
 

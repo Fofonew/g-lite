@@ -439,7 +439,8 @@ static class SelfTest
             && Bindings.Order(new FoundDevice { WirelessId = 0x4079 }, 8).SequenceEqual(new[] { 0, 1, 2, 4, 3, 5, 7, 6 })
             && Bindings.Order(new FoundDevice { WirelessId = 0x409F }, 11).SequenceEqual(new[] { 0, 1, 2, 5, 3, 4, 6, 7, 8, 9, 10 })
             && Bindings.Order(new FoundDevice { Models = "Bluetooth B024" }, 16).Length == 15
-            && MouseShape.For("G604 Wireless Gaming Mouse") is G604Shape && MouseShape.For("G9x Laser Mouse") is G9xShape,
+            && MouseShape.For("G604 Wireless Gaming Mouse") is G604Shape && MouseShape.For("G9x Laser Mouse") is G9xShape
+            && MouseShape.For("G9 Laser Mouse") is G9xShape && !(MouseShape.For("G915 X") is G9xShape),
             "the G604's buttons are named as in its manual and listed wheel first, thumb last, without the 16th slot; it gets its own picture;"
             + " on every mouse front comes before back");
         Check(g512.IsLedKeyboard && g512.ShortName == "G512" && DeviceTable.For(g512).Screen == typeof(ZonesPage)
@@ -918,10 +919,20 @@ static class SelfTest
         Check(g9xProfiles.Registers[0x0F].SequenceEqual(new byte[] { 0x00, 0x02, 0x00 }) && g9xOnThird.Sector == 4
             && Bindings.Describe(g9xOnThird.Buttons[3]) == "Macro" && g9xOnThird.ProfileName(4) == "P3",
             "the G9x runs a profile by its place in the directory");
+        // The mouse's own button moved it to P1 since P3 was read: the save is refused, and nothing is written.
+        g9xProfiles.Registers[0x0F] = new byte[3];
+        bool g9xMoved = false;
+        try { new G9xMouse(G9xModel.G9x).Save(g9xProfiles, g9xOnThird, g9xProfiles.Pages[4], new MouseSettings { Dpi = 800, Stage = 1 }); }
+        catch (RefusedException) { g9xMoved = true; }
+        var g9xFactoryListed = new FakeG9x();
+        g9xFactoryListed.Pages[1] = FakeG9x.Page("020001110003");
+        Check(g9xMoved && g9xProfiles.Writes.Count == 0 && G9xRegisters.Read(g9xFactoryListed, G9xModel.G9x).Profiles.Length == 0
+            && Bindings.Describe(FakeHidpp.Hex("A684E900")) == "Other action",
+            "a G9x save is refused when the mouse left the profile shown, and a directory listing a page G-Lite can't write shows no profiles");
         // Every button entry the references give turns into a binding and back, unchanged.
         var g9xFound = new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c066&mi_01&col04" };
         var g9xEntries = new[] { "810100", "818000", "820229", "830100", "830200", "830400", "830800", "830500", "831000", "832000",
-            "831100", "830900", "832100", "834001", "84CD00", "8F0000", "070900", "016600" };
+            "831100", "830900", "832100", "834001", "84CD00", "8F0000", "070900", "016600", "810000" };
         Check(g9xEntries.All(hex =>
             {
                 var bytes = FakeHidpp.Hex(hex);

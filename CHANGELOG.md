@@ -5,6 +5,7 @@
 ### Added
 
 - G9x Laser Mouse: its profiles in the footer (P1 to P3, as LGS numbers them), and its buttons in the Bindings view, saved to the profile. A macro LGS stored shows as Macro and is kept. Its own picture, its four DPI lights in its colour. Tried on a real one.
+- G9: the G9x's picture, as it has the same body.
 - G500 and G500s: the same profiles and bindings, as they share the G9x's profile page. Untried on a real one.
 
 ### Changed

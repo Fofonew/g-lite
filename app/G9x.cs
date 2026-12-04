@@ -67,6 +67,7 @@ class G9xMouse : IMouse
     }
     public void Save(Hidpp hidpp, MouseProtocol.State state, byte[] now, MouseSettings want)
     {
+        G9xRegisters.CheckRunning(hidpp, state);
         G9xRegisters.Store(hidpp, state, G9xRegisters.Build(now, want, state.Rate, model), now);
     }
 
@@ -177,7 +178,7 @@ static class G9xRegisters
         return 0xFF;
     }
 
-    public static int[] Pages(byte[] directory)
+    public static int[] DirectoryPages(byte[] directory)
     {
         var pages = new List<int>();
         for (int page = Entry(directory, 0); page != 0xFF; page = Entry(directory, pages.Count)) pages.Add(page);
@@ -239,8 +240,10 @@ static class G9xRegisters
                     state.ButtonCount = ButtonCount;
                     state.Buttons = Enumerable.Range(0, ButtonCount).Select(i => Binding(profile, ButtonsAt + ButtonLength * i)).ToArray();
                 }
-                var pages = Pages(directory);
-                if (pages.Length > 1) state.Profiles = pages;
+                // Only when every entry is a page G-Lite can read and write: Run counts by place in the directory, and a profile
+                // picked that the screen can't show would leave no way back.
+                var pages = DirectoryPages(directory);
+                if (pages.Length > 1 && pages.All(page => page >= 2 && page <= 16)) state.Profiles = pages;
             }
         }
         catch (HidppError) { }
@@ -249,11 +252,19 @@ static class G9xRegisters
     }
 
     // 0x0F takes the profile's place in the directory, as the mouse's own profile buttons count them.
-    public static void Run(Hidpp device, MouseProtocol.State state, int pageNumber)
+    public static void Run(Hidpp hidpp, MouseProtocol.State state, int pageNumber)
     {
         int index = Array.IndexOf(state.Profiles, pageNumber);
         if (index < 0) throw new RefusedException("That profile isn't in the mouse's profile list");
-        device.Register(0x80, 0x0F, 0x00, (byte)index);
+        hidpp.Register(0x80, 0x0F, 0x00, (byte)index);
+    }
+
+    // A button bound to Next profile may have moved the mouse since the screen read it; it sends no event when it does.
+    public static void CheckRunning(Hidpp hidpp, MouseProtocol.State state)
+    {
+        var current = hidpp.Register(0x81, 0x0F);
+        if (current[0] != 0x00 || current[1] != state.Current[0])
+            throw new RefusedException("The mouse is on another profile now, not the one shown: nothing was saved");
     }
 
     // A button (docs/G9x.md) shown as the HID++ 2.0 binding that does the same, so the Bindings view names it; ButtonEntry turns it
@@ -276,7 +287,7 @@ static class G9xRegisters
     {
         if (binding == null || binding.Length < 4) return null;
         if (binding[0] == 0x80 && binding[1] == 0x00) return new byte[] { 0x8F, 0x00, 0x00 };
-        if (binding[0] == 0x80 && binding[1] == 0x01 && (binding[2] | binding[3]) != 0) return new byte[] { 0x81, binding[3], binding[2] };
+        if (binding[0] == 0x80 && binding[1] == 0x01) return new byte[] { 0x81, binding[3], binding[2] };
         if (binding[0] == 0x80 && binding[1] == 0x02) return new byte[] { 0x82, binding[2], binding[3] };
         if (binding[0] == 0x90)
             foreach (var pair in Specials) if (pair.Value == binding[1]) return new byte[] { 0x83, (byte)pair.Key, 0x00 };
