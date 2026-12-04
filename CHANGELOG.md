@@ -12,6 +12,7 @@
 
 - A mouse's Bindings offer only the actions its profile can hold: the G9x and G300 no longer list ones a save would refuse.
 - Bindings list a mouse's front button before its back one, and up before down (the G Pro Wireless's side buttons, the G502's and G502 X's thumb buttons).
+- Sliders, switches and colour swatches light up when hovered: a halo round the slider's thumb, the switch's track tinted as buttons are, a faint ring round the swatch. They fade in, unless Windows' animations are off.
 
 ## [0.1.6-beta] - 2026-12-04
 

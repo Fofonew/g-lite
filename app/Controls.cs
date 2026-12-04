@@ -9,9 +9,10 @@ class DrawnControl : Control
 {
     protected bool hover, down, key;
     Timer anim;
-    float from, to, now;
-    DateTime start;
+    float from, to, now, litFrom, litTo, lit;
+    DateTime start, litStart;
     int length;
+    const int LitLength = 150;
 
     public DrawnControl()
     {
@@ -29,11 +30,13 @@ class DrawnControl : Control
     }
     protected virtual bool Clicks { get { return true; } }
     protected float Now { get { return now; } }
+    // How hovered the control looks, 0 to 1, eased like Glide on controls whose FadesOnHover is true; on the others it jumps.
+    protected float Lit { get { return lit; } }
+    protected virtual bool FadesOnHover { get { return false; } }
 
     protected void SetValueWithoutAnimation(float value)
     {
         from = to = now = value;
-        if (anim != null) anim.Stop();
         Invalidate();
     }
 
@@ -44,6 +47,23 @@ class DrawnControl : Control
         to = value;
         length = milliseconds;
         start = DateTime.UtcNow;
+        Animate();
+    }
+
+    // Lit while hovered or pressed, so a slider dragged past its end stays lit.
+    void Light()
+    {
+        float target = (hover || down) && Enabled ? 1 : 0;
+        if (target == litTo) return;
+        litTo = target;
+        if (!FadesOnHover || !WindowHelpers.Animations || !Visible || !IsHandleCreated) { litFrom = lit = target; return; }
+        litFrom = lit;
+        litStart = DateTime.UtcNow;
+        Animate();
+    }
+
+    void Animate()
+    {
         if (anim == null)
         {
             anim = new Timer { Interval = 15 };
@@ -54,10 +74,19 @@ class DrawnControl : Control
 
     void Step()
     {
-        double progress = Math.Min(1, (DateTime.UtcNow - start).TotalMilliseconds / length);
-        now = (float)(from + (to - from) * (1 - Math.Pow(1 - progress, 3)));
-        if (progress >= 1) anim.Stop();
+        var time = DateTime.UtcNow;
+        bool moving, fading;
+        now = Ease(from, to, start, length, time, out moving);
+        lit = Ease(litFrom, litTo, litStart, LitLength, time, out fading);
+        if (!moving && !fading) anim.Stop();
         Invalidate();
+    }
+
+    static float Ease(float startValue, float endValue, DateTime startTime, int milliseconds, DateTime time, out bool running)
+    {
+        double progress = milliseconds <= 0 ? 1 : Math.Min(1, (time - startTime).TotalMilliseconds / milliseconds);
+        running = progress < 1;
+        return (float)(startValue + (endValue - startValue) * (1 - Math.Pow(1 - progress, 3)));
     }
 
     protected void DrawFocusRing(Graphics graphics, float radius, Color color)
@@ -72,16 +101,20 @@ class DrawnControl : Control
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.Left) { down = true; Invalidate(); }
+        if (e.Button == MouseButtons.Left) { down = true; Light(); Invalidate(); }
         base.OnMouseDown(e);
     }
-    protected override void OnMouseUp(MouseEventArgs e) { if (down) { down = false; Invalidate(); } base.OnMouseUp(e); }
-    protected override void OnMouseCaptureChanged(EventArgs e) { if (down) { down = false; Invalidate(); } base.OnMouseCaptureChanged(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { if (down) { down = false; Light(); Invalidate(); } base.OnMouseUp(e); }
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        if (down) { down = false; Light(); Invalidate(); }
+        base.OnMouseCaptureChanged(e);
+    }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         bool inside = ClientRectangle.Contains(e.Location);
-        if (inside != hover) { hover = inside; Invalidate(); }
+        if (inside != hover) { hover = inside; Light(); Invalidate(); }
         base.OnMouseMove(e);
     }
 
@@ -128,9 +161,15 @@ class DrawnControl : Control
         return graphics;
     }
 
-    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
-    protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+    protected override void OnMouseEnter(EventArgs e) { hover = true; Light(); Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hover = false; Light(); Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnEnabledChanged(EventArgs e) { Light(); Invalidate(); base.OnEnabledChanged(e); }
+    // Hidden under the pointer, a control may get no MouseLeave, and would show again lit.
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        if (!Visible && (hover || down)) { hover = down = false; Light(); }
+        base.OnVisibleChanged(e);
+    }
     protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
 }
 
@@ -351,18 +390,22 @@ class Swatch : DrawnControl
 
     public Swatch() { AccessibleRole = AccessibleRole.PushButton; }
 
+    protected override bool FadesOnHover { get { return true; } }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         var graphics = Begin(e);
         double fade = Enabled ? 1 : 0.35;
-        if (On)
+        // Hovered, a fainter copy of the picked one's ring.
+        double outline = On ? fade : 0.55 * Lit;
+        if (outline > 0)
             using (var path = Ui.Round(new RectangleF(DpiScale, DpiScale, Width - 2 * DpiScale, Height - 2 * DpiScale), 7 * DpiScale))
-            using (var pen = new Pen(Ui.Mix(Under, Theme.Text, fade), 2 * DpiScale))
+            using (var pen = new Pen(Ui.Mix(Under, Theme.Text, outline), 2 * DpiScale))
                 graphics.DrawPath(pen, path);
         float inset = Pressed ? 5 * DpiScale : 4 * DpiScale;
         // At x.5, the middle of the edge pixels, as Ui.Fill expects.
         var box = new RectangleF(inset + 0.5f, inset + 0.5f, Width - 2 * inset - 1, Height - 2 * inset - 1);
-        var fill = Fill ?? (Pressed ? Theme.ButtonPressed : hover && Enabled ? Theme.ButtonHover : Theme.Button);
+        var fill = Fill ?? (Pressed ? Theme.ButtonPressed : Ui.Mix(Theme.Button, Theme.ButtonHover, Lit));
         bool ring = Focused && ShowFocusCues && Enabled;
         Ui.Fill(graphics, box, 4 * DpiScale, Ui.Mix(Under, fill, fade), ring ? Theme.Text : Ui.Mix(Under, Theme.Border, fade));
         if (Fill == null)
@@ -393,6 +436,8 @@ class Toggle : DrawnControl
 
     public bool Checked { get { return on; } set { on = value; SetValueWithoutAnimation(value ? 1 : 0); } }
 
+    protected override bool FadesOnHover { get { return true; } }
+
     protected override void OnClick(EventArgs e)
     {
         base.OnClick(e);
@@ -418,9 +463,11 @@ class Toggle : DrawnControl
         var box = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
         float position = Now;
         float faded = Enabled ? 0 : 0.6f;
+        // Hovered, the track tints as a button does: Button to ButtonHover off, the accent toward the text on (FlatButton).
+        var accent = Ui.Mix(Theme.Accent, Theme.Text, 0.12 * Lit);
         Ui.Fill(graphics, box, box.Height / 2,
-            Ui.Mix(Ui.Mix(Theme.Button, Theme.Accent, position), Under, faded),
-            Ui.Mix(Ui.Mix(Theme.Border, Theme.Accent, position), Under, faded));
+            Ui.Mix(Ui.Mix(Ui.Mix(Theme.Button, Theme.ButtonHover, Lit), accent, position), Under, faded),
+            Ui.Mix(Ui.Mix(Theme.Border, accent, position), Under, faded));
         DrawFocusRing(graphics, box.Height / 2);
         float knob = Height - 8 * DpiScale;
         float stretch = Pressed ? 4 * DpiScale : 0;
@@ -644,7 +691,12 @@ class Slider : DrawnControl
         if (Changed != null) Changed(this, EventArgs.Empty);
     }
 
-    float X(int value) { return 7 * DpiScale + (float)((long)value * (Width - 14 * DpiScale) / Max); }
+    protected override bool FadesOnHover { get { return true; } }
+
+    // The thumb's centre stops 11 px from each end, so its hover halo (4 px around its 7 px radius) isn't cut off by the control.
+    static float Travel { get { return 11 * DpiScale; } }
+
+    float X(int value) { return Travel + (float)((long)value * (Width - 2 * Travel) / Max); }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -657,6 +709,12 @@ class Slider : DrawnControl
         using (var brush = new SolidBrush(color))
         {
             graphics.FillRectangle(brush, 7 * DpiScale, mid - 2 * DpiScale, X(shown) - 7 * DpiScale, 4 * DpiScale);
+            if (Lit > 0)
+            {
+                float halo = (7 + 4 * Lit) * DpiScale;
+                using (var glow = new SolidBrush(Color.FromArgb(64, color)))
+                    graphics.FillEllipse(glow, X(shown) - halo, mid - halo, 2 * halo, 2 * halo);
+            }
             graphics.FillEllipse(brush, X(shown) - 7 * DpiScale, mid - 7 * DpiScale, 14 * DpiScale, 14 * DpiScale);
         }
         if (Focused && ShowFocusCues && Enabled)
@@ -677,7 +735,7 @@ class Slider : DrawnControl
 
     void Set(int pixelX)
     {
-        if (Max > 0) SetValue((int)Math.Round((pixelX - 7 * DpiScale) * Max / (Width - 14 * DpiScale)));
+        if (Max > 0) SetValue((int)Math.Round((pixelX - Travel) * Max / (Width - 2 * Travel)));
     }
 }
 
