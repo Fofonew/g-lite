@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.6-beta] - 2026-12-04
+
 ### Added
 
 - G604 LIGHTSPEED, from a user's report: its own picture, its buttons named as in its manual (G4 to G9 on the side, DPI up and down, the wheel's tilt, up and down), and a demo one with a real one's profiles. Untried on a real one.
