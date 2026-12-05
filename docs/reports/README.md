@@ -34,4 +34,5 @@ Reports from G-Lite's Report button, kept as they were sent, so the facts in the
 | [mxmaster-4069.txt](mxmaster-4069.txt) | "Wireless Mouse MX Master" (4069, Bluetooth B01E), through a Unifying receiver | MPM 12.10, build 0005 | 2026-11-28 | [other-devices.md](../other-devices.md) |
 | [mxcreativekeypad-c354.txt](mxcreativekeypad-c354.txt) | MX Creative Keypad (USB C354) | U1 66.00, build 0017 | 2026-11-12 | [other-devices.md](../other-devices.md) |
 | [g502x-409f.txt](g502x-409f.txt) | G502 X LIGHTSPEED (409F, USB C098), through its receiver | MPM 30.00, build 0014 | 2026-11-19 | [G502X.md](../G502X.md) |
+| [g502spectrum-c332.txt](g502spectrum-c332.txt) | G502 Proteus Spectrum, "Tunable RGB Gaming Mouse G502" (USB C332), a user's, wired, profile format 2 with 256-byte sectors, lights on 0x8070 (two zones) and 0x1300 (DPI and profile LEDs) | U1 03.02, build 0012 | 2026-12-05 | [G502-plan.md](../G502-plan.md) |
 | [g502-c07d.txt](g502-c07d.txt) | G502 Proteus Core, "Tunable FPS Gaming Mouse G502" (USB C07D), wired, profile format 1 | U 88.02, build 0017 | 2026-11-27 | [G502.md](../G502.md), `FakeMouse.ProteusCore` in `app/Fake.cs` |

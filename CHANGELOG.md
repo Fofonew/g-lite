@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.10-beta] - 2026-12-05
+
 ### Added
 
 - POWERPLAY: the mat shows in the sidebar, found at index 7 of its receiver, and its logo's lighting can be set: Off, Static, Cycle and Breathe, with colour, brightness and speed, kept by G-Lite and set again when it starts. Built from OpenRGB's and Solaar's notes, untried on a real one. The demo has one (from @Anilo1990's request (#29)).
@@ -9,6 +11,10 @@
 - G903 HERO: a demo mouse and a trace, from Solaar's dump and its profile format (4, with 12 buttons) in PeriHub's notes. Save to mouse keeps its lighting too, as on the G203 LIGHTSYNC. Untried on a real one.
 - README and site: rows for the G903, G903 HERO and POWERPLAY.
 - README and site: G-Lite's application to SignPath Foundation for code signing is in progress.
+
+### Changed
+
+- G305 X SUPERLIGHT: confirmed working by @jmapagchema, its lighting saved to the mouse too (#28). A G-Lite preset made with an earlier version had kept its screen at "Applied to the mouse, not saved on it yet"; one made again saved.
 
 ## [0.1.9-beta] - 2026-12-05
 
