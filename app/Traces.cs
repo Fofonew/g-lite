@@ -1763,8 +1763,6 @@ static class Traces
         return text;
     }
 
-    // A G203 LIGHTSYNC (format 4) and its lights on 0x8071: set live, saved in the profile's records with their power-save copies,
-    // control given back after the save and on open; its four LEDs on 0x8081 (Each LED), live and never saved.
     // The original G903 from its report (docs/reports/g903-4067.txt): format 3 with 256-byte sectors and two 0x8070 zones. A save
     // of a stage and a Static rewrites only those bytes, both LED records and the CRC at 0xFE.
     static string G903()
@@ -1811,6 +1809,8 @@ static class Traces
         }
     }
 
+    // A G203 LIGHTSYNC (format 4) and its lights on 0x8071: set live, saved in the profile's records with their power-save copies,
+    // control given back after the save and on open; its four LEDs on 0x8081 (Each LED), live and never saved.
     static string Lightsync()
     {
         var found = new FoundDevice

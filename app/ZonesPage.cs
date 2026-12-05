@@ -143,7 +143,7 @@ class ZonesPage : DevicePage
     int audioSent = -1;
     string audioProblem;
     // The effects go in a dropdown holding only those the picked zones list (shownEffects, out of effectIds), then Screen on the
-    // speakers, Audio on a keyboard. Per-key colours through 0x8080 on a keyboard with a lighting-id picture (the G512, G513, G PRO, G410, G810 and G910, experimental) give G-Lite's live effects
+    // speakers, Audio on a keyboard (not on the POWERPLAY mat, untried). Per-key colours through 0x8080 on a keyboard with a lighting-id picture (the G512, G513, G PRO, G410, G810 and G910, experimental) give G-Lite's live effects
     // (LiveEffects) instead of Audio, drawn key by key every 40 ms like on KeyboardPage, with the keyboard's own effect set to Off
     // first, since a running 0x8070 effect would draw over them (OpenLogi). Intensity and direction stay at each effect's default.
     // Screen and the live effects cover every zone, so they're listed on All only.
@@ -232,7 +232,7 @@ class ZonesPage : DevicePage
         effectIds.AddRange(ZoneLighting.Effects.Select(effect => effect.Id));
         if (speakerSet) effectIds.Add(ScreenEffect);
         else if (perKey) effectIds.AddRange(LiveEffects.All.Select(effect => effect.Id));
-        else effectIds.Add(ZoneLighting.Audio.Id);
+        else if (keyboard) effectIds.Add(ZoneLighting.Audio.Id);
         effects.Badge = i => Live(shownEffects[i]) || shownEffects[i] == ScreenEffect ? "Live" : null;
         effects.Picked += i =>
         {
@@ -747,7 +747,7 @@ class ZonesPage : DevicePage
     void SyncAudio()
     {
         var lights = current;
-        bool wanted = !speakerSet && !perKey && !screening && zones != null && lights != null
+        bool wanted = keyboard && !perKey && !screening && zones != null && lights != null
             && lights.Any(zoneLight => zoneLight != null && zoneLight.Effect == ZoneLighting.Audio.Id);
         if (wanted && !audioTimer.Enabled && !Manual) audioTimer.Start();
         if (wanted || !audioTimer.Enabled && audio == null) return;
