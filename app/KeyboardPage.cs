@@ -509,8 +509,8 @@ class KeyboardPage : DevicePage
             gamePicture.IdPicked += id =>
             {
                 var keys = gameKeys.ToList();
-                int usage = GameModeKeys.Usage(id);
-                if (!keys.Remove(usage)) keys.Add(usage);
+                int code = GameModeKeys.Code(id);
+                if (!keys.Remove(code)) keys.Add(code);
                 SetGameKeys(keys);
             };
             int gameTop = 0, noteHeight = Rows.NoteHeight(gameText) + 2 * NotePadding;
@@ -1269,7 +1269,7 @@ class KeyboardPage : DevicePage
 
     void ShowGameKeys()
     {
-        gamePicture.PickedIds = new HashSet<int>(gameKeys.Select(GameModeKeys.LightingId));
+        gamePicture.PickedIds = new HashSet<int>(gameKeys.Select(GameModeKeys.LightingIdOf));
         gamePicture.Invalidate();
         gameKeysCount.Text = gameKeys.Count == 0 ? (gameBitmap ? "None" : "Only Windows and Menu")
             : gameKeys.Count + (gameKeys.Count == 1 ? " key" : " keys") + (gameBitmap ? "" : ", besides Windows and Menu");
@@ -1283,7 +1283,7 @@ class KeyboardPage : DevicePage
         gameKeys = list;
         var text = GameModeKeys.ToText(list);
         if (text == "") Settings.Remove(GameKeysSetting); else Settings.Set(GameKeysSetting, text);
-        LogUserAction(text == "" ? "Game mode keys cleared" : "Game mode keys " + string.Join(" ", list.Select(usage => usage.ToString("X2"))));
+        LogUserAction(text == "" ? "Game mode keys cleared" : "Game mode keys " + string.Join(" ", list.Select(code => code.ToString("X2"))));
         RunOnDevice(hidpp => GameModeKeys.Send(hidpp, list, gameBitmap));
         Edited();
         ShowGameKeys();

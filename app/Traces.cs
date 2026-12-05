@@ -1459,7 +1459,8 @@ static class Traces
             throw new InvalidOperationException("the Game mode bitmap is " + BitConverter.ToString(bitmap));
     }
 
-    // The G915 X has 0x4523 like the G515, experimental: given the G515's control list here, W is bit 0x21, byte 4.
+    // The G915 X has 0x4523 like the G515, experimental. With the full size's control list W is control 0x27 (byte 4, bit 7); Num
+    // Lock 0x1B (byte 3, bit 3), G5 0x70 and Mute 0x76 (byte 14, bits 0 and 6).
     static string G915XGame()
     {
         var found = new FoundDevice
@@ -1468,11 +1469,22 @@ static class Traces
             Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1B10, 0x4523, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 }
         };
         var keyboard = FakeG915.G512X();
+        keyboard.ControlList = FakeHidpp.G915XControlList;
         using (var script = Begin(() => DeviceTable.For(found).Make(found, keyboard)))
         {
             script.Pick("View", "Game");
             script.Click("W");
-            script.Do("check the bitmap", () => CheckBitmap(keyboard.GameBitmap, 4, 0x02));
+            script.Do("check the bitmap", () => CheckBitmap(keyboard.GameBitmap, 4, 0x80));
+            script.Click("G5");
+            script.Click("Num");
+            script.Click("Mute");
+            script.Do("check the bitmap", () =>
+            {
+                var expected = new byte[16];
+                expected[3] = 0x08; expected[4] = 0x80; expected[14] = 0x41;
+                if (!keyboard.GameBitmap.SequenceEqual(expected))
+                    throw new InvalidOperationException("the Game mode bitmap is " + BitConverter.ToString(keyboard.GameBitmap));
+            });
             return script.Text;
         }
     }

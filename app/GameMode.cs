@@ -19,7 +19,7 @@ static class GameModeKeys
         var keyIds = keys.KeyIds();
         picture.FixedIds = controlBitmap ? new HashSet<int>() : new HashSet<int>(keyIds.Where((id, key) =>
             id >= 0 && AlwaysOff.Contains(Usage(id)) && keyNames[key] != "Fn"));
-        picture.CanPick = id => CanPick(Usage(id), controlBitmap);
+        picture.CanPick = id => CanPick(Code(id), controlBitmap);
         picture.Label = (id, name) => Typed(Usage(id)) ?? name;
         return picture;
     }
@@ -41,17 +41,26 @@ static class GameModeKeys
         return -1;
     }
 
+    // The G keys (G1-G9 0xB4-0xBC) and media keys (Play 0x9B, Mute 0x9C, Next 0x9D, Previous 0x9E) have no keyboard usage: the Game
+    // view keeps them by their lighting id, which no usage it keeps collides with. Only a 0x4523 keyboard's list can hold them.
+    static bool OwnCode(int lightingId) { return (lightingId >= 0x9B && lightingId <= 0x9E) || (lightingId >= 0xB4 && lightingId <= 0xBC); }
+
+    // What the Game view keeps for a key: its usage, or its lighting id for the keys with none (OwnCode).
+    public static int Code(int lightingId) { return OwnCode(lightingId) ? lightingId : Usage(lightingId); }
+
+    public static int LightingIdOf(int code) { return OwnCode(code) ? code : LightingId(code); }
+
     // controlBitmap: a 0x4523 keyboard, whose list holds any key with a control, Windows and Menu too: the G515 leaves them on in
     // Game mode (tried).
-    public static bool CanPick(int usage, bool controlBitmap)
+    public static bool CanPick(int code, bool controlBitmap)
     {
-        if (controlBitmap) return ControlUsages.ContainsValue(usage) && LightingId(usage) >= 0;
-        return usage >= 0 && LightingId(usage) >= 0 && !AlwaysOff.Contains(usage);
+        if (controlBitmap) return ControlUsages.ContainsValue(code) && LightingIdOf(code) >= 0;
+        return code >= 0 && LightingId(code) >= 0 && !AlwaysOff.Contains(code);
     }
 
     public static List<int> Clean(IEnumerable<int> usages, bool controlBitmap)
     {
-        return usages.Where(usage => CanPick(usage, controlBitmap)).Distinct().OrderBy(usage => usage).ToList();
+        return usages.Where(code => CanPick(code, controlBitmap)).Distinct().OrderBy(code => code).ToList();
     }
 
     // controlBitmap: the keyboard has 0x4523 instead of 0x4522 (the G515, the G915 X).
@@ -68,7 +77,9 @@ static class GameModeKeys
     // fn 1 gives eight ids (big endian) from an index. Some ids are Solaar's (F1 0x00F6, F2-F8 0x00EF-0x00F5, Tab 0x010C, Home
     // 0x0118); the others are placed from where they sit in the G515's list, which follows the key matrix: a row of keys takes turns
     // between two groups of eight (` at 0x08, 1 at 0x18, 2 at 0x09, 3 at 0x19 and so on). Ids where JIS keyboards have their extra
-    // keys (0x017C, 0x017E, 0x017F, 0x0180) aren't listed, so those stay on.
+    // keys (0x017C, 0x017E, 0x017F, 0x0180) aren't listed, so those stay on. The full-size G915 X's list (docs/reports/g915x-40b5.txt)
+    // adds the numpad, 0x016B-0x017B in usage order (Num Lock to the keypad's .), placed by its matrix like the others; G1-G9,
+    // 0x018F-0x0197; and the media keys, 0x00E4-0x00E7 (Solaar's Previous, Play/Pause, Next, Mute). Untried.
     static readonly Dictionary<int, int> ControlUsages = MakeControlUsages();
 
     static Dictionary<int, int> MakeControlUsages()
@@ -89,6 +100,9 @@ static class GameModeKeys
             0x004F, 0x65, 0x010F, 0xE0, 0x010E, 0xE1, 0x018B, 0xE2, 0x018C, 0xE3, 0x0114, 0xE4, 0x0115, 0xE5, 0x018D, 0xE6
         };
         for (int at = 0; at < pairs.Length; at += 2) usages[pairs[at]] = pairs[at + 1];
+        for (int key = 0; key < 17; key++) usages[0x016B + key] = 0x53 + key;
+        for (int key = 0; key < 9; key++) usages[0x018F + key] = 0xB4 + key;
+        usages[0x00E4] = 0x9E; usages[0x00E5] = 0x9B; usages[0x00E6] = 0x9D; usages[0x00E7] = 0x9C;
         return usages;
     }
 

@@ -1430,6 +1430,18 @@ static class SelfTest
         Check(GameModeKeys.CanPick(0xE3, true) && GameModeKeys.CanPick(0x65, true) && !GameModeKeys.CanPick(0xE7, true)
             && GameModeKeys.FromText("E365", true).SequenceEqual(new[] { 0x65, 0xE3 }),
             "Game mode bitmap: Windows and Menu can be picked (the G515 leaves them on), the Fn key can't (no control)");
+        var g915xControls = Enumerable.Range(0, FakeHidpp.G915XControlList.Length / 2)
+            .Select(i => FakeHidpp.G915XControlList[i * 2] << 8 | FakeHidpp.G915XControlList[i * 2 + 1]).ToArray();
+        var g915xPicked = KeyLayout.Load("g915-x.json").KeyIds().Where(id => id >= 0).Select(GameModeKeys.Code)
+            .Where(code => GameModeKeys.CanPick(code, true)).Distinct().ToList();
+        Check(GameModeKeys.Code(0xB8) == 0xB8 && GameModeKeys.Code(0x9C) == 0x9C && GameModeKeys.Code(0x5C) == 0x5F
+            && GameModeKeys.LightingIdOf(0xB8) == 0xB8 && GameModeKeys.LightingIdOf(0x5F) == 0x5C
+            && GameModeKeys.CanPick(0xB8, true) && !GameModeKeys.CanPick(0xB8, false) && !GameModeKeys.CanPick(0x9C, false)
+            && GameModeKeys.FromText("B89C5F", true).SequenceEqual(new[] { 0x5F, 0x9C, 0xB8 }) && GameModeKeys.FromText("B89C", false).Count == 0
+            && g915xPicked.Count(code => code >= 0x53 && code <= 0x63) == 17 && g915xPicked.Count(code => code >= 0xB4 && code <= 0xBC) == 9
+            && g915xPicked.All(code =>
+                GameModeKeys.Bitmap(g915xControls, new[] { code }).Sum(bits => Convert.ToString(bits, 2).Count(bit => bit == '1')) == 1),
+            "Game mode bitmap: the G915 X's numpad (usages), G keys and media keys (their lighting ids) are each one of its controls, and only on 0x4523");
 
         foreach (var file in new[] { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json" })
         {

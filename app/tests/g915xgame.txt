@@ -61,7 +61,18 @@ click W
   1B10 fn1  68
   1B10 fn1  70
   1B10 fn1  78
-  4523 fn0  00 00 00 00 02
+  4523 fn0  00 00 00 00 80
   = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Clear] [Revert (off)]
 check the bitmap
   = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Clear] [Revert (off)]
+click G5
+  4523 fn0  00 00 00 00 80 00 00 00 00 00 00 00 00 00 01
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W G5 [Clear] [Revert (off)]
+click Num
+  4523 fn0  00 00 00 08 80 00 00 00 00 00 00 00 00 00 01
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Num W G5 [Clear] [Revert (off)]
+click Mute
+  4523 fn0  00 00 00 08 80 00 00 00 00 00 00 00 00 00 41
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Mute Num W G5 [Clear] [Revert (off)]
+check the bitmap
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Mute Num W G5 [Clear] [Revert (off)]

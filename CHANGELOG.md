@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.13-beta] - 2026-12-05
+
+### Added
+
+- G915 X: the Game view can turn off the numpad, G1 to G9 and the media keys in Game mode, from the control list in @lucduguaysita's second report (#33). Experimental, untried.
+
 ## [0.1.12-beta] - 2026-12-05
 
 ### Changed

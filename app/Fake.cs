@@ -48,10 +48,15 @@ class FakeHidpp : Hidpp
     public static readonly byte[] ControlList = Hex("014C00EF00F100F300F5014E0150004E010B014401460148014A01420153015600F600F000F200F4014D014F004C004D0143014501470149014B0158017E0116010C01380133013A012A0131015B0118010D013401270129012C015C0169011701320126013501360130015A011E011A012201250128012B012D015D015501190000010E013B01240123012E015F017C010F018B0161018D004F00EC0152011B0000016A01390137012F0160015E0115018C0180017F00340114015100EB000000000000015900000000000000000000000000000000000000000000000000000000018A01850000000000000000000000000000000000000000000000000000");
     public byte[] GameBitmap = new byte[16];
 
-    public static void Controls(int fn, byte[] parameters, byte[] reply)
+    // A full-size G915 X's (docs/reports/g915x-40b5.txt): 128 controls, the numpad, G keys and media keys among them.
+    public static readonly byte[] G915XControlList = Hex("014C00EF00F100F300F5014E0150004E016D00F600F000F200F4014D014F004C004D016E010B014401460148014A0142015301560118016B0143014501470149014B0158017E0116011A016C010C01380133013A012A0131015B0117011B017801320126013501360130015A011E011901770179010D013401270129012C015C016901740176012201250128012B012D015D01550175016F010E013B01240123012E015F017C01510172016A01390137012F0160015E011501710173010F018B0161018D004F00EC00EB017B018C0180017F003401140152017A0170018F01910193019501970159018400E500E70190019201940196018A018600E400E60187");
+
+    public static void Controls(int fn, byte[] parameters, byte[] reply) { Controls(ControlList, fn, parameters, reply); }
+
+    public static void Controls(byte[] list, int fn, byte[] parameters, byte[] reply)
     {
-        if (fn == 0) reply[0] = (byte)(ControlList.Length / 2);
-        if (fn == 1) for (int i = 0; i < 16 && parameters[0] * 2 + i < ControlList.Length; i++) reply[i] = ControlList[parameters[0] * 2 + i];
+        if (fn == 0) reply[0] = (byte)(list.Length / 2);
+        if (fn == 1) for (int i = 0; i < 16 && parameters[0] * 2 + i < list.Length; i++) reply[i] = list[parameters[0] * 2 + i];
     }
 
     // What the keys show now: effect ID and its 10 parameter bytes, plus brightness.
@@ -384,6 +389,7 @@ class FakeG915 : Hidpp
     // The Game mode list (0x4522): usages added with fn 1 and taken off with fn 2, all cleared with fn 3.
     public readonly SortedSet<int> GameKeys = new SortedSet<int>();
     public byte[] GameBitmap = new byte[16];
+    public byte[] ControlList = FakeHidpp.ControlList;
     public byte[][] Ids = { new byte[] { 0x00, 0x01, 0x03, 0x0A }, new byte[] { 0x00, 0x01, 0x0A, 0x03, 0x04, 0x0B, 0x0C } };
     // Profile 1 of a real G915 TKL (Cycle at 10 s on both clusters, power save after 60 s, off after 300 s),
     // and its factory copy (Cycle at 5 s).
@@ -519,8 +525,7 @@ class FakeG915 : Hidpp
         if (featureIndex == 0) { byte i; reply[0] = Index.TryGetValue(parameters[0] << 8 | parameters[1], out i) ? i : (byte)0; }
         else if (featureIndex == Index[0x4540]) reply[0] = Layout;
         else if (Files != null && featureIndex == Index[0x8101]) OnboardFile(fn, parameters, reply);
-        // The G515's list, for the G915 X: its own isn't known.
-        else if (Index.ContainsKey(0x1B10) && featureIndex == Index[0x1B10]) FakeHidpp.Controls(fn, parameters, reply);
+        else if (Index.ContainsKey(0x1B10) && featureIndex == Index[0x1B10]) FakeHidpp.Controls(ControlList, fn, parameters, reply);
         else if (Index.ContainsKey(0x4523) && featureIndex == Index[0x4523] && fn == 0) GameBitmap = parameters.Take(16).ToArray();
         else if (Index.ContainsKey(0x4522) && featureIndex == Index[0x4522])
         {
