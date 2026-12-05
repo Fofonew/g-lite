@@ -283,6 +283,8 @@ static class Devices
                 "connection notices on (register 0x00 was " + BitConverter.ToString(flags, 0, 3).Replace("-", " ") + ")");
     }
 
+    const byte PowerplayIndex = 7;
+
     static List<FoundDevice> ScanPort(HidPort port)
     {
         var found = new List<FoundDevice>();
@@ -331,6 +333,22 @@ static class Devices
                 device.WirelessId = wirelessId;
                 device.Key = port.LongPath + "|" + slot;
                 found.Add(device);
+            }
+            // The POWERPLAY's receiver (C53A) has the mat itself at index 7, which isn't among its pairings (libratbag's
+            // logitech-g-powerplay.device). It names itself "Candy companion chip", a touchpad, wireless id 405F (Solaar's dump).
+            // Its logo is 0x8070, at index 0x0B in Solaar's dump of one beside a G903 (firmware CC 07.00.B0010), where OpenRGB 0.5
+            // sent its calls; kylejduan/OpenRGB-Fixed finds it with the root's lookup (tried on a mat). Solaar's dump of the mat alone,
+            // the same firmware, stops a feature short of it, so the root is asked when the list lacks it.
+            if (Regex.IsMatch(port.Id, "PID_C53A", RegexOptions.IgnoreCase) && probe.Ping(PowerplayIndex, 1000) >= 2)
+            {
+                var mat = Describe(probe, port, PowerplayIndex, link);
+                if (!mat.Has(0x8070) && probe.Feature(PowerplayIndex, 0x8070) != 0)
+                    mat.Features = mat.Features.Concat(new[] { 0x8070 }).ToArray();
+                mat.Name = "POWERPLAY";
+                mat.Kind = "device";
+                mat.WirelessId = 0x405F;
+                mat.Key = port.LongPath + "|" + PowerplayIndex;
+                found.Add(mat);
             }
             if (found.Count == 0)
             {

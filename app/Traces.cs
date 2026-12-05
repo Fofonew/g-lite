@@ -747,6 +747,26 @@ static class Traces
         }
     }
 
+    // The POWERPLAY mat's logo on 0x8070, one zone: no zone row, no picture, no Screen effect.
+    static string Powerplay()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|powerplay", Name = "POWERPLAY", Kind = "device", Link = "LIGHTSPEED", Index = 7, WirelessId = 0x405F,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070 }
+        };
+        var mat = FakeSpeaker.Powerplay();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, mat)))
+        {
+            script.Pick("Effect", "Static");
+            script.Press("Color 30D050");
+            script.Slide("Brightness", 50);
+            script.Pick("Effect", "Cycle");
+            script.Slide("Speed", 80);
+            return script.Text + "zone 0 " + BitConverter.ToString(mat.Live[0]).Replace("-", " ") + "\n";
+        }
+    }
+
     static string G560()
     {
         var found = new FoundDevice
@@ -1745,6 +1765,52 @@ static class Traces
 
     // A G203 LIGHTSYNC (format 4) and its lights on 0x8071: set live, saved in the profile's records with their power-save copies,
     // control given back after the save and on open; its four LEDs on 0x8081 (Each LED), live and never saved.
+    // The original G903 from its report (docs/reports/g903-4067.txt): format 3 with 256-byte sectors and two 0x8070 zones. A save
+    // of a stage and a Static rewrites only those bytes, both LED records and the CRC at 0xFE.
+    static string G903()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g903original", Name = "Logitech G903 Wired/Wireless Gaming Mouse", Kind = "mouse", Link = "LIGHTSPEED", Index = 1,
+            WirelessId = 0x4067, Models = "USB C086",
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x1300, 0x2201, 0x8060, 0x8070, 0x8100, 0x8110 }
+        };
+        var device = FakeMouse.G903();
+        var read = (byte[])device.Sectors[1].Clone();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("DPI stage", "1600");
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Press("Save to P1");
+            var changed = Enumerable.Range(0, 256).Where(offset => device.Sectors[1][offset] != read[offset])
+                .Select(offset => offset.ToString("X2"));
+            return script.Text + "bytes changed by the save: " + string.Join(" ", changed) + ", profile "
+                + (MouseProtocol.Valid(device.Sectors[1]) ? "valid" : "damaged") + "\n";
+        }
+    }
+
+    // The G903 HERO from Solaar's dump: format 4 with 12 buttons and two 0x8071 clusters, both lit live and both saved in the
+    // profile's records, with their half-intensity copies.
+    static string G903Hero()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g903", Name = "G903 LIGHTSPEED Wireless Gaming Mouse w/ HERO", Kind = "mouse", Link = "LIGHTSPEED", Index = 1,
+            WirelessId = 0x4087, Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x1D4B, 0x2121, 0x2201, 0x8060, 0x8071, 0x8100, 0x8110 }
+        };
+        var device = FakeMouse.G903Hero();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Press("Save to mouse");
+            return script.Text + "records " + string.Join(", ", new[] { 0xD0, 0xDB, 0xE6, 0xF1 }
+                .Select(at => BitConverter.ToString(device.Sectors[0x0001].Skip(at).Take(11).ToArray()).Replace("-", " ")))
+                + ", profile " + (MouseProtocol.Valid(device.Sectors[0x0001]) ? "valid" : "damaged") + "\n";
+        }
+    }
+
     static string Lightsync()
     {
         var found = new FoundDevice
@@ -1935,6 +2001,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g915xgame", G915XGame);
         yield return new KeyValuePair<string, Func<string>>("g512x", G512X);
         yield return new KeyValuePair<string, Func<string>>("g560", G560);
+        yield return new KeyValuePair<string, Func<string>>("powerplay", Powerplay);
         yield return new KeyValuePair<string, Func<string>>("g512", G512);
         yield return new KeyValuePair<string, Func<string>>("g213", G213);
         yield return new KeyValuePair<string, Func<string>>("g413", G413);
@@ -1948,6 +2015,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g604", G604);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
         yield return new KeyValuePair<string, Func<string>>("g305x", G305X);
+        yield return new KeyValuePair<string, Func<string>>("g903", G903Hero);
+        yield return new KeyValuePair<string, Func<string>>("g903original", G903);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);
         yield return new KeyValuePair<string, Func<string>>("gproslots", ProWirelessSlots);

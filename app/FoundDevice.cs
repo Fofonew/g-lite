@@ -40,6 +40,9 @@ class FoundDevice
     // The G19 and G19s (C229, its G keys' and LCD's component) get G510Page too: see docs/G19.md.
     public bool IsG19 { get { return IsG510 && Regex.IsMatch(Path, @"PID_C229", RegexOptions.IgnoreCase); } }
     public bool IsG560 { get { return Name.ToUpper().Contains("G560") && Has(0x8070); } }
+    // The POWERPLAY mat (index 7 of its receiver, Devices.PowerplayIndex) with its logo on 0x8070, one zone: OpenRGB 0.5 set it with
+    // fn 3 (Off, Static, Cycle, Breathe) and kylejduan/OpenRGB-Fixed on a mat in 2026. A mat without 0x8070 stays report-only.
+    public bool IsPowerplay { get { return WirelessId == 0x405F && Has(0x8070); } }
     public bool IsMouse { get { return Kind == "mouse" && (Has(0x2201) || Has(0x2202)); } }
     // The G604 behind its receiver (4085), or over Bluetooth, where it has no wireless id but 0x0003 gives its model ids (B024).
     public bool IsG604 { get { return WirelessId == 0x4085 || Models.Contains("B024"); } }
@@ -89,7 +92,7 @@ class FoundDevice
         get { return Name.ToUpper().Contains("LITRA") || (Path != null && Regex.IsMatch(Path, @"PID_C90[0-3]", RegexOptions.IgnoreCase)); }
     }
     public bool IsLight { get { return IsLitra && Has(0x1990); } }
-    public bool IsG { get { return LooksG(Name) || IsLitra; } }
+    public bool IsG { get { return LooksG(Name) || IsLitra || WirelessId == 0x405F; } }
     public bool IsHeadset { get { return Kind == "headset" && Has(0x8300); } }
     public bool HasAutoOff
     {

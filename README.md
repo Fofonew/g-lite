@@ -23,7 +23,7 @@ You need Windows 10 (version 1903 or later) or Windows 11.
 5. Click **Save to keyboard** or **Save to mouse** to keep your changes on the device.
 6. To go back to the factory settings, or to an earlier save, use **Backups** at the top of a keyboard or mouse screen.
 
-If Windows says it protected your PC, click **More info**, then **Run anyway**. G-Lite isn't signed yet. To check that your copy is the one GitHub built, run `Get-FileHash GLite.exe` in PowerShell and compare the result with `checksums.txt` on the release page.
+If Windows says it protected your PC, click **More info**, then **Run anyway**. G-Lite isn't signed yet: its application to [SignPath Foundation](https://signpath.org), which signs open-source projects for free, is in progress. To check that your copy is the one GitHub built, run `Get-FileHash GLite.exe` in PowerShell and compare the result with `checksums.txt` on the release page.
 
 **How long your changes last.** The line at the bottom of each screen tells you. There are three cases:
 
@@ -65,6 +65,7 @@ The preset you picked on each device is picked again when G-Lite starts, and set
 | PRO X SUPERLIGHT 2, PRO X 2 DEX, PRO X 2, G502 X and other newer G mice | LIGHTSPEED receiver or USB | Untested | DPI, switching between the DPI stages saved on the mouse, the report rate up to 8000 Hz, and the buttons. On the SUPERLIGHT 2, the DEX and other mice with profile format 6, 7 or 8: saving the DPI stages, report rate and buttons to the mouse, with backups, and restoring the factory profile. Some of these mice only accept their saved DPI stages. See [docs/newer-mice.md](docs/newer-mice.md). |
 | G305 X SUPERLIGHT | LIGHTSPEED receiver | Untested | DPI stages, report rate up to 8000 Hz, profiles, buttons, lighting, saving them to the mouse with backups, factory profile. Built from a user's report. See [docs/newer-mice.md](docs/newer-mice.md). |
 | G604 LIGHTSPEED | LIGHTSPEED receiver | Untested | DPI and DPI stage, report rate, profiles, saving to the mouse, backups and restoring them, factory profile, invert scrolling, what each of its 15 buttons does. Its one light zone is offered, but which light it drives isn't known yet. Built from a user's report. See [docs/G604.md](docs/G604.md). |
+| G903 and G903 HERO | LIGHTSPEED receiver, POWERPLAY or USB | Untested | DPI and DPI stage, report rate, profiles, saving to the mouse, backups and restoring them, factory profile, lighting of both zones (saved to the mouse too), what each of its 12 buttons does, invert scrolling on the HERO. The G903 built from a user's report, the HERO from Solaar's and PeriHub's notes. |
 | PRO X SUPERLIGHT (the first one) | LIGHTSPEED receiver or USB | Works | DPI and DPI stage, report rate, profiles, saving to the mouse, backups and restoring them, factory profile, what each button does. Its lighting record is kept as it is. See [docs/newer-mice.md](docs/newer-mice.md#format-4-the-original-pro-x-superlight). |
 | G502 X PLUS | LIGHTSPEED receiver or USB | Untested | DPI and DPI stage, report rate, profiles, saving to the mouse, backups and restoring them, factory profile, what each button does. Lighting live through 0x8071, kept by G-Lite and untried on one; its lighting records are kept as they are. Saving needs the firmware with profile format 5: after a firmware update that moves it to format 10, G-Lite only reads it. Built from OMM's profile layouts and GOMM. See [docs/newer-mice.md](docs/newer-mice.md#format-5-the-g502-x-plus). |
 | G203 (Prodigy and LIGHTSYNC), G102 | USB | Untested | DPI and DPI stage, report rate, profiles, saving to the mouse, backups and restoring them, lighting (on the LIGHTSYNC live only, with a colour for each of the strip's three LEDs), and the startup effect and demo at startup turned off on the mouse. See [docs/G203.md](docs/G203.md). |
@@ -78,6 +79,7 @@ The preset you picked on each device is picked again when G-Lite starts, and set
 | Device | Connection | Status | What G-Lite can do |
 |---|---|---|---|
 | PRO X Wireless | Its own LIGHTSPEED receiver | Works | Sidetone, turning off when idle, battery, profiles. Equalizer: experimental. |
+| POWERPLAY (the mat, on its receiver) | USB | Untested | The logo's lighting: Off, Static, Cycle and Breathe, colour, brightness and speed, set live and set again when G-Lite starts. Not yet: turning charging off. Built from OpenRGB's and Solaar's notes. |
 | G735, PRO X 2 LIGHTSPEED, G522, A50 X and other G headsets | USB | Report only | Listed in the sidebar so a report can be sent. Nothing can be changed yet. |
 
 ### Speakers

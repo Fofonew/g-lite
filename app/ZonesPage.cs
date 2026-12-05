@@ -97,6 +97,8 @@ class ZonesPage : DevicePage
 {
     readonly int Count;
     readonly bool keyboard;
+    // The G560: four fixed zones, its picture and the Screen effect. Not a keyboard or the POWERPLAY mat, whose zones are as listed.
+    readonly bool speakerSet;
     readonly string noun;
     MouseLight[] current, sent;
     volatile List<Dictionary<int, int>> zones;
@@ -192,9 +194,10 @@ class ZonesPage : DevicePage
             "profile." + found.SettingsKey + ".")
     {
         keyboard = found.Kind == "keyboard";
-        noun = keyboard ? "keyboard" : "speakers";
-        Count = keyboard ? 6 : 4;
-        if (!keyboard) segZones = Enumerable.Range(0, Count).ToList();
+        speakerSet = found.IsG560;
+        noun = keyboard ? "keyboard" : speakerSet ? "speakers" : "mat";
+        Count = speakerSet ? 4 : 6;
+        if (speakerSet) segZones = Enumerable.Range(0, Count).ToList();
         sent = new MouseLight[Count];
         debounce.Tick += (s, e) => { debounce.Stop(); RefreshControls(); Send(); };
         setup = ZoneLighting.Screen(Settings.Get(Saved));
@@ -208,7 +211,7 @@ class ZonesPage : DevicePage
             iso = ansi.Iso();
             picture = Ui.Add(this, new KeyPicture(ansi) { Live = true }, 20, BodyTop, Rows.Width, PictureHeight);
         }
-        if (!keyboard) speakers = Ui.Add(this, new SpeakerPicture(), 20, BodyTop, Rows.Width, PictureHeight);
+        if (speakerSet) speakers = Ui.Add(this, new SpeakerPicture(), 20, BodyTop, Rows.Width, PictureHeight);
         var sheet = (picture != null || speakers != null ? UseBody(BodyTop + PictureHeight + PictureGap) : UseBody()).Sheet;
         rows = new RowLayout(sheet);
 
@@ -218,8 +221,8 @@ class ZonesPage : DevicePage
         lighting = rows.Section("Lighting", out heading);
         zoneRow = rows.Row(lighting);
         zoneText = Rows.Row(lighting, zoneRow, "Zone", "");
-        zonePicker = Rows.Picker(lighting, zoneRow, "Zone", keyboard ? new[] { "All" } : new[] { "All" }.Concat(ZoneLighting.Names).ToArray(),
-            ZonePickerWidth(keyboard ? 1 : Count + 1));
+        zonePicker = Rows.Picker(lighting, zoneRow, "Zone", !speakerSet ? new[] { "All" } : new[] { "All" }.Concat(ZoneLighting.Names).ToArray(),
+            ZonePickerWidth(!speakerSet ? 1 : Count + 1));
         zonePicker.Index = 0;
         zonePicker.Picked += index => { picked = index; RefreshControls(); };
         int effectRow = rows.Row(lighting);
@@ -227,7 +230,7 @@ class ZonesPage : DevicePage
         effects = Rows.Dropdown(lighting, effectRow, "Effect");
         perKey = keyboard && picture != null && !zonesModel && found.Has(0x8080);
         effectIds.AddRange(ZoneLighting.Effects.Select(effect => effect.Id));
-        if (!keyboard) effectIds.Add(ScreenEffect);
+        if (speakerSet) effectIds.Add(ScreenEffect);
         else if (perKey) effectIds.AddRange(LiveEffects.All.Select(effect => effect.Id));
         else effectIds.Add(ZoneLighting.Audio.Id);
         effects.Badge = i => Live(shownEffects[i]) || shownEffects[i] == ScreenEffect ? "Live" : null;
@@ -333,7 +336,7 @@ class ZonesPage : DevicePage
         lockToggle.Changed += () => { setup.PauseWhenLocked = lockToggle.Checked; ScreenChanged(); };
 
         saving = rows.Section("Saving", out heading);
-        string noteText = "G-Lite can't save to " + (keyboard ? "this keyboard" : "these speakers")
+        string noteText = "G-Lite can't save to " + (speakerSet ? "these speakers" : "this " + noun)
             + " yet. It keeps your lighting and sets it again when G-Lite starts and when you open this screen.";
         int noteRow = rows.Row(saving, Rows.NoteHeight(noteText) + 2 * NotePadding);
         Rows.Note(saving, noteRow + NotePadding, noteText);
@@ -406,7 +409,7 @@ class ZonesPage : DevicePage
         snapTimer.Tick += (s, e) => Snap();
 
         current = ZoneLighting.FromText(Settings.Get(Remembered), Count);
-        if (!keyboard && Settings.Get(Active) == "1") ScreenOn();
+        if (speakerSet && Settings.Get(Active) == "1") ScreenOn();
         RefreshControls();
         if (current != null || screening) Load();
     }
@@ -428,7 +431,7 @@ class ZonesPage : DevicePage
     }
 
     // The speakers' zone names need a wider picker than the keyboards' Keys and Logo, or Zone 1 to 5.
-    int ZonePickerWidth(int items) { return !keyboard ? 440 : items <= 3 ? Rows.ControlWidth : PickerWidth; }
+    int ZonePickerWidth(int items) { return speakerSet ? 440 : items <= 3 ? Rows.ControlWidth : PickerWidth; }
 
     int Zone { get { return picked == 0 || picked > segZones.Count ? 0 : segZones[picked - 1]; } }
 
@@ -505,7 +508,7 @@ class ZonesPage : DevicePage
         if (game != null) SetGameKeys(GameModeKeys.FromText(game, false));
         var pieces = text.Split('|');
         var lights = ZoneLighting.FromText(pieces[0], Count);
-        bool screen = !keyboard && pieces.Length > 1;
+        bool screen = speakerSet && pieces.Length > 1;
         if (lights == null && !screen) return;
         if (screen) setup = ZoneLighting.Screen(pieces[1]);
         if (screening && !screen) ScreenOff();
@@ -744,7 +747,7 @@ class ZonesPage : DevicePage
     void SyncAudio()
     {
         var lights = current;
-        bool wanted = keyboard && !perKey && !screening && zones != null && lights != null
+        bool wanted = !speakerSet && !perKey && !screening && zones != null && lights != null
             && lights.Any(zoneLight => zoneLight != null && zoneLight.Effect == ZoneLighting.Audio.Id);
         if (wanted && !audioTimer.Enabled && !Manual) audioTimer.Start();
         if (wanted || !audioTimer.Enabled && audio == null) return;
@@ -853,8 +856,8 @@ class ZonesPage : DevicePage
 
         // Which rows there are first: a row shown again makes its controls visible, and the refresh below hides those it keeps hidden.
         rows.ShowRow(lighting, zoneRow, listed == null || segZones.Count > 1);
-        foreach (int row in new[] { screenRow, monitorRow, boostRow, rateRow, smoothRow }) rows.ShowRow(lighting, row, !keyboard && screening);
-        rows.ShowRow(lighting, pauseRow, !keyboard);
+        foreach (int row in new[] { screenRow, monitorRow, boostRow, rateRow, smoothRow }) rows.ShowRow(lighting, row, speakerSet && screening);
+        rows.ShowRow(lighting, pauseRow, speakerSet);
         ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
         ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
         rows.ShowRow(lighting, colorRow, !monochrome);
@@ -885,8 +888,8 @@ class ZonesPage : DevicePage
             : known && IsLive(displayed) ? "Drawn by G-Lite, key by key"
             : known && displayed.Effect == ZoneLighting.Audio.Id ? "Follows the PC's sound"
             : known || !ready ? ""
-            : keyboard ? "The keyboard's own lighting, until you pick one"
-            : "The speakers' own lighting, until you pick one";
+            : speakerSet ? "The speakers' own lighting, until you pick one"
+            : "The " + noun + "'s own lighting, until you pick one";
 
         bool color = known && effect.Color && !monochrome, hasSpeed = known && effect.Speed,
             hasBrightness = screening || known && displayed.Effect != 0;
@@ -1043,7 +1046,7 @@ class ZonesPage : DevicePage
         var listed = zones;
         if (listed != null && listed.Count == 0)
         {
-            ShowStatus(keyboard ? "This keyboard lists no lighting zones" : "These speakers list no lighting zones", true);
+            ShowStatus(speakerSet ? "These speakers list no lighting zones" : "This " + noun + " lists no lighting zones", true);
             return;
         }
         if (screening) { ShowStatus("Screen effect, not saved to the speakers"); return; }
@@ -1161,7 +1164,7 @@ class ZonesPage : DevicePage
             powerOn = powerOnRead;
             framed = null;
             if (picture != null) keyZones = KeyZones();
-            if (keyboard)
+            if (!speakerSet)
             {
                 var listed = read.Take(Count).ToList();
                 bool areas = listed.Any(zone => ZoneLighting.IsArea(zone[ZoneLighting.Place]));

@@ -344,6 +344,7 @@ footer p { max-width: 460px; }
           <div class="row"><div><b>G9x Laser Mouse</b><small>USB</small></div><span class="pill works">Works</span><p>DPI, colour, report rate, profiles, button bindings, saving to the mouse, backups.</p></div>
           <div class="row"><div><b>G305 X SUPERLIGHT</b><small>LIGHTSPEED</small></div><span class="pill">Untested</span><p>DPI stages, report rate up to 8000 Hz, buttons, lighting, saving to the mouse, backups.</p></div>
           <div class="row"><div><b>G604 LIGHTSPEED</b><small>LIGHTSPEED</small></div><span class="pill">Untested</span><p>DPI, report rate, buttons, invert scrolling, saving to the mouse, backups.</p></div>
+          <div class="row"><div><b>G903, G903 HERO</b><small>LIGHTSPEED or USB</small></div><span class="pill">Untested</span><p>DPI, report rate, lighting, buttons, saving to the mouse, backups.</p></div>
           <div class="row"><div><b>G502 LIGHTSPEED</b><small>LIGHTSPEED</small></div><span class="pill partial">Partial</span><p>DPI, lighting, report rate, buttons, invert scrolling, saving. No macros yet.</p></div>
           <div class="row"><div><b>G502 HERO, G303, G502 Proteus Spectrum</b><small>USB</small></div><span class="pill">Untested</span><p>DPI, lighting, report rate, buttons, saving to the mouse.</p></div>
           <div class="row"><div><b>G502 Proteus Core</b><small>USB</small></div><span class="pill partial">Partial</span><p>DPI, report rate, its three profiles, buttons, saving to the mouse, backups, factory profile, the logo light. No macros yet.</p></div>
@@ -365,6 +366,7 @@ footer p { max-width: 460px; }
           <div class="row"><div><b>MX Mechanical Mini</b><small>Bluetooth or Bolt</small></div><span class="pill works">Works</span><p>Backlight brightness, effects and fading, on a picture of the keyboard; F1–F12, disabled keys, Easy-Switch.</p></div>
           <div class="row"><div><b>MX Master, MX Anywhere, MX Keys, MX Mechanical, Craft, Signature M650, K380s and others</b><small>Bolt, Unifying or USB</small></div><span class="pill">Untested</span><p>Pointer speed, SmartShift, scrolling, button swaps, backlight and its effects, F1–F12, disabled keys, the Craft's crown and key assignments, Easy-Switch. A picture of the MX Keys S, the MX Mechanical, the Craft and the K380s.</p></div>
           <div class="row"><div><b>Litra Beam LX, Beam, Glow</b><small>USB</small></div><span class="pill">Untested</span><p>Front light brightness and warmth; the Beam LX's back light and its effects.</p></div>
+          <div class="row"><div><b>POWERPLAY</b><small>USB</small></div><span class="pill">Untested</span><p>The logo's lighting: effect, colour, brightness, speed.</p></div>
           <div class="row"><div><b>G560 Gaming Speaker</b><small>USB</small></div><span class="pill works">Works</span><p>Lighting on all four zones or each one, the Screen effect, a picture of the speakers.</p></div>
         </div>
       </div>
@@ -378,7 +380,7 @@ footer p { max-width: 460px; }
       <p class="kicker">Get started</p>
       <h2>Two steps.</h2>
       <div class="steps">
-        <div class="step"><b><a href="https://github.com/csmarvz/g-lite/releases/latest/download/GLite.exe">Download</a> and run GLite.exe</b>If Windows says it protected your PC, click More info, then Run anyway: G-Lite isn't code-signed yet.</div>
+        <div class="step"><b><a href="https://github.com/csmarvz/g-lite/releases/latest/download/GLite.exe">Download</a> and run GLite.exe</b>If Windows says it protected your PC, click More info, then Run anyway: G-Lite isn't code-signed yet (its application to <a href="https://signpath.org">SignPath Foundation</a> is in progress).</div>
         <div class="step"><b>Pick a device</b>G-Lite lists what it finds. Change a setting, then Save to keyboard or Save to mouse to keep it on the device.</div>
       </div>
       <p class="aside"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Quit G HUB, Logitech Gaming Software or Logi Options+, and turn off Dynamic Lighting on Windows 11 (Settings, Personalization, Dynamic Lighting). They control the same devices and would undo G-Lite's changes. G-Lite's Settings can stop them for you, and start them again.</p>
@@ -397,7 +399,7 @@ footer p { max-width: 460px; }
         <details><summary>What happens to my settings if I stop using G-Lite?</summary><p>Whatever you saved to a keyboard or mouse stays on it and works without any app. Settings that aren't saved to the device go back to the device's own when it restarts.</p></details>
         <details><summary>What if a save goes wrong?</summary><p>G-Lite backs up the device before every save and reads back everything it writes. If a save stops halfway, it offers to restore the backup. Any backup, or the factory profile, can be restored from Backups.</p></details>
         <details><summary>Does G-Lite send any data?</summary><p>No. It goes online only to check GitHub for a new version, which you can turn off in Settings (Check for updates automatically). A device report leaves your PC only when you paste or submit it yourself.</p></details>
-        <details><summary>Why does Windows warn me about it?</summary><p>The exe isn't code-signed yet, so SmartScreen doesn't know it. The source and the build are public, and each release lists the file's checksum.</p></details>
+        <details><summary>Why does Windows warn me about it?</summary><p>The exe isn't code-signed yet, so SmartScreen doesn't know it. An application to <a href="https://signpath.org">SignPath Foundation</a>, which signs open-source projects for free, is in progress. The source and the build are public, and each release lists the file's checksum.</p></details>
         <details><summary>How do I remove it?</summary><p>Quit it from the tray, turn off Run on startup in Settings, and delete GLite.exe with its settings.txt and log.txt. Backups are in %LOCALAPPDATA%\GLite\backups.</p></details>
       </div>
     </div>

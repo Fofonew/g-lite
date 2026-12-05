@@ -156,7 +156,7 @@ class FakeSpeaker : Hidpp
     static readonly byte[] Effects = { 0x00, 0x01, 0x03, 0x07, 0x0A };
     public readonly byte[][] Live = new byte[6][];
     public int Count = 4;
-    public bool G213, G413, PerKey;
+    public bool G213, G413, PerKey, Mat;
     // The G413's startup effect (its fn 0 advertises it): fn 4 reads it, fn 5 sets it, 1 on, 2 off (docs/G413.md).
     public byte StartupState = 1;
     public readonly SortedSet<int> GameKeys = new SortedSet<int>();
@@ -170,6 +170,7 @@ class FakeSpeaker : Hidpp
     byte[] ZoneEffects(int zone)
     {
         if (G413) return new byte[] { 0x00, 0x01, 0x0A };
+        if (Mat) return new byte[] { 0x00, 0x01, 0x03, 0x0A };
         return !G213 ? Effects : zone == 0 ? new byte[] { 0x00, 0x01, 0x0A, 0x03, 0x04 } : new byte[] { 0x00, 0x01 };
     }
 
@@ -179,6 +180,9 @@ class FakeSpeaker : Hidpp
 
     // A G512 or G513: the keys and the logo on 0x8070, per-key colours on 0x8080, 0x4522 (OpenLogi's G512 recording has all three).
     public static FakeSpeaker G512() { return new FakeSpeaker { Count = 2, PerKey = true }; }
+
+    // A POWERPLAY mat: its logo, one zone, with OpenRGB 0.5's four effects (Off, Static, Cycle, Breathe).
+    public static FakeSpeaker Powerplay() { return new FakeSpeaker { Count = 1, Mat = true }; }
 
     // A posted call (Hidpp.PostUnlogged) gets no reply read.
     protected override void Write(byte featureIndex, int fn, byte[] parameters) { Send(featureIndex, fn, parameters); }
@@ -682,6 +686,7 @@ class FakeMouse : Hidpp
     public byte[] StartupColors = FakeHidpp.Hex("FF00000000FF");
     // 0x8071 fn 0's device info (bytes 3-4 the NV settings: 1 and 4 here), and a startup effect whose read answers error 01.
     public string RgbInfo = "FF000100050002";
+    public int ClusterCount = 1;
     public bool StartupUnreadable;
 
     byte[] PowerOn(int setting, byte[] parameters, bool set)
@@ -775,6 +780,8 @@ class FakeMouse : Hidpp
             : found.WirelessId == 0x4093 ? Superlight()
             : found.WirelessId == 0x4099 ? G502XPlus()
             : found.WirelessId == 0x4085 ? G604()
+            : found.WirelessId == 0x4087 ? G903Hero()
+            : found.WirelessId == 0x4067 ? G903()
             : found.Models.Contains("C084") ? G203()
             : found.Models.Contains("C092") ? G203Lightsync()
             : new FakeMouse();
@@ -813,6 +820,74 @@ class FakeMouse : Hidpp
             "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
             "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
             "040000000000004001001F040000000000004001001F00FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+        return mouse;
+    }
+
+    // An original G903 (4067), from a report (docs/reports/g903-4067.txt): its 0x8100 fn 0 reply (format 3, 12 buttons, 256-byte
+    // sectors), G HUB's directory (profile 1 on, 2 to 5 off), its five profiles and the factory one as read, and two 0x8070 zones
+    // with Off, Static, Cycle and Breathe. Its startup effect and demo at power-on (nvCapabilities 0003) aren't modelled.
+    public static FakeMouse G903()
+    {
+        var mouse = new FakeMouse { Info = "01030105010C1001000A04", Dpi = 6400, Stage = 4 };
+        mouse.Sectors[0x0000] = FakeHidpp.Hex(
+            "0001010000020000000300000004000000050000FFFF0000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFD2AA");
+        mouse.Sectors[0x0001] = FakeHidpp.Hex(
+            "0101009001EE024006800C0019FFFFFFFF000800FFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010" +
+            "80010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002" +
+            "80010004800100088001001080010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF500072006F00660069006C00200031000000000000000000000000000000000000000000000000000000000000000000" +
+            "0300000000001F406400000300000000001F40640000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF497");
+        mouse.Sectors[0x0002] = FakeHidpp.Hex(
+            "010100900120034006800C0019FFFFFFFF000300FFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010" +
+            "80010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002" +
+            "80010004800100088001001080010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF500072006F00660069006C00200032000000000000000000000000000000000000000000000000000000000000000000" +
+            "0300000000001F400000000300000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF6CBA");
+        mouse.Sectors[0x0003] = FakeHidpp.Hex(
+            "010100900120034006800C0019FFFFFFFF000300FFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010" +
+            "80010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002" +
+            "80010004800100088001001080010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF500072006F00660069006C00200033000000000000000000000000000000000000000000000000000000000000000000" +
+            "0300000000001F400000000300000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF338D");
+        mouse.Sectors[0x0004] = FakeHidpp.Hex(
+            "010100900120034006800C0019FFFFFFFF000300FFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010" +
+            "80010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002" +
+            "80010004800100088001001080010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF500072006F00660069006C00200034000000000000000000000000000000000000000000000000000000000000000000" +
+            "0300000000001F400000000300000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBE29");
+        mouse.Sectors[0x0005] = FakeHidpp.Hex(
+            "010100900120034006800C0019FFFFFFFF000300FFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010" +
+            "80010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002" +
+            "80010004800100088001001080010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF500072006F00660069006C00200035000000000000000000000000000000000000000000000000000000000000000000" +
+            "0300000000001F400000000300000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE11E");
+        mouse.Sectors[0x0101] = FakeHidpp.Hex(
+            "010100900120034006800C0019FFFFFFFF00FFFFFFFFFFFFFFFFFFFFFFFFFFFF8001000180010002800100048001000880010010" +
+            "80010008800100109004FFFF9003FFFF9001FFFF9002FFFF900AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "0300000000001F400000000300000000001F40000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+        return mouse;
+    }
+
+    // A G903 HERO, from Solaar's dump (G903 LIGHTSPEED Wireless Gaming Mouse 4087) and its 0x8100 fn 0 reply (shefben's
+    // open_logitech_GHUB, PeriHub #115): profile format 4, 12 buttons, lights on 0x8071 only, the wheel on 0x2121. Two clusters, as the
+    // original G903 has two 0x8070 zones (docs/reports/g903-4067.txt), is a guess: no report has its 0x8071 info, nor its factory
+    // bindings, so only the first five buttons are bound. The rest is the default fake's.
+    public static FakeMouse G903Hero()
+    {
+        var mouse = new FakeMouse
+        {
+            Info = "01040105010C1000FF0A04", Wheel = true, ZoneCount = 0, Rgb = true, ClusterCount = 2,
+            RgbInfo = "FF0002000100", Dpi = 6400, Stage = 4
+        };
+        foreach (var sector in new[] { 0x0001, 0x0101 })
+            FakeHidpp.Hex("8001000180010002800100048001000880010010").CopyTo(mouse.Sectors[sector], 0x20);
+        MouseProtocol.WriteChecksum(mouse.Sectors[0x0001]);
         return mouse;
     }
 
@@ -1050,7 +1125,7 @@ class FakeMouse : Hidpp
                 if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex(RgbInfo).CopyTo(reply, 0);
                 else if (fn == 0)
                 {
-                    if (parameters[0] > 0 || (parameters[1] != 0xFF && parameters[1] >= RgbEffects.Length))
+                    if (parameters[0] >= ClusterCount || (parameters[1] != 0xFF && parameters[1] >= RgbEffects.Length))
                         throw new HidppError(2, "HID++ error 0x02");
                     reply[0] = parameters[0]; reply[1] = parameters[1];
                     if (parameters[1] == 0xFF) { reply[3] = 0x01; reply[4] = (byte)RgbEffects.Length; }
@@ -1696,6 +1771,14 @@ static class DemoDevices
             new FoundDevice { Key = "demo|superlight2", Name = "PRO X SUPERLIGHT 2", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 4, WirelessId = 0x40A9, Battery = 63, Firmware = "MPM 31.01, build 0018",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 } },
+            new FoundDevice { Key = "demo|g903original", Name = "Logitech G903 Wired/Wireless Gaming Mouse", Kind = "mouse",
+                Link = "LIGHTSPEED", Index = 10, WirelessId = 0x4067, Battery = 93, BatteryFromVoltage = true, Millivolts = 4135,
+                Firmware = "MPM 07.02, build 0013", Models = "USB C086",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x1300, 0x2201, 0x8060, 0x8070, 0x8100, 0x8110 } },
+            new FoundDevice { Key = "demo|g903", Name = "G903 LIGHTSPEED Wireless Gaming Mouse w/ HERO", Kind = "mouse",
+                Link = "LIGHTSPEED", Index = 9, WirelessId = 0x4087, Battery = 90, BatteryFromVoltage = true, Millivolts = 4079,
+                Firmware = "MPM 23.01, build 0013",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x1D4B, 0x2121, 0x2201, 0x8060, 0x8071, 0x8100, 0x8110 } },
             new FoundDevice { Key = "demo|g305x", Name = "G305 X SUPERLIGHT", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 8, WirelessId = 0x40BB, Battery = 48, Firmware = "MPM 39.00, build 0012",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8071, 0x8100 } },
@@ -1718,6 +1801,9 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g560", Name = "G560 Gaming Speaker", Kind = "device",
                 Link = "USB", Index = 0xFF, Firmware = "U1 22.03, build 0023",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070, 0x8010, 0x8310, 0x8320, 0x8040, 0x8305 } },
+            new FoundDevice { Key = "demo|powerplay", Name = "POWERPLAY", Kind = "device",
+                Link = "LIGHTSPEED", Index = 7, WirelessId = 0x405F, Firmware = "CC 07.00, build 0010",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070 } },
             new FoundDevice { Key = "demo|litra", Name = "Litra Beam LX", Kind = "light",
                 Link = "USB", Index = 0xFF, Firmware = "U1 03.02, build 0011",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1990, 0x8040, 0x8071, 0x8081 } },

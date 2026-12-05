@@ -1,0 +1,55 @@
+G-Lite device report
+G-Lite 0.1.9-beta, Windows 11 build 26300
+2026-12-05 12:33 UTC
+
+Device    G733 Gaming Headset
+Kind      headset
+Link      LIGHTSPEED, USB 046D:0AB5
+Model     USB 0AB5
+Firmware  U1 37.00, build 0131
+Battery   98%, 4089 mV
+Screen    HeadsetPage
+Software  G HUB running
+
+Features
+01 0001 v0  feature set
+02 0003 v0  firmware
+03 0005 v0  name
+04 8070 v0  LED effects
+05 8010 v0  G keys
+06 8310 v0  equalizer
+07 8300 v0  sidetone
+08 1F20 v0  battery and auto-off
+
+0003 firmware
+entity 0=00 55 31 20 37 00 01 31 01 0A B5 00 00 00 00 00
+
+8070 LED effects
+info=02 00 01 00 03 00 00 00 00 00 00 00 00 00 00 00
+zone 0=00 FF 02 04 00 00 00 00 00 00 00 00 00 00 00 00
+zone 0 effect 0=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+zone 0 effect 1=00 01 00 01 00 00 00 00 00 00 00 00 00 00 00 00
+zone 0 effect 2=00 02 00 0A C1 15 00 04 00 00 00 00 00 00 00 00
+zone 0 effect 3=00 03 00 03 C0 05 00 06 00 00 00 00 00 00 00 00
+zone 1=01 FF 01 04 00 00 00 00 00 00 00 00 00 00 00 00
+zone 1 effect 0=01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+zone 1 effect 1=01 01 00 01 00 00 00 00 00 00 00 00 00 00 00 00
+zone 1 effect 2=01 02 00 0A C1 15 00 04 00 00 00 00 00 00 00 00
+zone 1 effect 3=01 03 00 03 C0 05 00 06 00 00 00 00 00 00 00 00
+startup effect=01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+8010 G keys
+count=02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+8310 equalizer
+info=0A 0C 01 00 00 00 00 00 00 00 00 00 00 00 00 00
+frequencies 0=00 00 20 00 40 00 7D 00 FA 01 F4 03 E8 07 D0 00
+frequencies 7=07 0F A0 1F 40 3E 80 00 00 00 00 00 00 00 00 00
+bands=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+8300 sidetone
+sidetone=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+1F20 battery and auto-off
+battery=0F F4 01 00 00 00 00 00 00 00 00 00 00 00 00 00
+auto-off=1E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
