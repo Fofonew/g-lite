@@ -1,6 +1,6 @@
 # G-Lite
 
-A Windows tray app that controls the lighting on a Logitech G515 LIGHTSPEED TKL without G HUB.
+A lightweight Windows tray app (fast, low CPU and RAM use) that controls Logitech devices, in place of G HUB, Logitech Gaming Software and Logi Options+.
 
 ## Build
 
@@ -10,7 +10,7 @@ app\build.cmd
 
 The build script runs `build\selftest.exe`, which also writes `build\GLite.ico`, and stops if it fails. The ico is embedded in the exe. It then builds `build\GLite.new.exe`, and only if that compiles kills the running app (which may be running from `build\GLite.exe`), moves the new exe to `build\GLite.exe` and copies it to `%LOCALAPPDATA%\GLite`. It doesn't restart the app. It prints a line per step, and which step failed. Run the app with `--demo` to use a simulated keyboard. The source files are listed in `app\sources.rsp`, in compile order, for both builds; the self-test adds `SelfTest.cs` and `Traces.cs`. A new source file goes in that list.
 
-The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeting .NET Framework 4.8 with WinForms. It supports **C# 5 only**: no `$""` strings, no `?.`, no `=>` members, no `nameof`. Don't add NuGet packages or other dependencies.
+The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeting .NET Framework 4.8 with WinForms. It supports **C# 5 only**: no `$""` strings, no `?.`, no `=>` members, no `nameof`.
 
 ## Files
 
@@ -76,13 +76,24 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 
 ## Rules
 
-- The repo is MIT. Don't bring in code from GPL projects.
+- The repo is MIT.
+- From GPL, LGPL or AGPL projects, take only facts (ids, byte layouts, call order, etc.) into notes in docs/research/, and write your own code from the notes, not from their code.
+- Credit sources where applicable.
 - `backup-*/` and `lighting-backup.reg` stay untracked.
-- Comments only for what the code can't say: why, a decision and what it ruled out, or the source of a fact (a report, a doc in `docs/`, another project). Short, and kept up to date: change or remove them with the code. No comments that repeat what the code does.
+- Code comments only for what the code can't say: why, a decision, or the source of a fact (a report, a doc in `docs/`, another project). Short, and kept up to date: change or remove them with the code. No comments that repeat what the code does.
 - The version is set by the three assembly attributes at the top of `app/Program.cs`. Change all three together.
 - To release: set the version, add its section to `CHANGELOG.md`, commit, then push a tag `v<version>`. `.github/workflows/release.yml` checks the tag matches the version, builds and publishes `GLite.exe` with `checksums.txt`. Releases are not marked as pre-releases, so `/releases/latest` finds them. When it succeeds, `.github/workflows/pages.yml` publishes the site again with the release's tag written under the download button (the page doesn't ask GitHub's API, which refuses a visitor after 60 calls an hour).
-- Keep every device report in `docs/reports/`, as sent: saved from the clipboard or copied from the message, never retyped (long hex lines get miscounted). One file per device (`<model>-<id>.txt`), the latest replacing an older one, with its row in `docs/reports/README.md`. Credit whoever sent it in the CHANGELOG entry it leads to, as `@name` with the issue (`from @adreaver's report (#26)`): the release notes come from the CHANGELOG, and GitHub shows the users they mention as the release's contributors and links the issue. Ask the user when the name isn't known.
-- Never commit unless explicitly asked.
-- Keep the binary small. Prefer the simplest thing that works.
+- Keep every device report in `docs/reports/`, as sent: saved from the clipboard or copied from the message, never retyped (long hex lines get miscounted). Can have one or multiple files per device (previously using the format `<model>-<id>.txt`, from now on `<model>-<id>-<timestamp>.txt`), with its row in `docs/reports/README.md`. Credit whoever sent it in the CHANGELOG entry it leads to, as `@name` with the issue (`from @adreaver's report (#26)`): the release notes come from the CHANGELOG, and GitHub shows the users they mention as the release's contributors and links the issue. Ask the user when the name isn't known.
+- Never commit, push or release unless explicitly asked.
+- Keep the binary small.
+- Keep CPU and RAM usage low.
+- Prefer the simplest thing that works.
 - Write plainly, without filler.
-- Never use the middle dot (`·`) between words or values, in the app, the site or the docs. Use a comma, a colon or brackets instead (a semicolon in a list whose items have commas).
+- Never use middle dot (`·`). Use comma, colon, semicolon or brackets instead.
+- No tracking, analytics or telemetry. Update check is allowed.
+- When asked for a review, use a new independent subagent that gets the diff and files.
+- Don't add NuGet packages or other dependencies.
+
+## TODO
+
+- Add, read and update todos in docs/TODO.md
