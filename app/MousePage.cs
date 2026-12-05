@@ -997,6 +997,16 @@ class MousePage : DevicePage
         }
     }
 
+    // Formats 6 to 8 keep a rate for the receiver (byte 0) and one for the cable (byte 1), and Bluetooth reads as the cable
+    // (State.Wired is Hidpp.Direct): over Bluetooth, which the G305 X SUPERLIGHT has, a rate shown or saved would be the cable's, so
+    // none is offered and a save leaves both bytes.
+    void NoRateOverBluetooth(MouseProtocol.State read)
+    {
+        if (found.Link != "Bluetooth" || !MouseProtocol.State.WideFormat(read.Format)) return;
+        read.Rates = new int[0];
+        read.Rate = 0;
+    }
+
     // Each LED on a mouse that saves its other lights: a profile record has one colour, so it's never saved.
     bool EachLedUnsaved(MouseLight light)
     {
@@ -1056,6 +1066,7 @@ class MousePage : DevicePage
         RunOnDevice(hidpp =>
         {
             read = mouse.Read(hidpp);
+            NoRateOverBluetooth(read);
             try { powerOnRead = StartupEffect.Read(hidpp, found); }
             catch (HidppError) { }
             catch (NotSupportedException) { }
@@ -1063,7 +1074,11 @@ class MousePage : DevicePage
             if (read.Host)
             {
                 switched = LeaveHostMode(hidpp, out software);
-                if (switched) read = mouse.Read(hidpp);
+                if (switched)
+                {
+                    read = mouse.Read(hidpp);
+                    NoRateOverBluetooth(read);
+                }
             }
             // A mouse that saves its light runs the profile's, which the screen shows: control goes back to it (fn 5 `01 00 00`, as on
             // the keyboards) unless the screen set a light it hasn't saved, read here since sends run on this queue in order. A light
@@ -1107,8 +1122,10 @@ class MousePage : DevicePage
                     current.Light = kept;
                     stored.Light = kept.Clone();
                 }
-                // G-Lite 0.1.3 kept this mouse's light itself; now the profile keeps it, so the kept one comes back once, unsaved.
-                var unsaved = read.SavesRgbLight ? KeptLight() : null;
+                // G-Lite kept this mouse's light itself (a format 4 one until 0.1.3, a format 6 to 8 one until 0.1.8); now the profile
+                // keeps it, so the kept one comes back once, unsaved. Not while the profile can't be saved: the key would go with
+                // nothing left to keep the light.
+                var unsaved = read.SavesRgbLight && read.Savable ? KeptLight() : null;
                 if (unsaved != null)
                 {
                     Settings.Remove(LightKey);

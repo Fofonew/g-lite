@@ -1296,7 +1296,8 @@ static class Traces
     }
 
     // A G305 X SUPERLIGHT (format 7, lights on 0x8071): opened on G HUB's Static, a DPI save leaves the records as they were, a light
-    // set is saved in the profile's records with its power-save copy, and control goes back to the profile.
+    // set is saved in the profile's records with its power-save copy, and control goes back to the profile; P2's factory light (0x18)
+    // stays through a DPI save; over Bluetooth no rate is offered or saved.
     static string G305X()
     {
         var found = new FoundDevice
@@ -1304,6 +1305,7 @@ static class Traces
             Key = "trace|g305x", Name = "G305 X SUPERLIGHT", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x40BB,
             Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8071, 0x8100 }
         };
+        var text = "";
         var device = FakeMouse.G305XSuperlight();
         Func<string> records = () => "records " + string.Join(", ", new[] { 0xD0, 0xDB, 0xE6, 0xF1 }
             .Select(at => BitConverter.ToString(device.Sectors[0x0001].Skip(at).Take(11).ToArray()).Replace("-", " ")))
@@ -1317,8 +1319,33 @@ static class Traces
             script.Pick("Effect", "Breathe");
             script.Press("Color FF2020");
             script.Press("Save to P1");
-            return script.Text + "opened " + opened + "after a DPI save " + dpiSaved + "after Breathe " + records();
+            text += script.Text + "opened " + opened + "after a DPI save " + dpiSaved + "after Breathe " + records();
         }
+        // P2 holds the factory light (0x18, two colours, which G-Lite doesn't show): a DPI save leaves its records and flags.
+        device = FakeMouse.G305XSuperlight();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("Onboard profile", "P2");
+            script.Pick("DPI stage", "1200");
+            script.Press("Save to P2");
+            text += script.Text + "P2 " + string.Join(", ", new[] { 0xD0, 0xE6 }.Select(at => BitConverter.ToString(device.Sectors[0x0002], at, 11)
+                .Replace("-", " "))) + ", flags " + device.Sectors[0x0002][0xFC].ToString("X2") + ", profile "
+                + (MouseProtocol.Valid(device.Sectors[0x0002]) ? "valid" : "damaged") + "\n";
+        }
+        // Over Bluetooth no rate is offered, and a save leaves both rate bytes.
+        var bluetooth = new FoundDevice
+        {
+            Key = "trace|g305xbluetooth", Name = "G305 X SUPERLIGHT", Kind = "mouse", Link = "Bluetooth", Index = 0xFF, Models = "Bluetooth B046",
+            Features = found.Features
+        };
+        device = FakeMouse.G305XSuperlight();
+        using (var script = Begin(() => DeviceTable.For(bluetooth).Make(bluetooth, device)))
+        {
+            script.Pick("DPI stage", "1600");
+            script.Press("Save to P1");
+            text += script.Text + "rate bytes " + BitConverter.ToString(device.Sectors[0x0001], 0, 3).Replace("-", " ") + "\n";
+        }
+        return text;
     }
 
     // Game mode on a G915 TKL, experimental: W picked and sent like on the G815; Fn, where the G815 has its right Windows key, isn't

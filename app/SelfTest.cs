@@ -649,6 +649,25 @@ static class SelfTest
             && MouseProtocol.Read(manyButtons).Buttons.Length == 12,
             "a format 7 stage is left alone unless its DPI changes, a Y apart from X keeps its ratio, a bad CRC isn't saved; format 6 "
                 + "reads its buttons, format 10 shows no buttons or stages, and at most 12 buttons are read from 0x30");
+        var g305x = FakeMouse.G305XSuperlight();
+        var g305xRead = MouseProtocol.Read(g305x);
+        var g305xProfile = (byte[])g305x.Sectors[0x0001].Clone();
+        g305xProfile[0xFC] = 3;
+        MouseProtocol.WriteChecksum(g305xProfile);
+        var redLight = new MouseLight { Effect = 0x01, Color = 0xFF0000, Bright = 100 };
+        var g305xLit = MouseProtocol.BuildWide(g305xProfile, new MouseSettings { Dpi = 800, Stage = 0, Light = redLight }, false,
+            g305xRead.Clusters);
+        var g305xUnlit = MouseProtocol.BuildWide(g305xProfile, new MouseSettings { Dpi = 800, Stage = 0, Light = redLight }, false);
+        Check(g305xRead.SavesRgbLight && g305xRead.Light != null && g305xRead.Light.Effect == 0x01
+            && MouseProtocol.Valid(g305xLit)
+            && BitConverter.ToString(g305xLit, 0xD0, 0x2D) == "01-FF-00-00-02-00-00-00-00-00-00-" + string.Join("-", Enumerable.Repeat("00", 11))
+                + "-01-7F-00-00-02-00-00-00-00-00-00-" + string.Join("-", Enumerable.Repeat("00", 11)) + "-00"
+            && g305xLit.Take(0xD0).SequenceEqual(g305xProfile.Take(0xD0))
+            && g305xUnlit.Take(0xFD).SequenceEqual(g305xProfile.Take(0xFD))
+            && !new MouseProtocol.State { Onboard = true, Format = 7, SectorSize = 255, Sector = 1, Clusters = g305xRead.Clusters,
+                Zones = { { 0, new Dictionary<int, int>() } } }.SavesRgbLight,
+            "a format 7 save on a 0x8071 mouse writes the light's records and half copy, and the flags at 0xFC to 0 (OMM), only when "
+                + "given the clusters; the light reads from 0xD0; a mouse with 0x8070 zones doesn't");
         var millisecondRateMouse = FakeMouse.ProX2();
         millisecondRateMouse.Info = "0104010501051000ff0a04";
         Check(MouseProtocol.Read(millisecondRateMouse).Rates.SequenceEqual(new[] { 125, 250, 500, 1000 })

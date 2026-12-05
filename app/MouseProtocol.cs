@@ -99,8 +99,8 @@ static class MouseProtocol
         // Format 2 (G502 HERO, G303, G502 Proteus Spectrum) has format 3's layout up to the LED blocks at 0xD0 and 0xDB:
         // libratbag, Solaar and cvuchener's hidpp agree (summed up in g502-hub's docs/protocol.md). Format 1 ends at 0xD0; 4 keeps
         // the same records at 0xD0 and 0xDB and adds power-save copies at 0xE6 and 0xF1, and 5 has 0x8071 records there and flags at
-        // 0xFC (OMM's builders, docs/research/omm). Only these get their 0x8070 LED records written (format 4's 0x8071 ones:
-        // SavesRgbLight) and a profile set up from the factory one.
+        // 0xFC (OMM's builders, docs/research/omm). Only these get their 0x8070 LED records written (the 0x8071 ones of formats 4
+        // and 6 to 8: SavesRgbLight) and a profile set up from the factory one.
         public static bool KnownFormat(int format) { return format == 2 || format == 3; }
 
         // Format 4 (the original PRO X SUPERLIGHT) has format 3's layout up to 0xD0: GFlick (wrote one and read it back) and
@@ -254,7 +254,7 @@ static class MouseProtocol
     // SUPERLIGHT 2 and its live rate over the receiver followed), the default stage at 2, five 5-byte stage records from 4 (X and Y
     // little-endian, lift-off), the buttons from 0x30 (docs/newer-mice.md).
     public const int WideRateAt = 0, WideWiredRateAt = 1, WideDefaultStageAt = 2;
-    const int WideStagesAt = 4, WideStageLength = 5, WideButtonsAt = 0x30;
+    const int WideStagesAt = 4, WideStageLength = 5, WideButtonsAt = 0x30, WideLightFlagsAt = 0xFC;
     static readonly int[] WideRateValues = { 125, 250, 500, 1000, 2000, 4000, 8000 };
 
     public static ushort Crc(byte[] data, int length)
@@ -372,7 +372,9 @@ static class MouseProtocol
 
     public static int[] WideStagesOf(byte[] profile) { return WideStages(profile, new[] { 1, 0xFFFE }); }
 
-    // Formats 6 to 8: only the DPI stages, the default stage, the rate for the link in use and the buttons change; the rest stays as read.
+    // Formats 6 to 8: only the DPI stages, the default stage, the rate for the link in use, the buttons and, on a 0x8071 mouse
+    // (SavesRgbLight), the light records change; the rest stays as read. The lighting flags at 0xFC go to 0 with the records, as
+    // OMM writes them for an effect per cluster (3 is one effect across both clusters, docs/research/omm).
     public static byte[] BuildWide(byte[] old, MouseSettings want, bool wired, List<byte[]> clusters = null)
     {
         var built = (byte[])old.Clone();
@@ -394,7 +396,11 @@ static class MouseProtocol
         int rate = Array.IndexOf(WideRateValues, want.Rate);
         if (rate >= 0) built[wired ? WideWiredRateAt : WideRateAt] = (byte)rate;
         if (want.Buttons != null) CopyButtons(built, want.Buttons, WideButtonsAt);
-        if (want.Light != null && clusters != null) WriteRgbLight(built, clusters, want.Light);
+        if (want.Light != null && clusters != null)
+        {
+            WriteRgbLight(built, clusters, want.Light);
+            built[WideLightFlagsAt] = 0;
+        }
         WriteChecksum(built);
         return built;
     }

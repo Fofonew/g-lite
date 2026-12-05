@@ -8,6 +8,7 @@
 
 ### Changed
 
+- Mice with profile formats 6 to 8 connected over Bluetooth, like the G305 X SUPERLIGHT, show no report rate: G-Lite would have read and saved the cable's.
 - G515 RAPID TKL: confirmed working by @jmapagchema, saving into the keyboard's memory included (#27).
 
 ## [0.1.8-beta] - 2026-12-05
