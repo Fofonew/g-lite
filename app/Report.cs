@@ -21,6 +21,9 @@ static class Report
         { 0x1815, new[] { 0, 1 } },
         { 0x1982, new[] { 0, 2 } },
         { 0x1B04, new[] { 0, 1, 2 } },
+        // The control list behind 0x4523's Game mode bitmap: fn 0 the count, fn 1 eight ids from an index (tried on the G515 TKL,
+        // docs/G815-G915.md).
+        { 0x1B10, new[] { 0, 1 } },
         // 0x1C00, 0x2100, 0x4531, 0x4600 and 0x6501: the getters in OpenLogi's openlogi-hidpp (0BSD), for the Craft and the MX Master.
         { 0x1C00, new[] { 0, 1, 2, 3 } },
         { 0x1F20, new[] { 0, 1 } },
@@ -89,11 +92,13 @@ static class Report
         { 0x0001, "feature set" }, { 0x0003, "firmware" }, { 0x0005, "name" }, { 0x0007, "friendly name" },
         { 0x0020, "config change" }, { 0x1000, "battery" }, { 0x1001, "battery voltage" }, { 0x1004, "battery" },
         { 0x1300, "LED control" }, { 0x1814, "change host" }, { 0x1815, "hosts info" }, { 0x1982, "backlight" },
-        { 0x1990, "illumination" }, { 0x1B04, "controls" }, { 0x1D4B, "wireless status" }, { 0x1F20, "battery and auto-off" },
+        { 0x1990, "illumination" }, { 0x1B04, "controls" }, { 0x1B10, "control list" }, { 0x1D4B, "wireless status" },
+        { 0x1F20, "battery and auto-off" },
         { 0x2110, "SmartShift" }, { 0x2111, "SmartShift" }, { 0x2121, "scroll wheel" }, { 0x2130, "scroll wheel, low resolution" },
         { 0x2150, "thumb wheel" }, { 0x2250, "XY stats" }, { 0x4220, "lock keys" },
         { 0x2201, "DPI" }, { 0x2202, "DPI, X and Y" }, { 0x8061, "report rate, to 8 kHz" }, { 0x4540, "keyboard layout" },
-        { 0x40A3, "F1–F12" }, { 0x4521, "disable keys" }, { 0x4531, "layout for each computer" }, { 0x4600, "crown" },
+        { 0x40A3, "F1–F12" }, { 0x4521, "disable keys" }, { 0x4522, "Game mode keys" }, { 0x4523, "Game mode keys" },
+        { 0x4531, "layout for each computer" }, { 0x4600, "crown" },
         { 0x1C00, "key assignments" }, { 0x2100, "vertical scrolling" }, { 0x6501, "gestures" },
         { 0x8010, "G keys" }, { 0x8020, "M keys" }, { 0x8030, "MR key" }, { 0x8040, "brightness" }, { 0x8060, "report rate" },
         { 0x8070, "LED effects" }, { 0x8071, "RGB effects" }, { 0x8080, "per-key lighting" }, { 0x8081, "per-key lighting" },
@@ -399,6 +404,13 @@ static class Report
                         var info = reader.Show("control " + i, 0x1B04, 1, (byte)i);
                         if (info != null) reader.Show("reporting " + i, 0x1B04, 2, info[0], info[1]);
                     }
+                    break;
+                }
+            case 0x1B10:
+                {
+                    var count = reader.Show("count", id, 0);
+                    for (int at = 0; count != null && at < Math.Min((int)count[0], 128); at += 8)
+                        reader.Show("controls " + at.ToString("X2"), id, 1, (byte)at);
                     break;
                 }
             case 0x1990:

@@ -1340,11 +1340,12 @@ static class SelfTest
         var keyboardReport = Report.Build(keyboardSpy, new FoundDevice
             {
                 Name = "G515 LS TKL", Kind = "keyboard", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x40B4,
-                Features = new[] { 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 }
+                Features = new[] { 0x1B10, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 }
             }, "KeyboardPage");
         Check(keyboardReport.Contains("lit ids=01 02 03") && keyboardReport.Contains(" 4F 61 62") && keyboardReport.Contains("layout=0D")
             && keyboardReport.Contains("0008=") && keyboardReport.Contains("0101=") && keyboardReport.Contains("cluster 0 effect 1=")
             && keyboardReport.Contains("control=") && keyboardReport.Contains("power mode=")
+            && keyboardReport.Contains("controls 00=01 4C 00 EF") && keyboardReport.Contains("controls 78=")
             && keyboardSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3)),
             "the keyboard report reads its files and effects only");
         var rapidKeyboard = new FakeHidpp();
