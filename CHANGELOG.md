@@ -2,9 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.9-beta] - 2026-12-05
+
 ### Added
 
 - G305 X SUPERLIGHT: Save to mouse keeps the lighting too, in the profile's light records, as G HUB does. Its DPI stages, report rate and buttons were saved already. The same goes for the other mice with profile formats 6 to 8 that light through 0x8071. The demo has one. Untried on a real one (from @jmapagchema's report (#28)).
+- G305 and G305 X SUPERLIGHT: the Bindings view names their buttons Thumb, back, Thumb, front and DPI button, from their factory bindings, rather than Button 4 to 6.
 
 ### Changed
 
