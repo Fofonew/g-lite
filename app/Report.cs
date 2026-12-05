@@ -409,7 +409,7 @@ static class Report
             case 0x1B10:
                 {
                     var count = reader.Show("count", id, 0);
-                    for (int at = 0; count != null && at < Math.Min((int)count[0], 128); at += 8)
+                    for (int at = 0; count != null && at < count[0]; at += 8)
                         reader.Show("controls " + at.ToString("X2"), id, 1, (byte)at);
                     break;
                 }

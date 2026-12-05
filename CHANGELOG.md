@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.1.12-beta] - 2026-12-05
+
+### Changed
+
+- POWERPLAY: its lighting confirmed working by @Anilo1990 (#29). Its report shows a startup effect, which the screen reads (switching it is untried) and the demo mat now has too.
+- Device reports list a keyboard's whole control list, not only its first 128 controls.
+
+### Fixed
+
+- A mouse paired with its own receiver and the POWERPLAY's no longer lists twice, the second time asleep (#29).
+
 ## [0.1.11-beta] - 2026-12-05
 
 ### Added

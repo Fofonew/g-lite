@@ -1,0 +1,39 @@
+G-Lite device report
+G-Lite 0.1.10-beta, Windows 11 build 26300
+2026-12-05 15:36 UTC
+
+Device    POWERPLAY
+Kind      device
+Link      LIGHTSPEED, slot 7, ID 405F, USB 046D:C53A
+Model     LIGHTSPEED 405F
+Firmware  CC 07.00, build 0010
+Battery   –
+Screen    ZonesPage
+Software  no Logitech software running
+
+Features
+01 0001 v1  feature set
+02 0003 v2  firmware
+03 0005 v0  name
+04 18A1 v0  hidden internal
+05 1E00 v0  hidden
+06 1EB0 v0  hidden internal
+07 00C2 v0
+08 1801 v0  hidden internal
+09 1802 v0  hidden internal
+0A 1803 v0  hidden internal
+0B 8070 v4  LED effects
+
+0003 firmware
+entity 0=00 43 43 20 07 00 00 10 01 40 5F 00 00 00 00 00
+entity 1=01 42 4F 54 32 00 00 10 00 40 5F 00 00 00 00 00
+
+8070 LED effects
+info=01 00 03 00 04 00 00 00 00 00 00 00 00 00 00 00
+zone 0=00 00 02 04 00 00 00 00 00 00 00 00 00 00 00 00
+zone 0 effect 0=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+zone 0 effect 1=00 01 00 01 00 00 00 00 00 00 00 00 00 00 00 00
+zone 0 effect 2=00 02 00 03 C0 05 03 E8 00 00 00 00 00 00 00 00
+zone 0 effect 3=00 03 00 0A C1 05 00 3C 00 00 00 00 00 00 00 00
+startup effect=00 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00
+demo=00 02 02 00 00 00 00 00 00 00 00 00 00 00 00 00

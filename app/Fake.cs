@@ -181,7 +181,8 @@ class FakeSpeaker : Hidpp
     // A G512 or G513: the keys and the logo on 0x8070, per-key colours on 0x8080, 0x4522 (OpenLogi's G512 recording has all three).
     public static FakeSpeaker G512() { return new FakeSpeaker { Count = 2, PerKey = true }; }
 
-    // A POWERPLAY mat: its logo, one zone, with OpenRGB 0.5's four effects (Off, Static, Cycle, Breathe).
+    // A POWERPLAY mat, as its report reads (docs/reports/powerplay-405f.txt): one zone at the logo (location 2), Off, Static, Cycle
+    // and Breathe, and the startup effect and demo settings (fn 0 bytes 1-2 `00 03`).
     public static FakeSpeaker Powerplay() { return new FakeSpeaker { Count = 1, Mat = true }; }
 
     // A posted call (Hidpp.PostUnlogged) gets no reply read.
@@ -200,11 +201,12 @@ class FakeSpeaker : Hidpp
             {
                 reply[0] = (byte)Count;
                 if (G413) { reply[2] = 0x01; reply[4] = 0x08; }
+                if (Mat) reply[2] = 0x03;
             }
             else if (fn == 1)
             {
                 reply[0] = parameters[0];
-                reply[2] = (byte)(G213 ? (parameters[0] == 0 ? 1 : parameters[0] + 5) : G413 ? 1 : parameters[0] + 1);
+                reply[2] = (byte)(G213 ? (parameters[0] == 0 ? 1 : parameters[0] + 5) : G413 ? 1 : Mat ? 2 : parameters[0] + 1);
                 reply[3] = (byte)ZoneEffects(parameters[0]).Length;
             }
             else if (fn == 2)
@@ -219,10 +221,11 @@ class FakeSpeaker : Hidpp
                     throw new HidppError(2, "invalid argument");
                 Live[parameters[0]] = parameters.Take(12).ToArray();
             }
-            else if ((fn == 4 || fn == 5) && G413)
+            else if ((fn == 4 || fn == 5) && (G413 || Mat))
             {
-                if (fn == 5) StartupState = parameters[2];
-                reply[0] = 0x00; reply[1] = 0x01; reply[2] = StartupState;
+                bool startup = parameters[0] == 0x00 && parameters[1] == 0x01;
+                if (fn == 5 && startup) StartupState = parameters[2];
+                reply[0] = parameters[0]; reply[1] = parameters[1]; reply[2] = startup ? StartupState : (byte)2;
             }
         }
         else if (featureIndex == Index[0x4540] && (G213 || G413 || PerKey)) reply[0] = 0x0D;

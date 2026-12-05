@@ -216,8 +216,11 @@ static class Devices
         Task.WaitAll(tasks, 20000);
         var all = tasks.Where(task => task.IsCompleted).SelectMany(task => task.Result).ToList();
         try { all.AddRange(FindPlainHid(ids, all)); } catch (Exception) { }
+        // A mouse paired with two receivers (its own and the POWERPLAY's) is listed asleep on the one it isn't using (#29). Two of the
+        // same model, one asleep, show as one until it wakes.
         all.RemoveAll(device => device.Asleep && device.WirelessId != 0
-            && all.Any(other => !other.Asleep && Regex.IsMatch(other.Models, @"\b" + device.WirelessId.ToString("X4") + @"\b")));
+            && all.Any(other => !other.Asleep && (other.WirelessId == device.WirelessId
+                || Regex.IsMatch(other.Models, @"\b" + device.WirelessId.ToString("X4") + @"\b"))));
         foreach (var device in all.Where(device => !device.Asleep && device.BatteryFromVoltage && device.Battery >= 0))
             Remember(device, DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute);
         foreach (var device in all.Where(device => Others.ContainsKey(device.WirelessId)))

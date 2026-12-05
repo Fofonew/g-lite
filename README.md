@@ -79,7 +79,7 @@ The preset you picked on each device is picked again when G-Lite starts, and set
 | Device | Connection | Status | What G-Lite can do |
 |---|---|---|---|
 | PRO X Wireless | Its own LIGHTSPEED receiver | Works | Sidetone, turning off when idle, battery, profiles. Equalizer: experimental. |
-| POWERPLAY (the mat, on its receiver) | LIGHTSPEED receiver | Untested | The logo's lighting: Off, Static, Cycle and Breathe, colour, brightness and speed, set live and set again when G-Lite starts. Not yet: turning charging off. Built from OpenRGB's and Solaar's notes. |
+| POWERPLAY (the mat, on its receiver) | LIGHTSPEED receiver | Works | The logo's lighting: Off, Static, Cycle and Breathe, colour, brightness and speed, set live and set again when G-Lite starts. Its startup effect is shown; switching it is untried. Not yet: turning charging off. |
 | G735, PRO X 2 LIGHTSPEED, G522, A50 X and other G headsets | USB | Report only | Listed in the sidebar so a report can be sent. Nothing can be changed yet. |
 
 ### Speakers
