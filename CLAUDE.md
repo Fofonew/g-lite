@@ -93,7 +93,4 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - No tracking, analytics or telemetry. Update check is allowed.
 - When asked for a review, use a new independent subagent that gets the diff and files.
 - Don't add NuGet packages or other dependencies.
-
-## TODO
-
 - Add, read and update todos in docs/TODO.md
