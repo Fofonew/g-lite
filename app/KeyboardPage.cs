@@ -154,9 +154,9 @@ class KeyboardPage : DevicePage
     const int SettingsView = 0, ButtonsView = 1, GameView = 2;
     readonly List<int> views = new List<int> { SettingsView };
     int openView;
-    // The keys the Game mode key turns off besides Windows and Menu, as USB usages (GameModeKeys). They're live, like a lighting not
-    // saved: kept in settings and presets, and sent again whenever a connection opens (Opened), since the keyboard forgets them when
-    // it loses power, and when G HUB lets go of the keyboard. Replaced, never changed in place, since Opened reads it on the queue.
+    // The keys the Game mode key turns off besides Windows and Menu, as GameModeKeys codes (USB usages, or a lighting id for the G and
+    // media keys). They're live, like a lighting not saved: kept in settings and presets, and sent again whenever a connection opens
+    // (Opened), since the keyboard forgets them when it loses power, and when G HUB lets go of the keyboard. Replaced, never changed in place, since Opened reads it on the queue.
     // gameMode: the keyboard has the Game view.
     readonly bool gameMode;
     // The keyboard takes the list as a bitmap of its controls (0x4523) rather than as usages (0x4522).

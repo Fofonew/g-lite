@@ -1442,6 +1442,10 @@ static class SelfTest
             && g915xPicked.All(code =>
                 GameModeKeys.Bitmap(g915xControls, new[] { code }).Sum(bits => Convert.ToString(bits, 2).Count(bit => bit == '1')) == 1),
             "Game mode bitmap: the G915 X's numpad (usages), G keys and media keys (their lighting ids) are each one of its controls, and only on 0x4523");
+        var g512xGamePicture = GameModeKeys.Picture(KeyLayout.Load("g512-x-75.json"), true);
+        Check(GameModeKeys.Picture(KeyLayout.Load("g915-x.json"), true).CanPick(0xB8)
+            && Enumerable.Range(0xA0, 33).All(id => !g512xGamePicture.CanPick(id)),
+            "Game mode keys: G5 can be picked on the G915 X, none of the G512 X 75's light bar (ids in the G keys' range)");
 
         foreach (var file in new[] { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g-full.json", "g-60.json" })
         {
