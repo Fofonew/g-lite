@@ -1295,6 +1295,32 @@ static class Traces
         }
     }
 
+    // A G305 X SUPERLIGHT (format 7, lights on 0x8071): opened on G HUB's Static, a DPI save leaves the records as they were, a light
+    // set is saved in the profile's records with its power-save copy, and control goes back to the profile.
+    static string G305X()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g305x", Name = "G305 X SUPERLIGHT", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x40BB,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8071, 0x8100 }
+        };
+        var device = FakeMouse.G305XSuperlight();
+        Func<string> records = () => "records " + string.Join(", ", new[] { 0xD0, 0xDB, 0xE6, 0xF1 }
+            .Select(at => BitConverter.ToString(device.Sectors[0x0001].Skip(at).Take(11).ToArray()).Replace("-", " ")))
+            + ", control " + device.Control + ", profile " + (MouseProtocol.Valid(device.Sectors[0x0001]) ? "valid" : "damaged") + "\n";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            var opened = records();
+            script.Pick("DPI stage", "1200");
+            script.Press("Save to P1");
+            var dpiSaved = records();
+            script.Pick("Effect", "Breathe");
+            script.Press("Color FF2020");
+            script.Press("Save to P1");
+            return script.Text + "opened " + opened + "after a DPI save " + dpiSaved + "after Breathe " + records();
+        }
+    }
+
     // Game mode on a G915 TKL, experimental: W picked and sent like on the G815; Fn, where the G815 has its right Windows key, isn't
     // hatched or pickable.
     static string G915Game()
@@ -1894,6 +1920,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g502xplus", G502XPlus);
         yield return new KeyValuePair<string, Func<string>>("g604", G604);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
+        yield return new KeyValuePair<string, Func<string>>("g305x", G305X);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);
         yield return new KeyValuePair<string, Func<string>>("gproslots", ProWirelessSlots);

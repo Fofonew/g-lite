@@ -54,7 +54,8 @@ class DeviceTable
             Fake = found => new FakeG300() },
         new DeviceTable { Matches = found => found.IsMouse && found.Has(0x2202), Screen = typeof(MousePage),
             Make = (found, fake) => new MousePage(found, fake, new HidppMouse()),
-            Fake = found => found.WirelessId == 0x40B8 ? FakeMouse.Dex() : FakeMouse.ProX2() },
+            Fake = found => found.WirelessId == 0x40B8 ? FakeMouse.Dex()
+                : found.WirelessId == 0x40BB ? FakeMouse.G305XSuperlight() : FakeMouse.ProX2() },
         new DeviceTable { Matches = found => found.IsMouse, Screen = typeof(MousePage),
             Make = (found, fake) => new MousePage(found, fake, new HidppMouse()),
             Fake = found => FakeMouse.For(found) },

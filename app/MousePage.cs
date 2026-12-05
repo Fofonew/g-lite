@@ -563,8 +563,8 @@ class MousePage : DevicePage
             if (StatusCut) ShowStatus("Changes take effect when saved");
             return;
         }
-        // Only formats 2 and 3 (and the G9x pages) get their LED records written, and format 4 on a 0x8071 mouse but for Each LED; on
-        // formats 1 and 4 to 8 otherwise a light set stays live.
+        // Only formats 2 and 3 (and the G9x pages) get their LED records written, and format 4 on a 0x8071 mouse and 6 to 8 but for
+        // Each LED; on formats 1, 4 and 5 otherwise a light set stays live.
         bool eachLed = EachLedUnsaved(current.Light);
         bool liveLight = state.Savable && !state.Flash && !state.SaveOnly && state.HasLight
             && (eachLed || (!MouseProtocol.State.KnownFormat(state.Format) && !state.SavesRgbLight))

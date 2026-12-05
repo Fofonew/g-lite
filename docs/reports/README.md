@@ -13,6 +13,7 @@ Reports from G-Lite's Report button, kept as they were sent, so the facts in the
 | [g213-c336.txt](g213-c336.txt) | G213 (USB C336) | U1 09.00, build 0006 | 2026-11-15 | [G213.md](../G213.md) |
 | [g510s-c22d.txt](g510s-c22d.txt) | G510s (USB C22D), no HID++ | | 2026-11-14 | [G510.md](../G510.md) |
 | [gprowireless-4079.txt](gprowireless-4079.txt) | G Pro Wireless (4079, USB C088), through its receiver | MPM 15.02, build 0026 | 2026-11-21 | `MouseProtocol` in `app/MouseProtocol.cs` |
+| [g305xsuperlight-40bb.txt](g305xsuperlight-40bb.txt) | G305 X SUPERLIGHT (40BB, USB C0A4), a user's, through its receiver, profile format 7, lights on 0x8071 | MPM 39.00, build 0012 | 2026-12-05 | [newer-mice.md](../newer-mice.md), `FakeMouse.G305XSuperlight` in `app/Fake.cs` |
 | [proxsuperlight-4093.txt](proxsuperlight-4093.txt) | PRO X SUPERLIGHT (4093, USB C094), through its receiver; it names itself PRO X Wireless | MPM 25.01, build 0018 | 2026-12-03 | [newer-mice.md](../newer-mice.md), `FakeMouse.Superlight` in `app/Fake.cs` |
 | [g604-4085.txt](g604-4085.txt) | G604 (4085, Bluetooth B024), a user's, through its receiver, in host mode (G HUB running) | MPM 21.01, build 0014 | 2026-12-04 | [G604.md](../G604.md), `FakeMouse.G604` in `app/Fake.cs` |
 | [g9x-c066.txt](g9x-c066.txt) | G9x Laser Mouse (USB C066), HID++ 1.0, three profiles from LGS, two macros on profile 3 | 58.02, build 0018 | 2026-12-04 | [G9x.md](../G9x.md), `FakeG9x` in `app/Fake.cs` |

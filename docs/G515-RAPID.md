@@ -52,4 +52,4 @@ A save that stops between the profile and the directory (the cable pulled) leave
 
 Only the G515 RAPID TKL saves (a name with G515 and RAPID, and 0x8101): the PRO X TKL RAPID's profiles have the same length, but no report shows their layout. Its key picture isn't marked as a guess, since the plugin above maps its 87 keys to the G515's ids.
 
-To check on a real one, with the next report: that the directory's CRC32 checks (if not, Save refuses and says so), and that a save shows its lighting after a restart.
+Its reporter confirmed on 0.1.8-beta that it works and that a save stays in the keyboard's memory (#27, 2026-12-05). A report from 0.1.8-beta would still show the whole directory and the other files.

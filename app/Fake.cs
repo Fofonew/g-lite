@@ -925,6 +925,44 @@ class FakeMouse : Hidpp
     // A PRO X 2 DEX, the same format; the thumb buttons swapped to show the bindings come from the profile.
     public static FakeMouse Dex() { return Wider("0107010501051000ff0a04", "80010001800100028001000480010010" + "80010008"); }
 
+    // A G305 X SUPERLIGHT (docs/reports/g305xsuperlight-40bb.txt): profile format 7, lights on 0x8071 only, one cluster with the
+    // report's six effects. The directory lists five profiles, 3 to 5 off; P1 is the profile G HUB left (a Static at 0xD0, half
+    // its colour at 0xE6) and P2 to P5 copies of the factory profile, as read.
+    public static FakeMouse G305XSuperlight()
+    {
+        var mouse = new FakeMouse
+        {
+            Wide = true, ZoneCount = 0, Rgb = true, RgbInfo = "FF0001000100", RgbEffects = new byte[] { 0x00, 0x01, 0x0A, 0x15, 0x18, 0x19 },
+            Info = "01070105010610" + "00FF0A04", Dpi = 800, Stage = 0, Rate = 3
+        };
+        mouse.Sectors[0x0000] = FakeHidpp.Hex(
+            "000101FF000201FF000300FF000400FF000500FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF8232");
+        mouse.Sectors[0x0001] = FakeHidpp.Hex(
+            "030300002003200300B004B0040040064006000000000000000000000000000000FF00FFFF00FFFFFFFFFFFF3C002C0180010001" +
+            "8001000280010004800100088001001090050000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFF800100018001000280010004800100088001001090050000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFF500052004F00460049004C0045005F004E0041004D0045005F00440045004600410055004C0054000000000000000000" +
+            "010BC7FD0200000000000000000000000000000000000105637E020000000000000000000000000000000000008BD1");
+        mouse.Sectors[0x0002] = FakeHidpp.Hex(
+            "030300002003200300B004B0040040064006006009600900800C800C0000000000FF00FFFFFFFFFFFFFFFFFF3C002C0180010001" +
+            "8001000280010004800100088001001090050000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "183FE1FFFEABFD1B586400000000000000000000000019FEABFD0000000FA06400000000000000000000000000C103");
+        mouse.Sectors[0x0101] = FakeHidpp.Hex(
+            "030300002003200300B004B0040040064006006009600900800C800C0000000000FF00FFFFFFFFFFFFFFFFFF3C002C0180010001" +
+            "8001000280010004800100088001001090050000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "183FE1FFFEABFD1B586400000000000000000000000019FEABFD0000000FA06400000000000000000000000000FFFF");
+        foreach (var sector in new[] { 0x0003, 0x0004, 0x0005 }) mouse.Sectors[sector] = (byte[])mouse.Sectors[0x0002].Clone();
+        return mouse;
+    }
+
     static FakeMouse Wider(string info, string buttons)
     {
         var mouse = new FakeMouse { Wide = true, ZoneCount = 0, Info = info, Dpi = 800, Stage = 1, Rate = 3 };
@@ -959,7 +997,7 @@ class FakeMouse : Hidpp
                 reply[0] = (byte)(id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
                     : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds ? 10 : id == 0x8071 && Rgb ? 11
                     : id == 0x8081 && Strip ? 12 : 0);
-                if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : 0);
+                if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11 : 0);
                 if (HiddenLight && id == 0x8070) reply[1] = 0x60;
                 break;
             case 6:
@@ -1658,6 +1696,9 @@ static class DemoDevices
             new FoundDevice { Key = "demo|superlight2", Name = "PRO X SUPERLIGHT 2", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 4, WirelessId = 0x40A9, Battery = 63, Firmware = "MPM 31.01, build 0018",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 } },
+            new FoundDevice { Key = "demo|g305x", Name = "G305 X SUPERLIGHT", Kind = "mouse",
+                Link = "LIGHTSPEED", Index = 8, WirelessId = 0x40BB, Battery = 48, Firmware = "MPM 39.00, build 0012",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8071, 0x8100 } },
             new FoundDevice { Key = "demo|dex", Name = "PRO X 2 DEX", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 6, WirelessId = 0x40B8, Battery = 88, Firmware = "MPM 33.00, build 0010",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 } },

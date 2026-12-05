@@ -113,14 +113,18 @@ static class MouseProtocol
         public static bool ClassicFormat(int format) { return KnownFormat(format) || format == 1 || format == 4 || format == 5; }
         public bool Savable { get { return Writable && ProfileOk; } }
 
-        // Format 4 on a mouse that lights through 0x8071 (the G203 LIGHTSYNC, the G903 HERO): its light is saved in the profile, a
-        // record per cluster at 0xD0 and 0xDB and a power-save copy of each at 0xE6 and 0xF1. OMM's builders put format 4's records
-        // there, its effect parameters the same on 0x8070 and 0x8071 (docs/research/omm), and G-Lite saves a G915's the same way
-        // (G915Lighting.Build); which record a second cluster takes isn't checked on a mouse. The records reach 0xFB, before the CRC
-        // of a 254-byte sector.
+        // Format 4 on a mouse that lights through 0x8071 (the G203 LIGHTSYNC, the G903 HERO), and formats 6 to 8: the light is saved
+        // in the profile, a record per cluster at 0xD0 and 0xDB and a power-save copy of each at 0xE6 and 0xF1. OMM's builders put
+        // these formats' records there, its effect parameters the same on 0x8070 and 0x8071 (docs/research/omm), and G-Lite saves a
+        // G915's the same way (G915Lighting.Build); which record a second cluster takes isn't checked on a mouse. A G305 X
+        // SUPERLIGHT's format 7 profile, as G HUB left it, holds a Static at 0xD0 and the same at half the colour at 0xE6, byte for
+        // byte what G-Lite writes (docs/reports/g305xsuperlight-40bb.txt). The records reach 0xFB, before the CRC of a 254-byte sector.
         public bool SavesRgbLight
         {
-            get { return Format == 4 && Clusters.Count > 0 && Zones.Count == 0 && Writable && SectorSize >= 0xFE; }
+            get
+            {
+                return (Format == 4 || WideFormat(Format)) && Clusters.Count > 0 && Zones.Count == 0 && Writable && SectorSize >= 0xFE;
+            }
         }
         public string Key { get { return Sector.ToString("X4"); } }
         // A G9x's profiles are pages 2 and up: they're named by their place in the directory, as LGS numbers them.
@@ -369,7 +373,7 @@ static class MouseProtocol
     public static int[] WideStagesOf(byte[] profile) { return WideStages(profile, new[] { 1, 0xFFFE }); }
 
     // Formats 6 to 8: only the DPI stages, the default stage, the rate for the link in use and the buttons change; the rest stays as read.
-    public static byte[] BuildWide(byte[] old, MouseSettings want, bool wired)
+    public static byte[] BuildWide(byte[] old, MouseSettings want, bool wired, List<byte[]> clusters = null)
     {
         var built = (byte[])old.Clone();
         var stages = WideStagesOf(built);
@@ -390,6 +394,7 @@ static class MouseProtocol
         int rate = Array.IndexOf(WideRateValues, want.Rate);
         if (rate >= 0) built[wired ? WideWiredRateAt : WideRateAt] = (byte)rate;
         if (want.Buttons != null) CopyButtons(built, want.Buttons, WideButtonsAt);
+        if (want.Light != null && clusters != null) WriteRgbLight(built, clusters, want.Light);
         WriteChecksum(built);
         return built;
     }
@@ -754,6 +759,8 @@ static class MouseProtocol
                         {
                             state.Stages = WideStages(state.Profile, state.Dpis);
                             state.Buttons = ButtonsOf(state.Profile, WideButtonsAt, state.ButtonCount);
+                            if (state.Clusters.Count > 0)
+                                state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
                         }
                         state.Profile = null;
                         // Only formats 6 to 8 are saved, so only their damage matters (shown, and no save); the others are just read.
@@ -925,8 +932,8 @@ static class MouseProtocol
             : id == 0x00 ? new byte[10] : G915Lighting.Encode(id, lighting);
     }
 
-    // Format 4 on a 0x8071 mouse (State.SavesRgbLight): the effect id and its parameters at 0xD0 for cluster 0 (0xDB for a second),
-    // and the same at half intensity, or half the colour, at 0xE6 (0xF1) for power save, where OMM's format 4 layout has them. A cluster without the
+    // Format 4 on a 0x8071 mouse, or 6 to 8 (State.SavesRgbLight): the effect id and its parameters at 0xD0 for cluster 0 (0xDB for a
+    // second), and the same at half intensity, or half the colour, at 0xE6 (0xF1) for power save, where OMM's layouts have them. A cluster without the
     // effect keeps its records. Each LED isn't saved: a record holds one colour per cluster.
     static void WriteRgbLight(byte[] profile, List<byte[]> clusters, MouseLight light)
     {

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- G305 X SUPERLIGHT: Save to mouse keeps the lighting too, in the profile's light records, as G HUB does. Its DPI stages, report rate and buttons were saved already. The same goes for the other mice with profile formats 6 to 8 that light through 0x8071. The demo has one. Untried on a real one (from @jmapagchema's report (#28)).
+
+### Changed
+
+- G515 RAPID TKL: confirmed working by @jmapagchema, saving into the keyboard's memory included (#27).
+
 ## [0.1.8-beta] - 2026-12-05
 
 ### Added
