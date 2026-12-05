@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.11-beta] - 2026-12-05
+
 ### Added
 
 - Device reports read a keyboard's control list (0x1B10), which its Game mode list (0x4523) is a bitmap of: the G915 X's numpad and G keys can't be picked in the Game view yet, since their ids aren't known (from @lucduguaysita's report (#33)).
