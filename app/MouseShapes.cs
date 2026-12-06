@@ -30,6 +30,7 @@ abstract class MouseShape
     public static MouseShape For(string name)
     {
         string upper = name.ToUpperInvariant();
+        if (upper.Contains("G502 X")) return new G502XShape();
         if (upper.Contains("G502")) return new G502Shape();
         if (upper.Contains("G305") || upper.Contains("G304")) return new G305Shape();
         if (upper.Contains("G203") || upper.Contains("G102")) return new G203Shape();
@@ -280,6 +281,134 @@ class G502Shape : MouseShape
             for (int dpiLight = 0; dpiLight < 3; dpiLight++)
                 graphics.DrawLine(pen, at(0.183f, 0.459f + dpiLight * 0.036f), at(0.168f, 0.483f + dpiLight * 0.036f));
         base.DrawLight(graphics, body, light, fill);
+    }
+}
+
+// The G502 X family, traced from a line drawing of the G502 X PLUS: the buttons' front edges in one line rising to the right, the
+// strip between them with the wheel, its tilt marks and the mode and DPI buttons in a rounded panel, G8 and G7 on the left, the thumb
+// rest jutting out below them, the palm with the logo (unlit), and behind it the light strip arching across, then the rear.
+class G502XShape : MouseShape
+{
+    public override float Aspect { get { return 0.596f; } }
+    // The strip's middle; the glow reaches along it.
+    public override PointF LightAt { get { return new PointF(0.55f, 0.797f); } }
+    public override float LightRadius { get { return 0.05f; } }
+    public override float GlowReach { get { return 5; } }
+
+    // Clockwise from the left button's front corner: the front, the right button's edge, the right side, the notch at the rear right,
+    // the rear, the thumb rest and the left side back up to the corner.
+    public override GraphicsPath Outline(RectangleF box)
+    {
+        var at = Points(box);
+        var path = new GraphicsPath();
+        path.AddLines(new[] { at(0.28f, 0.057f), at(0.47f, 0.022f), at(0.64f, 0.001f) });
+        path.AddBezier(at(0.64f, 0.001f), at(0.72f, 0.02f), at(0.8f, 0.05f), at(0.845f, 0.073f));
+        path.AddLine(at(0.845f, 0.073f), at(0.853f, 0.086f));
+        path.AddBezier(at(0.853f, 0.086f), at(0.858f, 0.082f), at(0.868f, 0.082f), at(0.877f, 0.09f));
+        path.AddBezier(at(0.877f, 0.09f), at(0.92f, 0.18f), at(0.965f, 0.3f), at(0.976f, 0.4f));
+        path.AddBezier(at(0.976f, 0.4f), at(0.972f, 0.47f), at(0.97f, 0.52f), at(0.985f, 0.6f));
+        path.AddBezier(at(0.985f, 0.6f), at(0.998f, 0.65f), at(0.998f, 0.72f), at(0.975f, 0.77f));
+        path.AddBezier(at(0.975f, 0.77f), at(0.955f, 0.82f), at(0.93f, 0.86f), at(0.89f, 0.892f));
+        path.AddLines(new[] { at(0.89f, 0.892f), at(0.875f, 0.889f), at(0.848f, 0.912f) });
+        path.AddBezier(at(0.848f, 0.912f), at(0.84f, 0.95f), at(0.72f, 0.998f), at(0.57f, 0.998f));
+        path.AddBezier(at(0.57f, 0.998f), at(0.42f, 0.998f), at(0.29f, 0.95f), at(0.25f, 0.9f));
+        path.AddBezier(at(0.25f, 0.9f), at(0.21f, 0.83f), at(0.17f, 0.775f), at(0.11f, 0.74f));
+        path.AddBezier(at(0.11f, 0.74f), at(0.06f, 0.715f), at(0.02f, 0.7f), at(0.005f, 0.68f));
+        path.AddBezier(at(0.005f, 0.68f), at(-0.002f, 0.66f), at(0.01f, 0.6f), at(0.03f, 0.52f));
+        path.AddLine(at(0.03f, 0.52f), at(0.05f, 0.455f));
+        path.AddBezier(at(0.05f, 0.455f), at(0.055f, 0.44f), at(0.065f, 0.43f), at(0.09f, 0.424f));
+        path.AddLine(at(0.09f, 0.424f), at(0.097f, 0.42f));
+        path.AddBezier(at(0.097f, 0.42f), at(0.09f, 0.39f), at(0.095f, 0.37f), at(0.105f, 0.34f));
+        path.AddLine(at(0.105f, 0.34f), at(0.195f, 0.1f));
+        path.AddBezier(at(0.195f, 0.1f), at(0.2f, 0.088f), at(0.21f, 0.075f), at(0.23f, 0.067f));
+        path.CloseFigure();
+        return path;
+    }
+
+    public override void Draw(Graphics graphics, RectangleF body)
+    {
+        var at = Points(body);
+        Body(graphics, body, pen =>
+        {
+            // The left button's outer and rear edges, the right one's rear edge and its outer edge down the right side.
+            graphics.DrawLine(pen, at(0.285f, 0.058f), at(0.19f, 0.555f));
+            graphics.DrawLine(pen, at(0.19f, 0.555f), at(0.48f, 0.505f));
+            graphics.DrawLine(pen, at(0.668f, 0.455f), at(0.935f, 0.41f));
+            graphics.DrawBezier(pen, at(0.865f, 0.09f), at(0.9f, 0.15f), at(0.94f, 0.27f), at(0.948f, 0.42f));
+            graphics.DrawLine(pen, at(0.852f, 0.095f), at(0.894f, 0.2f));
+            // The strip between the buttons, down to its rounded end.
+            using (var strip = new GraphicsPath())
+            {
+                strip.AddLine(at(0.472f, 0.022f), at(0.482f, 0.53f));
+                strip.AddBezier(at(0.482f, 0.53f), at(0.482f, 0.55f), at(0.495f, 0.558f), at(0.515f, 0.555f));
+                strip.AddLine(at(0.515f, 0.555f), at(0.64f, 0.53f));
+                strip.AddBezier(at(0.64f, 0.53f), at(0.66f, 0.526f), at(0.668f, 0.518f), at(0.668f, 0.505f));
+                strip.AddLine(at(0.668f, 0.505f), at(0.645f, 0.001f));
+                graphics.DrawPath(pen, strip);
+            }
+            // G8, G7 below it, and the side's edge under them.
+            graphics.DrawLines(pen, new[] { at(0.21f, 0.085f), at(0.165f, 0.228f), at(0.25f, 0.233f) });
+            graphics.DrawLine(pen, at(0.155f, 0.252f), at(0.24f, 0.24f));
+            graphics.DrawLine(pen, at(0.165f, 0.265f), at(0.126f, 0.39f));
+            graphics.DrawBezier(pen, at(0.126f, 0.39f), at(0.126f, 0.415f), at(0.14f, 0.43f), at(0.193f, 0.468f));
+            graphics.DrawLine(pen, at(0.15f, 0.255f), at(0.106f, 0.4f));
+            // The thumb rest's inner edge, and where the body meets it.
+            graphics.DrawLine(pen, at(0.093f, 0.428f), at(0.028f, 0.7f));
+            graphics.DrawLine(pen, at(0.105f, 0.41f), at(0.21f, 0.7f));
+            // The palm's edge, from the left button round in front of the light strip and up the right side to the right button.
+            using (var palm = new GraphicsPath())
+            {
+                palm.AddLine(at(0.17f, 0.555f), at(0.25f, 0.705f));
+                palm.AddBezier(at(0.25f, 0.705f), at(0.28f, 0.74f), at(0.32f, 0.756f), at(0.42f, 0.767f));
+                palm.AddBezier(at(0.42f, 0.767f), at(0.55f, 0.782f), at(0.7f, 0.782f), at(0.76f, 0.776f));
+                palm.AddBezier(at(0.76f, 0.776f), at(0.82f, 0.765f), at(0.85f, 0.69f), at(0.885f, 0.61f));
+                palm.AddLine(at(0.885f, 0.61f), at(0.905f, 0.58f));
+                palm.AddLine(at(0.905f, 0.58f), at(0.935f, 0.41f));
+                graphics.DrawPath(pen, palm);
+            }
+            // Behind the light strip: the rear's edge from the thumb side round to the notch, and the right side's groove.
+            using (var rear = new GraphicsPath())
+            {
+                rear.AddBezier(at(0.21f, 0.7f), at(0.22f, 0.74f), at(0.27f, 0.765f), at(0.33f, 0.776f));
+                rear.AddBezier(at(0.33f, 0.776f), at(0.45f, 0.795f), at(0.63f, 0.812f), at(0.72f, 0.803f));
+                rear.AddBezier(at(0.72f, 0.803f), at(0.76f, 0.8f), at(0.79f, 0.81f), at(0.805f, 0.833f));
+                rear.AddLine(at(0.805f, 0.833f), at(0.848f, 0.912f));
+                graphics.DrawPath(pen, rear);
+            }
+            graphics.DrawBezier(pen, at(0.885f, 0.62f), at(0.855f, 0.72f), at(0.82f, 0.78f), at(0.848f, 0.845f));
+        });
+        // The wheel in its slot, the tilt marks either side, then the mode and DPI buttons in their panel.
+        var slot = new RectangleF(at(0.508f, 0.163f), new SizeF(body.Width * 0.13f, body.Height * 0.17f));
+        Ui.Fill(graphics, slot, slot.Width * 0.3f, Theme.PictureBackground, Theme.PictureBackground);
+        var wheel = new RectangleF(slot.X + slot.Width * 0.14f, slot.Y + slot.Height * 0.07f, slot.Width * 0.66f, slot.Height * 0.83f);
+        Wheel(graphics, wheel, wheel.Width * 0.3f);
+        using (var brush = new SolidBrush(Theme.Border))
+        {
+            graphics.FillPolygon(brush, new[] { at(0.435f, 0.25f), at(0.453f, 0.239f), at(0.453f, 0.261f) });
+            graphics.FillPolygon(brush, new[] { at(0.702f, 0.249f), at(0.684f, 0.238f), at(0.684f, 0.26f) });
+        }
+        var panel = new RectangleF(at(0.533f, 0.35f), new SizeF(body.Width * 0.092f, body.Height * 0.145f));
+        Ui.Fill(graphics, panel, panel.Width * 0.25f, Theme.PictureBackground, Theme.PictureBackground);
+        foreach (var button in new[] { new RectangleF(at(0.543f, 0.365f), new SizeF(body.Width * 0.068f, body.Height * 0.055f)),
+            new RectangleF(at(0.543f, 0.432f), new SizeF(body.Width * 0.068f, body.Height * 0.058f)) })
+            Ui.Fill(graphics, button, 2 * Scale, Theme.KeyOff, Theme.PictureBackground);
+        using (var pen = new Pen(Theme.Border, 1 * Scale))
+        {
+            float ring = body.Width * 0.014f;
+            var middle = at(0.578f, 0.388f);
+            graphics.DrawEllipse(pen, middle.X - ring, middle.Y - ring, 2 * ring, 2 * ring);
+        }
+        float logo = body.Width * 0.075f;
+        var palmMiddle = at(0.35f, 0.61f);
+        Logo.Paint(graphics, new RectangleF(palmMiddle.X - logo, palmMiddle.Y - logo, 2 * logo, 2 * logo), Theme.Border, Theme.KeyOff);
+    }
+
+    // The light strip, arching across behind the palm.
+    public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)
+    {
+        var at = Points(body);
+        using (var pen = new Pen(fill, body.Height * 0.016f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            graphics.DrawBezier(pen, at(0.33f, 0.776f), at(0.45f, 0.797f), at(0.65f, 0.806f), at(0.765f, 0.797f));
     }
 }
 

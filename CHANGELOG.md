@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- G502 X PLUS: Save to mouse keeps the light in the onboard profile, so it stays after a restart without G-Lite, and its buttons get the G502 X's names, from @LordWaffles42's report (#34). Untried on a real one.
+- G502 X, G502 X LIGHTSPEED and G502 X PLUS: their own picture, with the PLUS's light strip lit in the mouse's colour, instead of the older G502's (#34).
+
+### Fixed
+
+- G502 X PLUS: setting its light no longer stops the mouse from dimming and turning off its lights when idle. G-Lite now hands lighting control back to the mouse after a save and when the screen opens, instead of keeping it (#34).
+
 ## [0.1.14-beta] - 2026-12-05
 
 ### Added

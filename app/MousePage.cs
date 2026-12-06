@@ -398,8 +398,10 @@ class MousePage : DevicePage
         bool canBind = ready && state.ButtonCount > 0 && state.Buttons != null;
         if (!canBind && showingButtons) ShowView(false);
         PlaceView();
-        // The light as saved on the mouse when there's no record of it shows no effect, so the row says why.
+        // The light as saved on the mouse when there's no record of it shows no effect, so the row says why, naming an effect only a
+        // profile holds (State.SavedEffect).
         effectText.Hint.Text = LiveOnly ? "Live only: not saved to the mouse"
+            : lit && light == null && state.SavedEffect != null ? state.SavedEffect + ", as saved on the mouse"
             : lit && light == null ? "As saved on the mouse"
             : "";
         var effectNames = Effects.Select(info => info.Name).ToList();

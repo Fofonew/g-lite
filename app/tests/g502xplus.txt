@@ -4,6 +4,15 @@ open
   8060 fn0
   8060 fn1
   8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
   2121 fn0
   2121 fn1
   8100 fn2
@@ -29,12 +38,15 @@ open
   8100 fn5  00 00 00 10
   8100 fn5  01 01 00 10
   8100 fnB
-  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Sleep after=1 min [Revert (off)] [Save to mouse (off)] Turn off after=5 min
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Matches the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Off Brightness=100 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Sleep after=Mouse's default Turn off after=Mouse's default
 pick Sleep after 2 min
-  = status "Sleep timing changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Sleep after=2 min [Revert] [Save to mouse] Turn off after=5 min
+  = status "Sleep timing changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Off Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Sleep after=2 min Turn off after=Mouse's default
 pick Turn off after 1 h
-  = status "Sleep timing changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Sleep after=2 min [Revert] [Save to mouse] Turn off after=1 h
-press Save to mouse
+  = status "Sleep timing changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Off Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Sleep after=2 min Turn off after=1 h
+press Save to P1
   8100 fn2
   8100 fn5  00 01
   8100 fn5  00 01 00 10
@@ -53,22 +65,22 @@ press Save to mouse
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8100 fn6  00 01 00 00 00 FF
-  8100 fn7  01 02 02 20 03 B0 04 40 06 60 09 80 0C FF FF FF
-  8100 fn7  FF FF 00 12 FF FF FF FF FF FF FF FF 78 00 10 0E
+  8100 fn7  01 02 00 20 03 B0 04 40 06 60 09 B8 0B FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF 78 00 10 0E
   8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
   8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
-  8100 fn7  90 0A 00 00 90 03 00 00 90 04 00 00 FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  44 00 65 00 66 00 61 00 75 00 6C 00 74 00 FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  03 00 00 00 00 00 1F 40 00 00 00 03
-  8100 fn7  00 1F 40 00 00 00 FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 88 FB
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7
+  8100 fn7  00 00 00 00 00 00 10 00 00 00 00 00 00 20 64
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 02 7E 55
   8100 fn8
   8100 fn5  00 01
   8100 fn5  00 01 00 10
@@ -92,6 +104,15 @@ press Save to mouse
   8060 fn0
   8060 fn1
   8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
   2121 fn0
   2121 fn1
   8100 fn2
@@ -117,5 +138,116 @@ press Save to mouse
   8100 fn5  00 00 00 10
   8100 fn5  01 01 00 10
   8100 fnB
-  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Sleep after=2 min [Revert (off)] [Save to mouse (off)] Turn off after=1 h
-timeouts after the save: 78 00 10 0E
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Off Brightness=100 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Sleep after=2 min Turn off after=1 h
+pick Effect Static
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF FF FF 02 00 00 00 00 00 00 01
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Static <Color FFFFFF> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Sleep after=2 min Turn off after=1 h
+press Color FF2020
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF 20 20 02 00 00 00 00 00 00 01
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Static <Color FF2020> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Sleep after=2 min Turn off after=1 h
+press Save to P1
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 02 00 20 03 B0 04 40 06 60 09 B8 0B FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF 78 00 10 0E
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  01 FF 20 20 02
+  8100 fn7  00 00 00 00 00 00 01 7F 10 10 02
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 00 98 47
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Static <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Sleep after=2 min Turn off after=1 h
+pick View Bindings
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Thumb, front (G5)=Forward Thumb, back (G4)=Back Sniper (G6)=DPI shift Wheel tilt left=Scroll left Wheel tilt right=Scroll right Onboard profile=P1 [Revert (off)] [Save to P1 (off)] G9=Task Manager G8=Enter G7=Play or pause
+opened records 00 00 00 00 00 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 10 00 00 00 00 00 00 20 64 00 00, 00 00 00 00 00 00 00 00 00 00 00, flags 02, control 0, profile valid
+timeouts after the save: 78 00 10 0E, records 00 00 00 00 00 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 10 00 00 00 00 00 00 20 64 00 00, 00 00 00 00 00 00 00 00 00 00 00, flags 02, control 0, profile valid
+after Static records 01 FF 20 20 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, flags 00, control 0, profile valid

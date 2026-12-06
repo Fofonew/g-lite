@@ -201,8 +201,9 @@ static class Bindings
                     "Wheel tilt right", "Wheel tilt left"
                 }
             // The G502 X LIGHTSPEED's slots, from its factory bindings (docs/reports/g502x-409f.txt): Back, DPI shift, Forward, Scroll left
-            // and right, Cycle profile, DPI up and down.
-            : wpid == 0x409F
+            // and right, Cycle profile, DPI up and down. The G502 X PLUS's factory bindings are the same
+            // (docs/reports/g502xplus-4099-20261205-1415.txt).
+            : wpid == 0x409F || wpid == 0x4099
                 ? new[]
                 {
                     "Left button", "Right button", "Wheel click", "Thumb, back (G4)", "Sniper (G6)", "Thumb, front (G5)",

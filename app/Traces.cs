@@ -1519,8 +1519,9 @@ static class Traces
         }
     }
 
-    // Format 5, whose factory profile sets the timeouts (60 and 300, as the G502 X LIGHTSPEED's): the Power section, its times
-    // written in seconds, little-endian, at 0x1C and 0x1E.
+    // Format 5 (docs/reports/g502xplus-4099-20261205-1415.txt), whose factory profile sets the timeouts (60 and 300, as the G502 X
+    // LIGHTSPEED's): the Power section, its times written in seconds, little-endian, at 0x1C and 0x1E; the G502 X's button names;
+    // the light saved in the profile's 0x8071 records with the flags at 0xFC set to 0, and lighting control given back.
     static string G502XPlus()
     {
         var found = new FoundDevice
@@ -1529,13 +1530,23 @@ static class Traces
             Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2121, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 }
         };
         var device = FakeMouse.G502XPlus();
+        Func<string> records = () => "records " + string.Join(", ", new[] { 0xD0, 0xDB, 0xE6, 0xF1 }
+            .Select(at => BitConverter.ToString(device.Sectors[0x0001], at, 11).Replace("-", " ")))
+            + ", flags " + device.Sectors[0x0001][0xFC].ToString("X2") + ", control " + device.Control
+            + ", profile " + (MouseProtocol.Valid(device.Sectors[0x0001]) ? "valid" : "damaged") + "\n";
         using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
+            var opened = records();
             script.Pick("Sleep after", "2 min");
             script.Pick("Turn off after", "1 h");
-            script.Press("Save to mouse");
-            return script.Text + "timeouts after the save: "
-                + BitConverter.ToString(device.Sectors[1], MouseProtocol.TimeoutsAt, 4).Replace("-", " ") + "\n";
+            script.Press("Save to P1");
+            var timeouts = "timeouts after the save: "
+                + BitConverter.ToString(device.Sectors[1], MouseProtocol.TimeoutsAt, 4).Replace("-", " ") + ", " + records();
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Press("Save to P1");
+            script.Pick("View", "Bindings");
+            return script.Text + "opened " + opened + timeouts + "after Static " + records();
         }
     }
 

@@ -584,7 +584,8 @@ static class SelfTest
             Dpi = MouseProtocol.StagesOf(superlightBefore)[superlightDefault], Stage = superlightDefault, Sleep = 120, PowerOff = 3600
         }, 0);
         var g502xPlusTimed = MouseProtocol.Read(FakeMouse.G502XPlus());
-        Check(superlightState.Sleep == -1 && superlightState.PowerOff == -1 && g502xPlusTimed.Sleep == 60 && g502xPlusTimed.PowerOff == 300
+        Check(superlightState.Sleep == -1 && superlightState.PowerOff == -1 && g502xPlusTimed.Sleep == MouseProtocol.DefaultTimeout
+            && g502xPlusTimed.PowerOff == MouseProtocol.DefaultTimeout
             && BitConverter.ToString(timed, MouseProtocol.TimeoutsAt, 4) == "78-00-10-0E" && MouseProtocol.Valid(timed)
             && timed.Take(MouseProtocol.TimeoutsAt).SequenceEqual(superlightBefore.Take(MouseProtocol.TimeoutsAt))
             && timed.Skip(0x20).Take(0xFD - 0x20).SequenceEqual(superlightBefore.Skip(0x20).Take(0xFD - 0x20))
@@ -599,12 +600,35 @@ static class SelfTest
             new MouseSettings { Dpi = 1000, Stage = 1, Rate = 500, Buttons = g502xPlusState.Buttons });
         var fastRateBuild = MouseProtocol.Build(g502xPlusBefore, new MouseSettings { Dpi = 800, Stage = 1, Rate = 2000 }, 0);
         Check(g502xPlusState.Format == 5 && g502xPlusState.Savable && g502xPlusMouse.HasFactory && g502xPlusState.Zones.Count == 0
-            && BitConverter.ToString(g502xPlus.Sectors[1], 0, 7) == "02-01-02-20-03-E8-03"
-            && g502xPlus.Sectors[1][0x12] == 0x00 && g502xPlus.Sectors[1][0x13] == 0x12
+            && BitConverter.ToString(g502xPlus.Sectors[1], 0, 7) == "02-01-00-20-03-E8-03"
             && g502xPlus.Sectors[1].Skip(0x0D).Take(0xFD - 0x0D).SequenceEqual(g502xPlusBefore.Skip(0x0D).Take(0xFD - 0x0D))
             && fastRateBuild[0] == g502xPlusBefore[0],
             "a format 5 mouse (the G502 X PLUS) saves format 3's fields, keeps the write counter at 0x12 and its LED records, and a rate "
                 + "above 1000 Hz leaves the interval byte alone");
+        var g502xPlusRed = new MouseLight { Effect = 0x01, Color = 0xFF0000, Bright = 100 };
+        var g502xPlusLit = MouseProtocol.Build(g502xPlusBefore, new MouseSettings { Dpi = 1600, Stage = 2, Light = g502xPlusRed }, 0,
+            g502xPlusState.Clusters, true);
+        var g502xPlusUnflagged = MouseProtocol.Build(g502xPlusBefore, new MouseSettings { Dpi = 1600, Stage = 2, Light = g502xPlusRed }, 0,
+            g502xPlusState.Clusters);
+        Check(g502xPlusState.SavesRgbLight && g502xPlusState.Light != null && g502xPlusState.Light.Effect == 0x00
+            && MouseProtocol.Valid(g502xPlusLit)
+            && BitConverter.ToString(g502xPlusLit, 0xD0, 0x2D) == "01-FF-00-00-02-00-00-00-00-00-00-" + string.Join("-", Enumerable.Repeat("00", 11))
+                + "-01-7F-00-00-02-00-00-00-00-00-00-" + string.Join("-", Enumerable.Repeat("00", 11)) + "-00"
+            && g502xPlusLit.Take(0xD0).SequenceEqual(g502xPlusBefore.Take(0xD0))
+            && g502xPlusUnflagged[0xFC] == g502xPlusBefore[0xFC] && g502xPlusBefore[0xFC] == 0x02,
+            "a format 5 save on a 0x8071 mouse (the G502 X PLUS) writes the light's records and half copy and, told to, the flags at "
+                + "0xFC to 0, as on formats 6 to 8 (OMM); profile 1's Off reads from 0xD0");
+        var factoryLit = FakeMouse.G502XPlus();
+        factoryLit.Sectors[1] = (byte[])factoryLit.Sectors[2].Clone();
+        var factoryLitBefore = (byte[])factoryLit.Sectors[1].Clone();
+        var factoryLitMouse = new HidppMouse();
+        var factoryLitState = factoryLitMouse.Read(factoryLit);
+        factoryLitMouse.Save(factoryLit, factoryLitState, factoryLitBefore,
+            new MouseSettings { Dpi = 1000, Stage = 1, Rate = 500, Buttons = factoryLitState.Buttons });
+        Check(factoryLitState.Light == null && factoryLitState.SavedEffect == "Pulsar Point"
+            && factoryLit.Sectors[1].Skip(0xD0).Take(0x2D).SequenceEqual(factoryLitBefore.Skip(0xD0).Take(0x2D)),
+            "a G502 X PLUS profile holding the factory light (0x0F at 0xD0) names it, and a save that doesn't change the light keeps "
+                + "its records and flags");
         var proX2 = MouseProtocol.Read(FakeMouse.ProX2());
         Check(new FoundDevice { Name = "PRO X SUPERLIGHT 2", Kind = "mouse", Features = new[] { 0x2202, 0x8061 } }.IsMouse
             && proX2.Dpi == 800 && proX2.Dpis.First() == 100 && proX2.Dpis.Last() == 32000 && proX2.Dpis.Length == 639
