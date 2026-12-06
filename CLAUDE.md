@@ -94,3 +94,4 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - When asked for a review, use a new independent subagent that gets the diff and files.
 - Don't add NuGet packages or other dependencies.
 - Add, read and update todos in docs/TODO.md
+- Look in research notes when working on a new task.
