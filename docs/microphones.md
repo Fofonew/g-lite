@@ -18,7 +18,7 @@ From @LordWaffles42's report (#36, [reports/yetiorb-0ad5-20261205-1420.txt](repo
 
 ## Yeti GX
 
-From [hicham-bouchikhi/yeti-gx-linux](https://github.com/hicham-bouchikhi/yeti-gx-linux) (MIT, from G HUB captures, checked on a real GX, USB 046D:0AFC, firmware 2.00). HeadsetControl lists 0AFC among the PRO X 2's ids too, so G-Lite tells the GX by 0x8370, not its id.
+From [hicham-bouchikhi/yeti-gx-linux](https://github.com/hicham-bouchikhi/yeti-gx-linux) (MIT, from G HUB captures, checked on a real GX, USB 046D:0AFC, firmware 2.00). HeadsetControl lists 0AFC among the PRO X 2's ids too, so G-Lite tells the GX by 0x8370, not its id, and a device with sidetone (0x8300) keeps the headset screen.
 
 - Features: 0x0001, 0x0003, 0x0005, 0x0011, 0x00C2, 0x1602, 0x180A, 0x1E81, 0x4610, 0x8040, 0x8071, 0x8081, 0x8370.
 - 0x8370, microphone settings: fn 2 `00 <field>` reads a field, answering `00 <field> <type> <value>`; fn 3 `00 <field> <value>` writes one. Field 0 is mute (0 muted, 1 not), 1 the gain (0 to 100), 2 Smart Audio Lock read (0 off, 1 on), 5 Smart Audio Lock written (06 off, 07 on). Fields 3 and 4 answer an error.
@@ -40,7 +40,7 @@ G-Lite draws them from the microphone's own sound, marked Stream in the Effect l
 - **Voice color**: the quiet colour turning into the loud one.
 - **Voice meter**: the clusters lit one after the other, from the quiet colour to the loud one (two clusters or more).
 
-The microphone is opened through waveIn by its name in Windows (`MicrophoneCapture.Find`, 48 kHz mono, four 50 ms buffers); when Windows doesn't list it by name, the default microphone, and the Sensitivity row says so. Every 50 ms, the loudest buffer's RMS in dB maps to a level through a 30 dB window (-45 to -15 dB at sensitivity 50, 20 dB lower at 100); the level rises at once and falls at 2.5 a second, and a frame goes out only when it moves a 2% step, all of it every 2 s, as Static on the clusters whose colour changed (`MicProtocol.Frame`, checked in SelfTest). Windows shows the microphone in use while one runs.
+The microphone is opened through waveIn by its name in Windows (`MicrophoneCapture.Find`, 48 kHz mono, four 50 ms buffers); when Windows doesn't list it by name, the default microphone, and the Sensitivity row says so. Every 50 ms, the loudest buffer's RMS in dB maps to a level through a 30 dB window (-45 to -15 dB at sensitivity 50, 20 dB lower at 100); the level rises at once and falls at 2.5 a second, and a frame goes out only when it moves a 2% step, all of it every 2 s, as Static on the clusters whose colour changed (`MicProtocol.Frame`, checked in SelfTest). Windows shows the microphone in use while one runs. A frame that times out drops the connection; the next ticks read the microphone again, at most every 3 s, and the effect goes on.
 
 ## To try on a real one
 

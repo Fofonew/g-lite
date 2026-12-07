@@ -93,12 +93,12 @@ class FoundDevice
     }
     public bool IsLight { get { return IsLitra && Has(0x1990); } }
     // The Logitech G microphones on HID++ (docs/microphones.md): the Yeti Orb by its USB id (0AD5, #36), the Yeti GX by its microphone
-    // settings (0x8370).
+    // settings (0x8370); a headset (0x8300) keeps its own screen.
     public bool IsMicrophone
     {
         get
         {
-            return Index == 0xFF
+            return Index == 0xFF && !Has(0x8300)
                 && (Has(0x8370) || (Has(0x8071) && Path != null && Regex.IsMatch(Path, @"PID_0AD5", RegexOptions.IgnoreCase)));
         }
     }

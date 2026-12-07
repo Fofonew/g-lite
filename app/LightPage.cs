@@ -498,7 +498,7 @@ class LightPage : DevicePage
         {
             try { LitraProtocol.Colors(hidpp, frame, true); framed = frame; }
             finally { framing = false; }
-        }, null, message => { framed = null; });
+        }, null, message => { framing = false; framed = null; });
     }
 
     void Tick()
@@ -519,7 +519,7 @@ class LightPage : DevicePage
         {
             try { LitraProtocol.Colors(hidpp, frame, true); framed = frame; }
             finally { framing = false; }
-        }, null, message => { framed = null; });
+        }, null, message => { framing = false; framed = null; });
     }
 
     void Snap()

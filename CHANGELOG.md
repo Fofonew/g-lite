@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- Litra Beam LX: Breathe, Cycle, Wave and the Screen effect no longer stop for good when the light couldn't be reached for a moment.
 - G502 X PLUS: setting its light no longer stops the mouse from dimming and turning off its lights when idle. G-Lite now hands lighting control back to the mouse after a save and when the screen opens, instead of keeping it (#34).
 
 ## [0.1.14-beta] - 2026-12-05

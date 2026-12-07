@@ -62,7 +62,7 @@ class MicrophoneCapture : IDisposable
     public MicrophoneCapture(int device, int buffers, int bufferBytes)
     {
         var format = new Format { Tag = 1, Channels = 1, Rate = 48000, Bits = 16, Align = 2, Bytes = 96000 };
-        var id = device < 0 ? new IntPtr((long)uint.MaxValue) : (IntPtr)device;
+        var id = (IntPtr)device;
         int result = waveInOpen(out handle, id, ref format, IntPtr.Zero, IntPtr.Zero, 0);
         if (result != 0) throw new InvalidOperationException("Couldn't open the microphone (error " + result + ")");
         headers = new IntPtr[buffers];

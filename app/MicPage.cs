@@ -69,7 +69,7 @@ class MicPage : DevicePage
         voiceTimer = new Timer { Interval = 50 };
     readonly Stopwatch clock = Stopwatch.StartNew();
     MicrophoneCapture capture;
-    DateTime captureRetry, voiceRefresh;
+    DateTime captureRetry, voiceRefresh, reloadAt;
     string captureProblem;
     double voiceLevel, voiceClock;
     // The colours each cluster shows from G-Lite's last voice frame; null when they aren't known. Written on the device queue.
@@ -228,7 +228,8 @@ class MicPage : DevicePage
         LogUserAction(what);
         MicSettings read = null;
         RunOnDevice(hidpp => { write(hidpp); read = MicProtocol.ReadSettings(hidpp); },
-            () => { settings = read; RefreshControls(); });
+            () => { settings = read; RefreshControls(); },
+            message => { ShowError(message); RefreshControls(); });
     }
 
     void SendGain()
@@ -292,7 +293,12 @@ class MicPage : DevicePage
         var deviceState = state;
         var want = light;
         if (IsDisposed || framing || deviceState == null || !want.Voice) return;
-        if (!ready) { voiceTimer.Stop(); StopCapture(); return; }
+        // A frame that timed out drops the connection (Lost): the microphone is read again, at most every 3 s, and the effect goes on.
+        if (!ready)
+        {
+            if (!reading && DateTime.UtcNow >= reloadAt) { reloadAt = DateTime.UtcNow.AddSeconds(3); Load(); }
+            return;
+        }
         if (capture == null)
         {
             if (DateTime.UtcNow < captureRetry) return;
@@ -327,7 +333,7 @@ class MicPage : DevicePage
         {
             try { MicProtocol.SetColors(hidpp, deviceState, frame, shown); shownColors = frame; }
             finally { framing = false; }
-        }, null, message => { shownColors = null; voiceSent = -1; });
+        }, null, message => { framing = false; shownColors = null; voiceSent = -1; });
     }
 
     protected override void ClearStatus()
@@ -446,6 +452,7 @@ class MicPage : DevicePage
         }, () =>
         {
             reading = false;
+            framing = false;
             state = read;
             micFeature = readFeature;
             settings = read.Settings;
