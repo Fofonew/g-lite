@@ -821,22 +821,24 @@ class ColorRow
 
     public ColorRow(Control parent, int y) : this(parent, 10, y, false) { }
 
-    // x is where the row starts at its widest; a right-aligned row ends at x + Widest.
-    public ColorRow(Control parent, int x, int y, bool alignRight)
+    // x is where the row starts at its widest; a right-aligned row ends at x + Widest. noun names the swatches ("Color FF2020",
+    // "Your color"), apart when a screen has two rows.
+    public ColorRow(Control parent, int x, int y, bool alignRight, string noun = "color")
     {
+        string named = char.ToUpper(noun[0]) + noun.Substring(1);
         this.parent = parent;
         rightAligned = alignRight;
         for (int i = 0; i < Swatches.Length; i++)
         {
             int color = Swatches[i];
             swatches[i] = Ui.Add(parent,
-                new Swatch { Fill = Color.FromArgb(color | unchecked((int)0xFF000000)), AccessibleName = "Color " + color.ToString("X6") },
+                new Swatch { Fill = Color.FromArgb(color | unchecked((int)0xFF000000)), AccessibleName = named + " " + color.ToString("X6") },
                 x + i * 36, y, Size, Size);
             swatches[i].Click += (s, e) => Pick(color);
         }
-        custom = Ui.Add(parent, new Swatch { AccessibleName = "Your color" }, x + Swatches.Length * 36, y, Size, Size);
+        custom = Ui.Add(parent, new Swatch { AccessibleName = "Your " + noun }, x + Swatches.Length * 36, y, Size, Size);
         custom.Click += (s, e) => { if (lastCustom >= 0) Pick(lastCustom); };
-        more = Ui.Add(parent, new Swatch { AccessibleName = "Pick a color" }, x + (Swatches.Length + (alignRight ? 1 : 0)) * 36, y,
+        more = Ui.Add(parent, new Swatch { AccessibleName = "Pick a " + noun }, x + (Swatches.Length + (alignRight ? 1 : 0)) * 36, y,
             Size, Size);
         more.Click += (s, e) => Choose();
     }

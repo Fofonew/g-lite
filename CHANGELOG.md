@@ -4,8 +4,14 @@
 
 ### Added
 
+- Yeti Orb and Yeti GX: a microphone screen. The light's own effects (Off, Static, Breathe, Cycle) and three voice effects that follow your voice: Voice brightness, Voice color (from a quiet colour to a loud one) and Voice meter (the light zones lit one after the other). On the Yeti GX, mute, gain and Smart Audio Lock too. From @LordWaffles42's report (#36), [lumen](https://github.com/orhunakkan/lumen) and [yeti-gx-linux](https://github.com/hicham-bouchikhi/yeti-gx-linux). Experimental, untried on a real one.
 - G502 X PLUS: Save to mouse keeps the light in the onboard profile, so it stays after a restart without G-Lite, and its buttons get the G502 X's names, from @LordWaffles42's report (#34). Untried on a real one.
 - G502 X, G502 X LIGHTSPEED and G502 X PLUS: their own picture, with the PLUS's light strip lit in the mouse's colour, instead of the older G502's (#34).
+
+### Changed
+
+- The effects G-Lite draws frame by frame are marked Stream instead of Live in the Effect list. The mouse's Each LED, set but not saved, stays Live.
+- Device reports read only as many 0x8071 light clusters as the device counts.
 
 ### Fixed
 

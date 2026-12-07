@@ -351,6 +351,12 @@ static class Icons
                     graphics.DrawEllipse(pen, 9, 11.5f, 6, 6);
                     graphics.FillEllipse(brush, 11, 6, 2, 2);
                     break;
+                case "microphone":
+                    using (var path = Ui.Round(new RectangleF(9, 3, 6, 11), 3)) graphics.DrawPath(pen, path);
+                    graphics.DrawArc(pen, 6, 7, 12, 10, 0, 180);
+                    graphics.DrawLine(pen, 12, 17, 12, 21);
+                    graphics.DrawLine(pen, 9, 21, 15, 21);
+                    break;
                 case "light":
                     using (var path = Ui.Round(new RectangleF(3, 4, 18, 6), 2)) graphics.DrawPath(pen, path);
                     graphics.DrawLine(pen, 12, 10, 12, 20);

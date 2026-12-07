@@ -37,8 +37,10 @@ class MicrophoneCapture : IDisposable
 
     static readonly int Size = Marshal.SizeOf(typeof(Header));
     static readonly int FlagsAt = (int)Marshal.OffsetOf(typeof(Header), "Flags");
+    static readonly int RecordedAt = (int)Marshal.OffsetOf(typeof(Header), "Recorded");
     IntPtr handle;
-    readonly IntPtr[] headers = new IntPtr[2];
+    readonly IntPtr[] headers;
+    short[] samples = new short[0];
 
     public static int Find(string name)
     {
@@ -54,19 +56,46 @@ class MicrophoneCapture : IDisposable
         return -1;
     }
 
-    public MicrophoneCapture(int device)
+    public MicrophoneCapture(int device) : this(device, 2, 48000) { }
+
+    // device -1: Windows' default microphone (WAVE_MAPPER). 48 kHz mono, 16 bits: bufferBytes 4800 is 50 ms.
+    public MicrophoneCapture(int device, int buffers, int bufferBytes)
     {
         var format = new Format { Tag = 1, Channels = 1, Rate = 48000, Bits = 16, Align = 2, Bytes = 96000 };
-        int result = waveInOpen(out handle, (IntPtr)device, ref format, IntPtr.Zero, IntPtr.Zero, 0);
-        if (result != 0) throw new InvalidOperationException("Couldn't open the headset's microphone (error " + result + ")");
+        var id = device < 0 ? new IntPtr((long)uint.MaxValue) : (IntPtr)device;
+        int result = waveInOpen(out handle, id, ref format, IntPtr.Zero, IntPtr.Zero, 0);
+        if (result != 0) throw new InvalidOperationException("Couldn't open the microphone (error " + result + ")");
+        headers = new IntPtr[buffers];
         for (int i = 0; i < headers.Length; i++)
         {
             headers[i] = Marshal.AllocHGlobal(Size);
-            Marshal.StructureToPtr(new Header { Data = Marshal.AllocHGlobal(48000), Length = 48000 }, headers[i], false);
+            Marshal.StructureToPtr(new Header { Data = Marshal.AllocHGlobal(bufferBytes), Length = bufferBytes }, headers[i], false);
             waveInPrepareHeader(handle, headers[i], Size);
             waveInAddBuffer(handle, headers[i], Size);
         }
         waveInStart(handle);
+    }
+
+    // The loudest of the buffers recorded since the last call, as its RMS in dB below full scale, and the buffers queued again;
+    // null when none was recorded.
+    public double? Loudest()
+    {
+        double? loudest = null;
+        foreach (var header in headers)
+        {
+            int flags = Marshal.ReadInt32(header, FlagsAt);
+            if ((flags & 1) == 0) continue;
+            int count = Marshal.ReadInt32(header, RecordedAt) / 2;
+            if (samples.Length < count) samples = new short[count];
+            Marshal.Copy(Marshal.ReadIntPtr(header), samples, 0, count);
+            double sum = 0;
+            for (int i = 0; i < count; i++) sum += (double)samples[i] * samples[i];
+            double decibels = count == 0 ? -100 : 10 * Math.Log10(sum / count / (32768.0 * 32768.0) + 1e-10);
+            if (loudest == null || decibels > loudest) loudest = decibels;
+            Marshal.WriteInt32(header, FlagsAt, flags & ~1);
+            waveInAddBuffer(handle, header, Size);
+        }
+        return loudest;
     }
 
     public void RequeueBuffers()

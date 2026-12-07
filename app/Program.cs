@@ -472,6 +472,7 @@ class MainWindow : Form
                     ((MousePage)page).Heard(report[2], report[3] >> 4);
                 if (sender != null && pages.TryGetValue(sender.Key, out page) && page is KeyboardPage)
                     ((KeyboardPage)page).Heard(report[2], report[3] >> 4);
+                if (sender != null && pages.TryGetValue(sender.Key, out page) && page is MicPage) ((MicPage)page).Heard(report);
                 return;
             }
             var now = new FoundDevice { Name = device.Name, BatteryId = device.BatteryId };
@@ -550,7 +551,8 @@ class MainWindow : Form
             item.Level = device.Level;
             item.Value = device.BatteryText;
             item.Icon = device.IsG560 ? "speaker"
-                : device.Kind == "light" || device.Kind == "keyboard" || device.Kind == "mouse" || device.Kind == "headset" ? device.Kind
+                : device.Kind == "light" || device.Kind == "keyboard" || device.Kind == "mouse" || device.Kind == "headset"
+                    || device.Kind == "microphone" ? device.Kind
                 : "device";
             item.AccessibleName = device.ShortName;
             item.Location = new Point(S(10), S(y));

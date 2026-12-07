@@ -1,0 +1,98 @@
+open
+  8071 fn0  FF FF
+  8071 fn0  00 FF
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  01 FF
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  02 FF
+  8071 fn0  02
+  8071 fn0  02 01
+  8071 fn0  02 02
+  8071 fn0  02 03
+  8071 fn0  03 FF
+  8071 fn0  03
+  8071 fn0  03 01
+  8071 fn0  03 02
+  8071 fn0  03 03
+  = status "" [Report] G-Lite preset=– [New…] […] Effect=- Speed=79 (off) Sensitivity=50 (off) [Revert (off)]
+pick Effect Static
+  8071 fn1  00 01 FF FF FF 00 00 00 00 00 00 00 01
+  8071 fn1  01 01 FF FF FF 00 00 00 00 00 00 00 01
+  8071 fn1  02 01 FF FF FF 00 00 00 00 00 00 00 01
+  8071 fn1  03 01 FF FF FF 00 00 00 00 00 00 00 01
+  = status "Light set by G-Lite, not saved to the microphone" [Report] G-Lite preset=– [New…] […] Effect=Static <Color FFFFFF> Speed=79 (off) Sensitivity=50 (off) [Revert (off)]
+press Color FF2020
+  8071 fn1  00 01 FF 20 20 00 00 00 00 00 00 00 01
+  8071 fn1  01 01 FF 20 20 00 00 00 00 00 00 00 01
+  8071 fn1  02 01 FF 20 20 00 00 00 00 00 00 00 01
+  8071 fn1  03 01 FF 20 20 00 00 00 00 00 00 00 01
+  = status "Light set by G-Lite, not saved to the microphone" [Report] G-Lite preset=– [New…] […] Effect=Static <Color FF2020> Speed=79 (off) Sensitivity=50 (off) [Revert (off)]
+pick Effect Breathe
+  8071 fn1  00 02 FF 20 20 13 88 00 64 00 00 00 01
+  8071 fn1  01 02 FF 20 20 13 88 00 64 00 00 00 01
+  8071 fn1  02 02 FF 20 20 13 88 00 64 00 00 00 01
+  8071 fn1  03 02 FF 20 20 13 88 00 64 00 00 00 01
+  = status "Light set by G-Lite, not saved to the microphone" [Report] G-Lite preset=– [New…] […] Effect=Breathe <Color FF2020> Speed=79 Sensitivity=50 (off) [Revert (off)]
+slide Speed 80
+  8071 fn1  00 02 FF 20 20 12 C0 00 64 00 00 00 01
+  8071 fn1  01 02 FF 20 20 12 C0 00 64 00 00 00 01
+  8071 fn1  02 02 FF 20 20 12 C0 00 64 00 00 00 01
+  8071 fn1  03 02 FF 20 20 12 C0 00 64 00 00 00 01
+  = status "Light set by G-Lite, not saved to the microphone" [Report] G-Lite preset=– [New…] […] Effect=Breathe <Color FF2020> Speed=80 Sensitivity=50 (off) [Revert (off)]
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Light set by G-Lite, not saved to the microphone" [Report] [Save] [Cancel] Effect=Breathe <Color FF2020> Speed=80 Sensitivity=50 (off) [Revert (off)]
+type Calm
+  = status "Light set by G-Lite, not saved to the microphone" [Report] [Save] [Cancel] Effect=Breathe <Color FF2020> Speed=80 Sensitivity=50 (off) [Revert (off)]
+press Save
+  = status "Saved the preset Calm" [Report] G-Lite preset=Calm [Update (off)] […] Effect=Breathe <Color FF2020> Speed=80 Sensitivity=50 (off) [Revert (off)]
+pick Effect Voice meter
+  = status "Voice meter: G-Lite runs it, so it stops if you quit G-Lite" [Report] G-Lite preset=Calm • [Update] […] Effect=Voice meter <Color FF2020> <Loud color FF2020> Speed=80 (off) Sensitivity=50 [Revert]
+press Loud color 30D050
+  = status "Voice meter: G-Lite runs it, so it stops if you quit G-Lite" [Report] G-Lite preset=Calm • [Update] […] Effect=Voice meter <Color FF2020> <Loud color 30D050> Speed=80 (off) Sensitivity=50 [Revert]
+slide Sensitivity 70
+  = status "Voice meter: G-Lite runs it, so it stops if you quit G-Lite" [Report] G-Lite preset=Calm • [Update] […] Effect=Voice meter <Color FF2020> <Loud color 30D050> Speed=80 (off) Sensitivity=70 [Revert]
+pick G-Lite preset –
+  = status "Voice meter: G-Lite runs it, so it stops if you quit G-Lite" [Report] G-Lite preset=– [New…] […] Effect=Voice meter <Color FF2020> <Loud color 30D050> Speed=80 (off) Sensitivity=70 [Revert (off)]
+pick G-Lite preset Calm
+  = status "Voice meter: G-Lite runs it, so it stops if you quit G-Lite" [Report] G-Lite preset=Calm • [Update] […] Effect=Voice meter <Color FF2020> <Loud color 30D050> Speed=80 (off) Sensitivity=70 [Revert]
+pick Effect Off
+  8071 fn1  00 00 00 00 00 00 00 00 00 00 00 00 01
+  8071 fn1  01 00 00 00 00 00 00 00 00 00 00 00 01
+  8071 fn1  02 00 00 00 00 00 00 00 00 00 00 00 01
+  8071 fn1  03 00 00 00 00 00 00 00 00 00 00 00 01
+  = status "Light set by G-Lite, not saved to the microphone" [Report] G-Lite preset=Calm • [Update] […] Effect=Off Speed=80 (off) Sensitivity=70 (off) [Revert]
+restart
+open
+  8071 fn0  FF FF
+  8071 fn0  00 FF
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  01 FF
+  8071 fn0  01
+  8071 fn0  01 01
+  8071 fn0  01 02
+  8071 fn0  01 03
+  8071 fn0  02 FF
+  8071 fn0  02
+  8071 fn0  02 01
+  8071 fn0  02 02
+  8071 fn0  02 03
+  8071 fn0  03 FF
+  8071 fn0  03
+  8071 fn0  03 01
+  8071 fn0  03 02
+  8071 fn0  03 03
+  8071 fn1  00 00 00 00 00 00 00 00 00 00 00 00 01
+  8071 fn1  01 00 00 00 00 00 00 00 00 00 00 00 01
+  8071 fn1  02 00 00 00 00 00 00 00 00 00 00 00 01
+  8071 fn1  03 00 00 00 00 00 00 00 00 00 00 00 01
+  = status "Light set by G-Lite, not saved to the microphone" [Report] G-Lite preset=Calm • [Update] […] Effect=Off Speed=80 (off) Sensitivity=70 (off) [Revert]

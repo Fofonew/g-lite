@@ -92,7 +92,17 @@ class FoundDevice
         get { return Name.ToUpper().Contains("LITRA") || (Path != null && Regex.IsMatch(Path, @"PID_C90[0-3]", RegexOptions.IgnoreCase)); }
     }
     public bool IsLight { get { return IsLitra && Has(0x1990); } }
-    public bool IsG { get { return LooksG(Name) || IsLitra || WirelessId == 0x405F; } }
+    // The Logitech G microphones on HID++ (docs/microphones.md): the Yeti Orb by its USB id (0AD5, #36), the Yeti GX by its microphone
+    // settings (0x8370).
+    public bool IsMicrophone
+    {
+        get
+        {
+            return Index == 0xFF
+                && (Has(0x8370) || (Has(0x8071) && Path != null && Regex.IsMatch(Path, @"PID_0AD5", RegexOptions.IgnoreCase)));
+        }
+    }
+    public bool IsG { get { return LooksG(Name) || IsLitra || WirelessId == 0x405F || IsMicrophone; } }
     public bool IsHeadset { get { return Kind == "headset" && Has(0x8300); } }
     public bool HasAutoOff
     {

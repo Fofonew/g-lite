@@ -801,6 +801,28 @@ static class SelfTest
         Check(new FoundDevice { Name = "Litra Beam LX", Features = new[] { 0x1990 } }.IsLight
             && new FoundDevice { Path = @"\?\hid#vid_046d&pid_c903&col02", Features = new[] { 0x1990 } }.IsLight
             && !new FoundDevice { Name = "Litra Beam LX" }.IsLight, "a Litra is found by its name or product id, with its light feature");
+        Check(DeviceTable.For(new FoundDevice { Name = "888-000535", Index = 0xFF, Path = @"\?\hid#vid_046d&pid_0ad5&mi_02",
+                    Features = new[] { 0x8071 } }).Screen == typeof(MicPage)
+            && DeviceTable.For(new FoundDevice { Name = "Yeti GX", Index = 0xFF, Features = new[] { 0x8071, 0x8370 } }).Screen
+                == typeof(MicPage)
+            && !new FoundDevice { Name = "888-000535", Index = 0xFF, Features = new[] { 0x8071 } }.IsMicrophone,
+            "the Yeti Orb is found by its USB id, the Yeti GX by its microphone settings");
+        Check(MicProtocol.Level(-45, 50) == 0 && MicProtocol.Level(-15, 50) == 1 && MicProtocol.Level(-30, 50) == 0.5
+            && MicProtocol.Level(-65, 100) == 0 && MicProtocol.Level(-30, 0) == 0,
+            "a voice level is a 30 dB window, lower with more sensitivity");
+        var voice = new MicLight { Effect = MicLight.VoiceMeter, Color = 0x0000FF, Loud = 0xFF0000 };
+        Check(MicProtocol.Frame(voice, 0.5, 4).SequenceEqual(new[] { 0x0000FF, 0x5500AA, 0, 0 })
+            && MicProtocol.Frame(voice, 0.625, 4)[2] == 0x55002A
+            && MicProtocol.Frame(new MicLight { Effect = MicLight.VoiceColor, Color = 0x0000FF, Loud = 0xFF0000 }, 0.5, 2)
+                .SequenceEqual(new[] { 0x800080, 0x800080 })
+            && MicProtocol.Frame(new MicLight { Effect = MicLight.VoiceBrightness, Color = 0xFF8000 }, 0.5, 1)[0] == 0x804000,
+            "voice frames: the meter lights clusters in turn from the quiet colour to the loud one");
+        Check(BitConverter.ToString(MicProtocol.Parameters(0x0A, 0x102030, 1000)) == "10-20-30-03-E8-00-64-00-00-00"
+            && BitConverter.ToString(MicProtocol.Parameters(0x03, 0, 8000)) == "00-00-00-00-00-1F-40-64-00-00",
+            "a microphone's Breathe and Cycle as lumen sends them");
+        Check(MicLight.FromText(new MicLight { Effect = MicLight.VoiceColor, Color = 0x123456 }.ToText()).Color == 0x123456
+            && MicLight.FromText("101,123456,FF2020,5000,50").Effect == MicLight.VoiceColor && MicLight.FromText("1,2") == null,
+            "a microphone's light is kept as text");
         Check(DeviceTable.For(new FoundDevice { Name = "MX Master 3", Kind = "mouse", Features = new[] { 0x2201, 0x8100 } })
                 == DeviceTable.Other
             && DeviceTable.For(new FoundDevice { Name = "G Pro Wireless Gaming Mouse", Kind = "mouse", Features = new[] { 0x2201 } }).Screen

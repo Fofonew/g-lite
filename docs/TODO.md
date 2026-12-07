@@ -46,6 +46,13 @@ G HUB has these for the G Pro Wireless (4079, firmware 15.2.26) and G-Lite doesn
 
 G HUB's screen also shows Button layout (which side buttons are fitted, four pictures) and "Restore all profile slots to default".
 
+## Microphones
+
+- Yeti Orb and Yeti GX ([microphones.md](microphones.md), #36): built, untried. From the reporter: whether the Orb takes 0x8071 fn 1 without software control, which cluster is where (the meter lights them by index), and whether the voice effects feel right (sensitivity window, fall speed).
+- Save to microphone: the Orb's clusters say they can store an effect (byte 6 of fn 0's cluster info is 1). Try flags 0x03 on Save, never on each change.
+- The Yeti GX: a report, for its clusters, its 0x8040 brightness (not on the screen yet) and its 0x8081 LEDs (a finer meter).
+- The Yeti Studio and other Logitech G microphones: a report each.
+
 ## Other Logitech devices from Solaar's and OpenLogi's dumps
 
 Solaar's `docs/devices` has 131 dumps of real devices; [research/solaar-feature-evidence.md](research/solaar-feature-evidence.md) covers only its G devices. The other 86 (MX Keys, MX Keys Mini, MX Anywhere 3, MX Vertical, LIFT, MX Master 4, the original K380, K780, K850, Pop Keys, ERGO M575, M720, Signature M550, older K and M models) list each feature with its version, each 0x1B04 control with its flags and groups, and each setting's value. They're Solaar's decoded text, not bytes, and GPL: facts only. OpenLogi's `fixtures/devices` has raw bytes (MIT/Apache) for 19 devices, the same seven calls each; not used yet: the MX Keys for Mac, Pop Icon Keys, MX Ergo and MX Master 4.

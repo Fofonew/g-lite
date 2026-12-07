@@ -29,7 +29,7 @@ If Windows says it protected your PC, click **More info**, then **Run anyway**. 
 
 - **Saved to the device** (the G515 and mice, with **Save to keyboard** or **Save to mouse**): stays on the device, even without G-Lite or on another PC.
 - **Set on the device, not saved** (the G915, G915 TKL and G815 until you save, the G213, G413, G512 X 75, G510, G19 and the other keyboards G-Lite can't save to, the G560, the Litra colours): stays until the device sleeps or turns off. G-Lite sets it again when it starts.
-- **Run by G-Lite** (the effects marked Live: Screen, and on keyboards with per-key lighting Starlight, Echo, Audio, Rain, Fire and Aurora; Audio on the older keyboards; the G510's and G19's Breathe and Cycle; the Litra's Breathe, Cycle and Wave): keeps going while G-Lite runs, in the tray too, and stops if you quit it.
+- **Run by G-Lite** (the effects marked Stream: Screen, and on keyboards with per-key lighting Starlight, Echo, Audio, Rain, Fire and Aurora; Audio on the older keyboards; the G510's and G19's Breathe and Cycle; the Litra's Breathe, Cycle and Wave): keeps going while G-Lite runs, in the tray too, and stops if you quit it.
 
 The preset you picked on each device is picked again when G-Lite starts, and set on the device if it no longer has it, like a G515 or mouse whose preset wasn't saved to it.
 
@@ -93,6 +93,13 @@ The preset you picked on each device is picked again when G-Lite starts, and set
 | Device | Connection | Status | What G-Lite can do |
 |---|---|---|---|
 | Litra Beam LX, Beam and Glow | USB | Untested | Front light on and off, brightness and colour temperature. On the Beam LX, the back light: on and off, brightness, Static, Breathe, Cycle, Wave and the Screen effect, with a colour for all seven zones or each one, and a live picture of the light. Profiles. See [docs/Litra.md](docs/Litra.md). |
+
+### Microphones
+
+| Device | Connection | Status | What G-Lite can do |
+|---|---|---|---|
+| Yeti Orb | USB | Untested | The light: Off, Static, Breathe and Cycle, and voice effects that follow your voice (brightness, a colour from quiet to loud, a meter across its four light zones). Set again when G-Lite starts. See [docs/microphones.md](docs/microphones.md). |
+| Yeti GX | USB | Untested | Mute, gain and Smart Audio Lock, and the light as on the Yeti Orb. See [docs/microphones.md](docs/microphones.md). |
 
 **Works** means tried on the real device. **Partial** means tried on the real device, with some of its features not done yet. **Untested** means built from documentation and reports, and not yet tried on the real device. Devices that aren't saved to are set again by G-Lite each time it starts.
 
@@ -161,6 +168,8 @@ Reports help the most, and need no code. To build G-Lite, add a device or send a
 - [hidpp](https://github.com/cvuchener/hidpp) and [g500](https://github.com/cvuchener/g500) (GPL-3.0) by Clément Vuchener. The HID++ 1.0 mice: the G9x, G500, G500s, G700, G700s, G9 and G5's DPI units, profile layouts, memory and write rules. Facts only, no code. See [docs/G9x.md](docs/G9x.md).
 - [g502-hub](https://github.com/Ahmedxsaad/g502-hub) (GPL-3.0). The G502 HERO: profile format 2, its factory button bindings and button slots. Facts only, no code.
 - [litra-rs](https://github.com/timrogers/litra-rs) (MIT) by Tim Rogers. The Litra lights' commands and ids. See [docs/Litra.md](docs/Litra.md).
+- [lumen](https://github.com/orhunakkan/lumen) (MIT) by Orhun Akkan. How the Yeti Orb's light is set. See [docs/microphones.md](docs/microphones.md).
+- [yeti-gx-linux](https://github.com/hicham-bouchikhi/yeti-gx-linux) (MIT) by Hicham Bouchikhi. The Yeti GX's microphone settings (0x8370) and mute event. See [docs/microphones.md](docs/microphones.md).
 - The Linux kernel's HID drivers (`hid-lg`, `xpad`, `hid-ids.h`) and the "hid: Support for Litra Glow" patch (GPL-2.0), and [SDL_GameControllerDB](https://github.com/gabomdq/SDL_GameControllerDB). Gamepad ids and names, and the Litra's events. Facts only. See [docs/gamepads.md](docs/gamepads.md).
 - [Lghub](https://github.com/HolyJoey/Lghub) (MIT), G HUB reverse-engineered for Linux. How G HUB talks to Logitech G headsets, mice, keyboards and other devices, over USB, LIGHTSPEED, Unifying, Bolt and Bluetooth. G HUB's key-to-LED table for the G915's logo, G keys and media keys comes from it.
 - [logi-cli](https://github.com/meech-io/logi-cli) (MIT) by Dimitri Brooks and [OpenLogi](https://github.com/AprilNEA/OpenLogi). The newer mice: 0x2202 DPI, 0x8061 report rate and where the DPI stages sit in their onboard profile.

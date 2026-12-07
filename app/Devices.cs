@@ -237,6 +237,7 @@ static class Devices
                 Backups.Move(oldKey, device.SettingsKey);
             }
         foreach (var device in all.Where(device => device.IsLitra)) device.Kind = "light";
+        foreach (var device in all.Where(device => device.IsMicrophone)) device.Kind = "microphone";
         foreach (var device in all.Where(device => !device.Asleep && device.WirelessId != 0))
             Settings.Set("seen." + device.WirelessId.ToString("X4"), device.Name + "|" + device.Kind);
         return all
@@ -449,8 +450,12 @@ static class Devices
             var type = probe.Call(index, nameFeature, 2);
             if (type != null && type[0] < Kinds.Length) device.Kind = Kinds[type[0]];
         }
-        if (device.Name == "" && index == 0xFF)
-            device.Name = Regex.Replace(Product(port.LongPath), @"^Logitech\s+", "", RegexOptions.IgnoreCase);
+        // The Yeti Orb names itself by its part number, 888-000535 (#36): its USB product name says what it is.
+        if ((device.Name == "" || Regex.IsMatch(device.Name, @"^\d{3}-\d{6}$")) && index == 0xFF)
+        {
+            var product = Regex.Replace(Product(port.LongPath), @"^Logitech\s+", "", RegexOptions.IgnoreCase);
+            if (product != "" || device.Name == "") device.Name = product;
+        }
         byte firmwareFeature = featureIndex(0x0003);
         var entities = firmwareFeature == 0 ? null : probe.Call(index, firmwareFeature, 0);
         device.Models = FoundDevice.ModelText(entities, link == "Unifying" || link == "Bolt" ? link : "LIGHTSPEED");

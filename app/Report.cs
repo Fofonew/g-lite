@@ -57,6 +57,8 @@ static class Report
         { 0x8101, new[] { 8, 0xC } },
         { 0x8300, new[] { 0 } },
         { 0x8310, new[] { 0, 1, 2 } },
+        // fn 2 reads a field (yeti-gx-linux: fn 3 writes).
+        { 0x8370, new[] { 2 } },
     };
 
     // Functions that read when their first byte is 0 and write when it's 1: 0x8071 fn 3 (NV settings, the startup effect's among them),
@@ -103,7 +105,7 @@ static class Report
         { 0x8010, "G keys" }, { 0x8020, "M keys" }, { 0x8030, "MR key" }, { 0x8040, "brightness" }, { 0x8060, "report rate" },
         { 0x8070, "LED effects" }, { 0x8071, "RGB effects" }, { 0x8080, "per-key lighting" }, { 0x8081, "per-key lighting" },
         { 0x8100, "onboard profiles" }, { 0x8101, "onboard files" }, { 0x8110, "button spy" }, { 0x8300, "sidetone" },
-        { 0x8310, "equalizer" },
+        { 0x8310, "equalizer" }, { 0x8370, "microphone settings" },
     };
 
     class Reader
@@ -524,13 +526,16 @@ static class Report
                     break;
                 }
             case 0x8071:
+                int clusters = 8;
                 {
                     var device = reader.Show("device", id, 0, 0xFF, 0xFF, 0);
                     if (device != null)
                         foreach (int setting in Advertised(device[3] << 8 | device[4]))
                             reader.Show(NvSettings[setting], id, 3, 0, (byte)(setting >> 8), (byte)setting);
+                    // Byte 2 counts the clusters: the Yeti Orb answers for clusters past its four too (#36).
+                    if (device != null && device[2] > 0) clusters = Math.Min(8, (int)device[2]);
                 }
-                for (int cluster = 0; cluster < 8; cluster++)
+                for (int cluster = 0; cluster < clusters; cluster++)
                 {
                     var where = reader.ReadOnlyCall(id, 0, (byte)cluster, 0xFF, 0);
                     if (where != null) reader.Output.AppendLine("cluster " + cluster + "=" + Hex(where, " "));
@@ -575,6 +580,10 @@ static class Report
                 }
             case 0x8110: reader.Show("buttons", id, 0); break;
             case 0x8300: reader.Show("sidetone", id, 0); break;
+            case 0x8370:
+                foreach (var field in new[] { "mute", "gain", "smart audio lock" }.Select((name, i) => new { name, i }))
+                    reader.Show(field.name, id, 2, 0, (byte)field.i);
+                break;
             case 0x8310:
                 {
                     var info = reader.Show("info", id, 0);

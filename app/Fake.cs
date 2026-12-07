@@ -383,6 +383,81 @@ class FakeLight : Hidpp
     }
 }
 
+// The Yeti Orb from its report (#36): four clusters with Off, Static, Breathe and Cycle, answering fn 0 for clusters past them too.
+// The Yeti GX from yeti-gx-linux: 0x8370's fields; its clusters aren't known, so it gets the Orb's, and takes fn 1 only under
+// software control, as the keyboards do.
+class FakeMicrophone : Hidpp
+{
+    readonly Dictionary<int, byte> index;
+    public bool NeedsControl, Controlled, Muted, SmartLock;
+    public int Gain = 71;
+    public readonly byte[][] Effects = new byte[4][];
+
+    FakeMicrophone(Dictionary<int, byte> features) : base(false) { index = features; }
+
+    public static FakeMicrophone YetiOrb()
+    {
+        return new FakeMicrophone(new Dictionary<int, byte> { { 0x8071, 4 } });
+    }
+
+    public static FakeMicrophone YetiGX()
+    {
+        return new FakeMicrophone(new Dictionary<int, byte> { { 0x8040, 10 }, { 0x8071, 11 }, { 0x8081, 12 }, { 0x8370, 13 } })
+            { NeedsControl = true };
+    }
+
+    public override void Dispose() { }
+
+    protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
+    {
+        Latency.Pause();
+        var reply = new byte[16];
+        byte listed;
+        if (featureIndex == 0) { reply[0] = index.TryGetValue(parameters[0] << 8 | parameters[1], out listed) ? listed : (byte)0; return reply; }
+        if (index.TryGetValue(0x8071, out listed) && featureIndex == listed)
+        {
+            var ids = new byte[] { 0x00, 0x01, 0x0A, 0x03 };
+            if (fn == 0)
+            {
+                reply[0] = parameters[0];
+                reply[1] = parameters[1];
+                if (parameters[0] == 0xFF) reply[2] = 4;
+                else if (parameters[1] == 0xFF) { reply[3] = 0x81; reply[4] = 4; reply[6] = 1; }
+                else if (parameters[1] < ids.Length) reply[3] = ids[parameters[1]];
+            }
+            else if (fn == 1)
+            {
+                if (NeedsControl && !Controlled) throw new HidppError(5, "Logitech internal");
+                if (parameters[0] < Effects.Length) Effects[parameters[0]] = parameters.Take(13).ToArray();
+            }
+            else if (fn == 5) { if (parameters[0] == 1) Controlled = parameters[1] != 0; }
+            else throw new HidppError(7, "invalid function");
+            return reply;
+        }
+        if (index.TryGetValue(0x8370, out listed) && featureIndex == listed)
+        {
+            int field = parameters[1];
+            if (fn == 2)
+            {
+                if (field > 2) throw new HidppError(2, "invalid argument");
+                reply[1] = (byte)field;
+                reply[2] = (byte)(field == 1 ? 1 : field == 2 ? 5 : 0);
+                reply[3] = (byte)(field == 0 ? (Muted ? 0 : 1) : field == 1 ? Gain : SmartLock ? 1 : 0);
+            }
+            else if (fn == 3)
+            {
+                if (field == 0) Muted = parameters[2] == 0;
+                else if (field == 1) Gain = parameters[2];
+                else if (field == 5) SmartLock = parameters[2] == 7;
+                else throw new HidppError(2, "invalid argument");
+            }
+            else throw new HidppError(7, "invalid function");
+            return reply;
+        }
+        throw new HidppError(2, "invalid argument");
+    }
+}
+
 class FakeG915 : Hidpp
 {
     Dictionary<int, byte> Index = new Dictionary<int, byte> { { 0x8071, 10 }, { 0x8040, 20 }, { 0x8100, 21 }, { 0x4540, 16 }, { 0x4522, 8 } };
@@ -1851,6 +1926,12 @@ static class DemoDevices
             new FoundDevice { Key = "demo|litra", Name = "Litra Beam LX", Kind = "light",
                 Link = "USB", Index = 0xFF, Firmware = "U1 03.02, build 0011",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1990, 0x8040, 0x8071, 0x8081 } },
+            new FoundDevice { Key = "demo|yetiorb", Name = "Yeti Orb", Kind = "microphone", Models = "USB 0AD5",
+                Link = "USB", Index = 0xFF, Firmware = "CMI 02.65, build 0000", Path = @"\\?\hid#vid_046d&pid_0ad5&mi_02",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x8071, 0x0011, 0x1807 } },
+            new FoundDevice { Key = "demo|yetigx", Name = "Yeti GX", Kind = "microphone",
+                Link = "USB", Index = 0xFF, Firmware = "02.00",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x0011, 0x00C2, 0x1602, 0x180A, 0x1E81, 0x4610, 0x8040, 0x8071, 0x8081, 0x8370 } },
             new FoundDevice { Key = "demo|mxmaster", Name = "MX Master 3S", Kind = "mouse",
                 Link = "Bolt", Index = 2, WirelessId = 0xB034, Battery = 70, Firmware = "RBM 21.00, build 0013",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1814, 0x1815, 0x2110, 0x2121, 0x2150, 0x2201 } },

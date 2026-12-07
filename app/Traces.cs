@@ -865,6 +865,56 @@ static class Traces
         return text + Restart(found, () => new FakeLight());
     }
 
+    // The voice effects' frames come from the microphone, so only what picking them sends shows here; MicProtocol.Frame is checked
+    // in SelfTest.
+    static string YetiOrb()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|yetiorb", Name = "Yeti Orb", Kind = "microphone", Link = "USB", Index = 0xFF,
+            Path = @"\?\hid#vid_046d&pid_0ad5&mi_02", Features = new[] { 0x0001, 0x0003, 0x0005, 0x8071, 0x0011, 0x1807 }
+        };
+        string text;
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeMicrophone.YetiOrb())))
+        {
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Pick("Effect", "Breathe");
+            script.Slide("Speed", 80);
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Calm");
+            script.Press("Save");
+            script.Pick("Effect", "Voice meter");
+            script.Press("Loud color 30D050");
+            script.Slide("Sensitivity", 70);
+            script.Pick("G-Lite preset", "–");
+            script.Pick("G-Lite preset", "Calm");
+            script.Pick("Effect", "Off");
+            text = script.Text;
+        }
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeMicrophone.YetiOrb())))
+            return text + "restart\n" + script.Text;
+    }
+
+    static string YetiGX()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|yetigx", Name = "Yeti GX", Kind = "microphone", Link = "USB", Index = 0xFF,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x0011, 0x00C2, 0x1602, 0x180A, 0x1E81, 0x4610, 0x8040, 0x8071, 0x8081, 0x8370 }
+        };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, FakeMicrophone.YetiGX())))
+        {
+            script.Press("Mute");
+            script.Slide("Gain", 40);
+            script.Press("Smart Audio Lock");
+            script.Pick("Effect", "Static");
+            script.Press("Color 3080FF");
+            script.Pick("Effect", "Voice color");
+            return script.Text;
+        }
+    }
+
     static string MxMaster()
     {
         var found = new FoundDevice
@@ -2057,6 +2107,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("buttons", Buttons);
         yield return new KeyValuePair<string, Func<string>>("g9x", G9x);
         yield return new KeyValuePair<string, Func<string>>("headset", Headset);
+        yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);
+        yield return new KeyValuePair<string, Func<string>>("yetigx", YetiGX);
         yield return new KeyValuePair<string, Func<string>>("mxmaster", MxMaster);
         yield return new KeyValuePair<string, Func<string>>("session", Session);
         yield return new KeyValuePair<string, Func<string>>("screenframes", ScreenFrames);
