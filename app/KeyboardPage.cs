@@ -423,11 +423,11 @@ class KeyboardPage : DevicePage
         }
         if (canScreen)
         {
-            pauseRow = Rows.Row(light, y, "Pause when screen off or locked", "Live effects");
+            pauseRow = Rows.Row(light, y, "Pause stream effect when screen off or locked", "");
             livePause = Rows.Toggle(light, y, "Pause when screen off or locked");
             livePause.Changed += () => { setup.PauseWhenLocked = livePause.Checked; ScreenChanged(); };
             y += rowHeight;
-            batteryRow = Rows.Row(light, y, "Pause on low battery", "Live effects");
+            batteryRow = Rows.Row(light, y, "Pause stream effect on low battery", "");
             liveBattery = Rows.Toggle(light, y, "Pause on low battery");
             liveBattery.Changed += () => { setup.PauseOnBattery = liveBattery.Checked; ScreenChanged(); };
         }

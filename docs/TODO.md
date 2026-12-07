@@ -20,6 +20,13 @@ Ranked on 2026-12-02 by how many people own them, how many models one piece of w
 
 Items 3 and 4 need reports more than code: ask for them in [#11](https://github.com/csmarvz/g-lite/issues/11).
 
+## Every device screen
+
+- Hide settings that can't be set instead of greying them out. Hide a row when the device doesn't have the setting (Pause stream effect on low battery on a wired keyboard, the Other device toggles it doesn't answer, sidetone or idle turn-off on a headset, a mouse without report rates) and probably when the current effect doesn't use it (Speed for Static, Direction outside Wave, Intensity, Colour for Cycle, the pause rows outside stream effects, Dim to when Dim after is Never), though then rows move as the effect changes. Keep greyed out: a screen still reading or held by G HUB (the mouse's `live`, `ready` elsewhere: hiding would empty it, then pop rows in), settings blocked while an effect runs (Per zone during Screen), and buttons (Save, Revert, Update preset, Flat, Clear, Reset, Add zone). Greyed dropdown items (Ripple on the G512 X's light bar) could go too, which needs index mapping in `Dropdown`.
+  - Mouse, Headset, Litra and Mic already lay out with `RowLayout`: their `.Enable(x)` calls become `ShowRow`. Keyboard, Zones, G510 and Other device have fixed layouts and move to `RowLayout` first; Keyboard last (its own lift for the Screen rows, three views).
+  - One screen at a time, each with its traces recorded and checked (nearly every `app/tests/*.txt` records the `(off)` states). Then the site screenshots and the code map.
+  - The pause toggles' accessible names still read "Pause when screen off or locked" and "Pause on low battery" (kept for the traces): rename them to the new row titles in the same `--record`.
+
 ## Mouse screen
 
 - DPI slider: send the DPI only when the slider is released. Sent while dragging, the pointer's speed changes under the hand that moves it.
