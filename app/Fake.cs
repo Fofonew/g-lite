@@ -766,15 +766,24 @@ class FakeMouse : Hidpp
     public readonly Dictionary<int, int> LedColors = new Dictionary<int, int>();
     public int Frames;
     public byte[] RgbEffects = { 0x00, 0x01, 0x03, 0x04, 0x0A };
-    public byte StartupState = 1, DemoState = 1;
+    public byte StartupState = 1, DemoState = 1, ShutdownState;
     public byte[] StartupColors = FakeHidpp.Hex("FF00000000FF");
     // 0x8071 fn 0's device info (bytes 3-4 the NV settings: 1 and 4 here), and a startup effect whose read answers error 01.
     public string RgbInfo = "FF000100050002";
+    // 0x2201 fn 1: the DPI range, 100 to 25600 in steps of 50 unless set.
+    public string DpiRange = "000064e0326400";
     public int ClusterCount = 1;
     public bool StartupUnreadable;
 
     byte[] PowerOn(int setting, byte[] parameters, bool set)
     {
+        // The shutdown effect: set, but its read refused with error 01, as on a G705 (docs/reports/g705-409d-20261207-1222.txt).
+        if (setting == StartupEffect.Shutdown)
+        {
+            if (!set) throw new HidppError(1, "HID++ error 0x01");
+            ShutdownState = parameters[0];
+            return new[] { ShutdownState }.Concat(new byte[6]).ToArray();
+        }
         if (setting != StartupEffect.Effect && setting != StartupEffect.Demo) throw new HidppError(2, "HID++ error 0x02");
         if (set && setting == StartupEffect.Effect) StartupState = parameters[0];
         if (set && setting == StartupEffect.Demo) DemoState = parameters[0];
@@ -863,6 +872,7 @@ class FakeMouse : Hidpp
             : found.WirelessId == 0x4079 ? ProWireless()
             : found.WirelessId == 0x4093 ? Superlight()
             : found.WirelessId == 0x4099 ? G502XPlus()
+            : found.WirelessId == 0x409D ? G705()
             : found.WirelessId == 0x4085 ? G604()
             : found.WirelessId == 0x4087 ? G903Hero()
             : found.WirelessId == 0x4067 ? G903()
@@ -1029,6 +1039,46 @@ class FakeMouse : Hidpp
             "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
             "0F000000000000006400000F000000000000006400001000000000000000640000100000000000000064000003FFFF");
         foreach (var sector in new[] { 0x0004, 0x0005 }) mouse.Sectors[sector] = (byte[])mouse.Sectors[0x0003].Clone();
+        return mouse;
+    }
+
+    // A G705, from its report (docs/reports/g705-409d-20261207-1222.txt): profile format 5, the directory with profile 1 on, the profile
+    // and the factory one alike (six buttons: Back, Forward and DPI cycle on the thumb and behind the wheel; 800, 1600 and 3200, the
+    // second the default; the timeouts 60 and 300; the factory light, effects 0x18 and 0x19 with flags 03), 0x8071 with one cluster
+    // (Off, Static, Breathe and the smooth Cycle 0x15), its startup effect on and the demo off, a 0x8081 with LEDs 0 to 3, and DPI
+    // from 100 to 8200 in steps of 50.
+    public static FakeMouse G705()
+    {
+        var mouse = new FakeMouse
+        {
+            Info = "0105010101061000FF0A04", ZoneCount = 0, Dpi = 1600, Stage = 1, Rgb = true, Strip = true,
+            RgbInfo = "FF00010063000405", RgbEffects = new byte[] { 0x00, 0x01, 0x0A, 0x15 }, StartupColors = FakeHidpp.Hex("FF8DAA8BE4E9"),
+            DemoState = 2, DpiRange = "000064E0322008"
+        };
+        mouse.Sectors[0x0000] = FakeHidpp.Hex(
+            "000101FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF68CE");
+        mouse.Sectors[0x0001] = FakeHidpp.Hex(
+            "01000020034006800C00000000FFFFFFFF00FFFFFFFFFFFFFFFFFFFF3C002C018001000180010002800100048001000880010010" +
+            "9005FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "1800000000000000000000FFFFFFFFFFFFFFFFFFFFFF1900000000000000000000FFFFFFFFFFFFFFFFFFFFFF03F65F");
+        mouse.Sectors[0x0100] = FakeHidpp.Hex(
+            "010101FF010201FFFFFF5247425F563030303000000000005006000000000000000000000000000000000000C005000000000000" +
+            "000000000000000000000084030000850300008603000087030000990300005247425F5630303030000001020304050700000009" +
+            "000000DC0500000A000000090E0300000000005D0E03000000000000000000000000000338FDD870474D504D32382E30305F4230" +
+            "3031320000000061F70200F4010000000000000000000000000000604F002018EC03000100010381000000803100200100000001" +
+            "020000804F00203CE0030034E003007C6100208DF702008C3100200CF003007C4F002001000000884F002001000000");
+        mouse.Sectors[0x0101] = FakeHidpp.Hex(
+            "01000020034006800C00000000FFFFFFFF00FFFFFFFFFFFFFFFFFFFF3C002C018001000180010002800100048001000880010010" +
+            "9005FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF" +
+            "1800000000000000000000FFFFFFFFFFFFFFFFFFFFFF1900000000000000000000FFFFFFFFFFFFFFFFFFFFFF03FFFF");
         return mouse;
     }
 
@@ -1230,7 +1280,7 @@ class FakeMouse : Hidpp
                 }
                 break;
             case 1:
-                if (fn == 1) FakeHidpp.Hex("000064e0326400").CopyTo(reply, 0);
+                if (fn == 1) FakeHidpp.Hex(DpiRange).CopyTo(reply, 0);
                 if (fn == 2) { reply[1] = (byte)(Dpi >> 8); reply[2] = (byte)Dpi; reply[3] = 0x03; reply[4] = 0x20; }
                 if (fn == 3) { Dpi = readUInt16(1); Stage = Array.IndexOf(Stages, Dpi); }
                 break;
@@ -1887,6 +1937,9 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g502xplus", Name = "G502 X PLUS", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 3, WirelessId = 0x4099, Battery = 82, Firmware = "MPM 30.00, build 0014",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2121, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 } },
+            new FoundDevice { Key = "demo|g705", Name = "G705 Mouse", Kind = "mouse",
+                Link = "LIGHTSPEED", Index = 5, WirelessId = 0x409D, Battery = 96, Firmware = "MPM 28.00, build 0012",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 } },
             new FoundDevice { Key = "demo|superlight2", Name = "PRO X SUPERLIGHT 2", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 4, WirelessId = 0x40A9, Battery = 63, Firmware = "MPM 31.01, build 0018",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 } },

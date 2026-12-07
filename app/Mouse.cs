@@ -42,6 +42,8 @@ class MouseLight
 
     public bool Same(MouseLight other)
     {
+        // Immerse has no parameters G-Lite sets: it's the factory profile's records (MouseProtocol.Immerse).
+        if (other != null && Effect == MouseProtocol.Immerse && other.Effect == MouseProtocol.Immerse) return true;
         return other != null && Effect == other.Effect && Color == other.Color && Period == other.Period && Bright == other.Bright
             && (Effect != 0x04 || Direction == other.Direction)
             && (Effect != MouseProtocol.EachLed
@@ -183,7 +185,7 @@ class HidppMouse : IMouse
         bool lightChanged = want.Light != null && !want.Light.Same(state.Light);
         if (Wide) return MouseProtocol.BuildWide(now, want, state.Wired, state.SavesRgbLight && lightChanged ? state.Clusters : null);
         return MouseProtocol.Build(now, want, MouseProtocol.State.KnownFormat(format) ? state.Zones.Count : 0,
-            state.SavesRgbLight && lightChanged ? state.Clusters : null, format == 5);
+            state.SavesRgbLight && lightChanged ? state.Clusters : null, format == 5, state.FactoryLight);
     }
 
     public void Setup(Hidpp hidpp, MouseProtocol.State state, MouseSettings want)

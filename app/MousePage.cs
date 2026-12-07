@@ -47,6 +47,9 @@ class MousePicture : DrawnControl
             case 0x01: return KeyboardView.Scale(color, brightness);
             case 0x0A: return KeyboardView.Scale(color, brightness * (0.5 - 0.5 * Math.Cos(2 * Math.PI * seconds / period)));
             case 0x03: return KeyboardView.Scale(KeyboardView.Hsv(seconds / period, 1, 1), brightness);
+            // Immerse, as seen on a G705: breathing while the colour changes.
+            case MouseProtocol.Immerse:
+                return KeyboardView.Scale(KeyboardView.Hsv(seconds / 12, 0.7, 1), 0.6 - 0.4 * Math.Cos(2 * Math.PI * seconds / 4));
             // One colour stands for them all: the first LED's.
             case MouseProtocol.EachLed:
                 int first = light.Leds != null && light.Leds.Length > 0 ? light.Leds[0] : light.Color;
@@ -115,7 +118,7 @@ class MousePage : DevicePage
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 }, watch = new Timer { Interval = 5000 },
         ledRelease = new Timer { Interval = 1000 };
-    readonly Toggle invert, startupToggle, demoToggle;
+    readonly Toggle invert, startupToggle, demoToggle, shutdownToggle;
     // The power-on settings the mouse has, as read (StartupEffect), a setting null when the mouse wouldn't say; null before. Kept on
     // the mouse, apart from Save to mouse.
     Dictionary<int, bool?> powerOn;
@@ -123,7 +126,7 @@ class MousePage : DevicePage
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
     readonly RoundedBox sensitivity, lighting, power, buttonsBox;
-    readonly int stageRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow;
+    readonly int stageRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow, shutdownRow;
     readonly RowText stageText, rateText, effectText, colorText, brightText, speedText, sleepText, powerOffText;
     readonly Label buttonsHeading;
     const int PictureHeight = 168, PickerWidth = 336, NotePadding = 14;
@@ -206,7 +209,8 @@ class MousePage : DevicePage
         effectText = Rows.Row(lighting, effectRow, "Effect", "");
         effects = Rows.Dropdown(lighting, effectRow, "Effect");
         effects.Items.AddRange(mouse.Effects.Select(effect => effect.Name));
-        effects.Badge = index => index < Effects.Length && Effects[index].Id == MouseProtocol.EachLed ? "Live" : null;
+        effects.Badge = index => index >= Effects.Length ? null : Effects[index].Id == MouseProtocol.EachLed ? "Live"
+            : Effects[index].Id == MouseProtocol.Immerse ? "Saved" : null;
         effects.Picked += index =>
         {
             var effect = Effects[index];
@@ -254,6 +258,10 @@ class MousePage : DevicePage
         Rows.Row(lighting, demoRow, "Demo at startup", "Plays from power-on until an effect is set; kept on the mouse");
         demoToggle = Rows.Toggle(lighting, demoRow, "Demo at startup");
         demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
+        shutdownRow = layout.Row(lighting);
+        Rows.Row(lighting, shutdownRow, "Shutdown effect", "");
+        shutdownToggle = Rows.Toggle(lighting, shutdownRow, "Shutdown effect");
+        shutdownToggle.Changed += () => SetPowerOn(StartupEffect.Shutdown, shutdownToggle.Checked);
         effectRowY = effectRow;
 
         // Last: it shows only once the mouse is read, and moves no row above.
@@ -371,7 +379,7 @@ class MousePage : DevicePage
         bool lit = ready && state.HasLight, known = lit && effect != null, live = ready && !state.ReadOnly;
         // The G300 (SaveOnly) has no brightness: each colour is on or off.
         bool color = known && effect.Color, hasSpeed = known && effect.Speed,
-            hasBrightness = known && light.Effect != 0x00 && !state.SaveOnly;
+            hasBrightness = known && light.Effect != 0x00 && light.Effect != MouseProtocol.Immerse && !state.SaveOnly;
         bool hasStages = ready && state.Stages.Length > 0;
         // Before the mouse is read every row it may have shows, but Invert scrolling, which few have.
         bool unsupported = ready && !lit && found.Has(0x8071), lightRows = !ready || lit;
@@ -387,10 +395,18 @@ class MousePage : DevicePage
         layout.ShowRow(lighting, brightRow, lightRows && !(ready && state.SaveOnly));
         ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
         ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
+        ShowPowerOn(StartupEffect.Shutdown, shutdownRow, shutdownToggle);
         bool timed = ready && state.Sleep >= 0 && HasBattery, timesOn = timed && live && state.Savable;
         layout.ShowSection(power, timed);
         if (timed)
         {
+            // On a mouse with lighting the two times dim its lights and turn them off: G HUB shows a G705's 60 and 300 s as its
+            // Inactivity lighting's Start after and All lights off after (docs/newer-mice.md, format 5).
+            bool lights = state.Clusters.Count > 0;
+            Retitle(sleepText, sleeps, lights ? "Dim lights after" : "Sleep after");
+            Retitle(powerOffText, powerOffs, lights ? "Lights off after" : "Turn off after");
+            // A G705 sleeps when its lights go off.
+            powerOffText.Hint.Text = lights ? "Idle time; the mouse sleeps then too" : "Idle time";
             sleepChoices = ShowTimes(sleeps, sleepText, SleepTimes, current.Sleep, stored == null ? -1 : stored.Sleep, timesOn);
             powerOffChoices = ShowTimes(powerOffs, powerOffText, PowerOffTimes, current.PowerOff,
                 stored == null ? -1 : stored.PowerOff, timesOn);
@@ -401,6 +417,7 @@ class MousePage : DevicePage
         // The light as saved on the mouse when there's no record of it shows no effect, so the row says why, naming an effect only a
         // profile holds (State.SavedEffect).
         effectText.Hint.Text = LiveOnly ? "Live only: not saved to the mouse"
+            : lit && light != null && light.Effect == MouseProtocol.Immerse ? "The mouse's own: runs once saved to it"
             : lit && light == null && state.SavedEffect != null ? state.SavedEffect + ", as saved on the mouse"
             : lit && light == null ? "As saved on the mouse"
             : "";
@@ -885,6 +902,12 @@ class MousePage : DevicePage
 
     string InvertKey { get { return "wheel.invert." + found.SettingsKey; } }
 
+    static void Retitle(RowText text, Dropdown dropdown, string title)
+    {
+        text.Title.Text = title;
+        dropdown.AccessibleName = title;
+    }
+
     void ShowPowerOn(int setting, int row, Toggle toggle)
     {
         bool has = state != null && powerOn != null && powerOn.ContainsKey(setting);
@@ -896,7 +919,8 @@ class MousePage : DevicePage
     void SetPowerOn(int setting, bool on)
     {
         if (loading || powerOn == null || !powerOn.ContainsKey(setting) || StartupEffect.Shown(powerOn, setting, found) == on) return;
-        string name = setting == StartupEffect.Effect ? "Startup effect" : "Demo at startup";
+        string name = setting == StartupEffect.Effect ? "Startup effect" : setting == StartupEffect.Shutdown ? "Shutdown effect"
+            : "Demo at startup";
         LogUserAction(name + (on ? " on" : " off"));
         bool readable = powerOn[setting] != null;
         RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on, readable), () =>

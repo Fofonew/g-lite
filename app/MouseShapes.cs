@@ -31,6 +31,7 @@ abstract class MouseShape
     {
         string upper = name.ToUpperInvariant();
         if (upper.Contains("G502 X")) return new G502XShape();
+        if (upper.Contains("G705")) return new G705Shape();
         if (upper.Contains("G502")) return new G502Shape();
         if (upper.Contains("G305") || upper.Contains("G304")) return new G305Shape();
         if (upper.Contains("G203") || upper.Contains("G102")) return new G203Shape();
@@ -409,6 +410,134 @@ class G502XShape : MouseShape
         var at = Points(body);
         using (var pen = new Pen(fill, body.Height * 0.016f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             graphics.DrawBezier(pen, at(0.33f, 0.776f), at(0.45f, 0.797f), at(0.65f, 0.806f), at(0.765f, 0.797f));
+    }
+}
+
+// The G705, traced from a line drawing of its top: the buttons either side of the wheel and the DPI button, the top shell's edge
+// round them and the palm with the logo (unlit), two side buttons on the left, the band below the shell at the rear, and the light:
+// the ring between the palm and the shell's edge, from the sides round the rear, as on a photo of the mouse lit. Each array is a start
+// point, then Bezier segments (two control points and an end).
+class G705Shape : MouseShape
+{
+    public override float Aspect { get { return 0.651f; } }
+    // The ring's middle at the rear; the glow reaches along it.
+    public override PointF LightAt { get { return new PointF(0.52f, 0.945f); } }
+    public override float LightRadius { get { return 0.03f; } }
+    public override float GlowReach { get { return 6; } }
+
+    static readonly float[] OutlinePoints =
+    {
+        0.482f, 0.002f, 0.388f, 0.009f, 0.285f, 0.046f, 0.223f, 0.094f, 0.167f, 0.137f, 0.137f, 0.191f, 0.11f, 0.292f, 0.105f, 0.315f,
+        0.093f, 0.37f, 0.093f, 0.373f, 0.093f, 0.374f, 0.091f, 0.375f, 0.09f, 0.375f, 0.082f, 0.375f, 0.079f, 0.38f, 0.076f, 0.402f,
+        0.071f, 0.437f, 0.069f, 0.463f, 0.073f, 0.468f, 0.075f, 0.472f, 0.073f, 0.478f, 0.051f, 0.531f, 0.01f, 0.628f, 0f, 0.675f,
+        0.009f, 0.728f, 0.034f, 0.883f, 0.252f, 1f, 0.519f, 1f, 0.604f, 1f, 0.648f, 0.993f, 0.719f, 0.967f, 0.834f, 0.926f, 0.917f,
+        0.854f, 0.951f, 0.764f, 0.967f, 0.722f, 0.985f, 0.645f, 0.994f, 0.575f, 0.999f, 0.54f, 1f, 0.435f, 0.996f, 0.394f, 0.988f,
+        0.323f, 0.972f, 0.241f, 0.96f, 0.208f, 0.92f, 0.102f, 0.788f, 0.024f, 0.616f, 0.004f, 0.593f, 0.001f, 0.509f, 0f, 0.482f,
+        0.002f
+    };
+    static readonly float[] ShellPoints =
+    {
+        0.609f, 0.008f, 0.73f, 0.021f, 0.842f, 0.068f, 0.904f, 0.132f, 0.95f, 0.181f, 0.967f, 0.231f, 0.987f, 0.381f, 0.991f, 0.411f,
+        0.991f, 0.527f, 0.987f, 0.554f, 0.966f, 0.7f, 0.922f, 0.791f, 0.836f, 0.866f, 0.677f, 1.004f, 0.386f, 1.001f, 0.238f, 0.86f,
+        0.217f, 0.84f, 0.172f, 0.777f, 0.149f, 0.734f, 0.126f, 0.692f, 0.099f, 0.611f, 0.093f, 0.562f, 0.077f, 0.451f, 0.112f, 0.261f,
+        0.165f, 0.17f, 0.2f, 0.107f, 0.264f, 0.062f, 0.361f, 0.031f, 0.403f, 0.018f, 0.434f, 0.012f, 0.489f, 0.006f, 0.508f, 0.004f,
+        0.584f, 0.006f, 0.609f, 0.008f
+    };
+    static readonly float[] LeftButtonPoints =
+    {
+        0.477f, 0.013f, 0.399f, 0.02f, 0.326f, 0.046f, 0.256f, 0.091f, 0.178f, 0.142f, 0.152f, 0.192f, 0.112f, 0.373f, 0.1f, 0.428f,
+        0.118f, 0.452f, 0.17f, 0.452f, 0.188f, 0.452f, 0.19f, 0.451f, 0.336f, 0.425f, 0.441f, 0.407f, 0.452f, 0.403f, 0.468f, 0.381f,
+        0.468f, 0.381f, 0.474f, 0.373f, 0.474f, 0.373f, 0.474f, 0.373f, 0.475f, 0.262f, 0.475f, 0.262f, 0.476f, 0.152f, 0.476f, 0.151f,
+        0.481f, 0.144f, 0.491f, 0.13f, 0.509f, 0.121f, 0.531f, 0.119f, 0.531f, 0.119f, 0.542f, 0.118f, 0.542f, 0.118f, 0.542f, 0.118f,
+        0.542f, 0.065f, 0.542f, 0.065f, 0.542f, 0.065f, 0.542f, 0.012f, 0.542f, 0.012f, 0.542f, 0.012f, 0.517f, 0.012f, 0.517f, 0.012f,
+        0.503f, 0.012f, 0.485f, 0.013f, 0.477f, 0.013f
+    };
+    static readonly float[] RightButtonPoints =
+    {
+        0.554f, 0.011f, 0.553f, 0.012f, 0.553f, 0.036f, 0.553f, 0.065f, 0.553f, 0.065f, 0.553f, 0.118f, 0.553f, 0.118f, 0.553f, 0.118f,
+        0.566f, 0.12f, 0.566f, 0.12f, 0.59f, 0.123f, 0.606f, 0.13f, 0.614f, 0.141f, 0.62f, 0.15f, 0.621f, 0.174f, 0.621f, 0.277f,
+        0.621f, 0.277f, 0.621f, 0.372f, 0.621f, 0.372f, 0.621f, 0.372f, 0.629f, 0.382f, 0.629f, 0.382f, 0.646f, 0.404f, 0.664f, 0.411f,
+        0.742f, 0.426f, 0.773f, 0.432f, 0.821f, 0.441f, 0.848f, 0.447f, 0.915f, 0.461f, 0.936f, 0.462f, 0.957f, 0.452f, 0.977f, 0.442f,
+        0.981f, 0.42f, 0.974f, 0.368f, 0.97f, 0.338f, 0.957f, 0.252f, 0.953f, 0.235f, 0.944f, 0.191f, 0.902f, 0.131f, 0.858f, 0.099f,
+        0.808f, 0.062f, 0.731f, 0.033f, 0.647f, 0.019f, 0.614f, 0.014f, 0.558f, 0.009f, 0.554f, 0.011f
+    };
+    static readonly float[] PalmPoints =
+    {
+        0.501f, 0.434f, 0.441f, 0.439f, 0.18f, 0.485f, 0.153f, 0.496f, 0.12f, 0.508f, 0.099f, 0.533f, 0.099f, 0.56f, 0.099f, 0.592f,
+        0.127f, 0.672f, 0.157f, 0.725f, 0.242f, 0.879f, 0.452f, 0.964f, 0.643f, 0.923f, 0.773f, 0.895f, 0.871f, 0.813f, 0.927f, 0.687f,
+        0.932f, 0.676f, 0.936f, 0.665f, 0.937f, 0.664f, 0.937f, 0.663f, 0.94f, 0.661f, 0.943f, 0.661f, 0.957f, 0.661f, 0.963f, 0.656f,
+        0.968f, 0.634f, 0.979f, 0.593f, 0.979f, 0.585f, 0.966f, 0.582f, 0.966f, 0.582f, 0.96f, 0.581f, 0.96f, 0.581f, 0.96f, 0.581f,
+        0.959f, 0.562f, 0.959f, 0.562f, 0.958f, 0.54f, 0.956f, 0.536f, 0.946f, 0.525f, 0.926f, 0.503f, 0.872f, 0.487f, 0.724f, 0.459f,
+        0.588f, 0.434f, 0.553f, 0.43f, 0.501f, 0.434f
+    };
+    static readonly float[] FrontSideButtonPoints =
+    {
+        0.091f, 0.382f, 0.089f, 0.389f, 0.084f, 0.438f, 0.084f, 0.449f, 0.084f, 0.454f, 0.083f, 0.462f, 0.082f, 0.465f, 0.08f, 0.471f,
+        0.08f, 0.471f, 0.077f, 0.467f, 0.073f, 0.462f, 0.081f, 0.384f, 0.086f, 0.38f, 0.09f, 0.377f, 0.093f, 0.377f, 0.091f, 0.382f
+    };
+    static readonly float[] BackSideButtonPoints =
+    {
+        0.082f, 0.511f, 0.083f, 0.515f, 0.084f, 0.524f, 0.084f, 0.53f, 0.084f, 0.537f, 0.085f, 0.549f, 0.086f, 0.557f, 0.087f, 0.565f,
+        0.089f, 0.577f, 0.089f, 0.583f, 0.091f, 0.594f, 0.089f, 0.597f, 0.084f, 0.591f, 0.079f, 0.585f, 0.071f, 0.511f, 0.075f, 0.506f,
+        0.079f, 0.501f, 0.081f, 0.503f, 0.082f, 0.511f
+    };
+    static readonly float[] BandPoints =
+    {
+        0.073f, 0.557f, 0.076f, 0.588f, 0.077f, 0.593f, 0.086f, 0.596f, 0.091f, 0.598f, 0.093f, 0.6f, 0.094f, 0.605f, 0.095f, 0.609f,
+        0.103f, 0.634f, 0.113f, 0.661f, 0.133f, 0.72f, 0.144f, 0.742f, 0.18f, 0.795f, 0.187f, 0.805f, 0.199f, 0.821f, 0.207f, 0.832f,
+        0.262f, 0.905f, 0.355f, 0.952f, 0.475f, 0.968f, 0.506f, 0.972f, 0.58f, 0.972f, 0.61f, 0.967f, 0.781f, 0.942f, 0.902f, 0.849f,
+        0.959f, 0.697f, 0.963f, 0.686f, 0.967f, 0.675f, 0.967f, 0.674f, 0.967f, 0.672f, 0.967f, 0.671f, 0.968f, 0.673f, 0.971f, 0.68f,
+        0.947f, 0.757f, 0.935f, 0.783f, 0.897f, 0.862f, 0.82f, 0.926f, 0.714f, 0.963f, 0.643f, 0.989f, 0.605f, 0.995f, 0.518f, 0.995f,
+        0.315f, 0.995f, 0.137f, 0.927f, 0.056f, 0.818f, 0.026f, 0.777f, 0.014f, 0.743f, 0.014f, 0.695f, 0.014f, 0.65f, 0.023f, 0.617f,
+        0.051f, 0.55f, 0.051f, 0.55f, 0.067f, 0.51f, 0.067f, 0.51f, 0.067f, 0.51f, 0.069f, 0.521f, 0.069f, 0.521f, 0.069f, 0.526f,
+        0.071f, 0.543f, 0.073f, 0.557f
+    };
+
+    static GraphicsPath Trace(Func<float, float, PointF> at, float[] points, bool close)
+    {
+        var path = new GraphicsPath();
+        for (int i = 2; i + 5 < points.Length; i += 6)
+            path.AddBezier(at(points[i - 2], points[i - 1]), at(points[i], points[i + 1]), at(points[i + 2], points[i + 3]),
+                at(points[i + 4], points[i + 5]));
+        if (close) path.CloseFigure();
+        return path;
+    }
+
+    public override GraphicsPath Outline(RectangleF box) { return Trace(Points(box), OutlinePoints, true); }
+
+    public override void Draw(Graphics graphics, RectangleF body)
+    {
+        var at = Points(body);
+        Body(graphics, body, pen =>
+        {
+            foreach (var points in new[] { ShellPoints, LeftButtonPoints, RightButtonPoints, PalmPoints, FrontSideButtonPoints,
+                BackSideButtonPoints, BandPoints })
+                using (var path = Trace(at, points, true)) graphics.DrawPath(pen, path);
+        });
+        var slot = new RectangleF(at(0.485f, 0.123f), new SizeF(body.Width * 0.123f, body.Height * 0.169f));
+        Ui.Fill(graphics, slot, slot.Width * 0.35f, Theme.PictureBackground, Theme.PictureBackground);
+        var wheel = new RectangleF(slot.X + slot.Width * 0.2f, slot.Y + slot.Height * 0.07f, slot.Width * 0.6f, slot.Height * 0.86f);
+        Wheel(graphics, wheel, wheel.Width * 0.3f);
+        var dpiButton = new RectangleF(at(0.513f, 0.314f), new SizeF(body.Width * 0.069f, body.Height * 0.086f));
+        Ui.Fill(graphics, dpiButton, dpiButton.Width / 2, Theme.KeyOff, Theme.PictureBackground);
+        float logo = body.Width * 0.095f;
+        var logoMiddle = at(0.539f, 0.71f);
+        Logo.Paint(graphics, new RectangleF(logoMiddle.X - logo, logoMiddle.Y - logo, 2 * logo, 2 * logo), Theme.Border, Theme.KeyOff);
+    }
+
+    // Inside the shell's edge and outside the palm, behind the buttons: where the palm's sides meet the shell, round the rear.
+    public override void DrawLight(Graphics graphics, RectangleF body, RectangleF light, Color fill)
+    {
+        var at = Points(body);
+        using (var shell = Trace(at, ShellPoints, true))
+        using (var palm = Trace(at, PalmPoints, true))
+        using (var ring = new Region(shell))
+        using (var brush = new SolidBrush(fill))
+        {
+            ring.Exclude(palm);
+            ring.Intersect(RectangleF.FromLTRB(body.Left, body.Top + body.Height * 0.6f, body.Right, body.Bottom));
+            graphics.FillRegion(brush, ring);
+        }
     }
 }
 

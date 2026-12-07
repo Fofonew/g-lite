@@ -209,9 +209,10 @@ static class Bindings
                     "Left button", "Right button", "Wheel click", "Thumb, back (G4)", "Sniper (G6)", "Thumb, front (G5)",
                     "Wheel tilt left", "Wheel tilt right", "G9", "G8", "G7"
                 }
-            // The G305 and G305 X SUPERLIGHT's slots, from their factory bindings (docs/reports/g305-4074.txt,
-            // g305xsuperlight-40bb.txt): Back, Forward and DPI cycle, its two thumb buttons and the one behind the wheel.
-            : wpid == 0x4074 || wpid == 0x40BB || found.Models.Contains("B046")
+            // The G305, G305 X SUPERLIGHT and G705's slots, from their factory bindings (docs/reports/g305-4074.txt,
+            // g305xsuperlight-40bb.txt, g705-409d-20261207-1222.txt): Back, Forward and DPI cycle, the two thumb buttons and the one
+            // behind the wheel.
+            : wpid == 0x4074 || wpid == 0x40BB || wpid == 0x409D || found.Models.Contains("B046")
                 ? new[] { "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "DPI button" }
             : wpid == 0x4079
                 ? new[]

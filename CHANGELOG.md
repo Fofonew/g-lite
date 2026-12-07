@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- G705: its own picture, with the ring round the palm lit in the mouse's colour, the G305's button names (Back, Forward and DPI button), and a demo device, from its report, and tried on a real one. Save to mouse keeps the light after a restart.
+- Mice with a shutdown effect (the G705): a Shutdown effect row next to Startup effect, as in G HUB.
+- G705: Immerse, its factory light, in the Effect list. The mouse runs it on its own, so it shows once saved.
+
+### Changed
+
+- Mice with lighting: Sleep after and Turn off after are named Dim lights after and Lights off after, which is what they do (G HUB's Inactivity lighting on the G705).
+- The tray menu opens centred above G-Lite's icon, against the taskbar, as Windows' own tray menus do, instead of at the pointer. A menu taller than the screen opens scrolled to its end, so Quit G-Lite is in view, and scrolls with the mouse wheel.
+
+### Fixed
+
+- G502 X PLUS: Save to mouse wrote the light only where the mouse doesn't light it from, so it would go dark. It's now written in both slots, as found on a G705, which lights the same way (libratbag's G502X_PLUS quirk).
+
 ## [0.1.15-beta] - 2026-12-07
 
 ### Added

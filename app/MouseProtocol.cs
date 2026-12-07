@@ -41,6 +41,11 @@ static class MouseProtocol
     // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (the G203 LIGHTSYNC's four,
     // per its report). Never saved: a profile record has one colour.
     public const byte EachLed = 0xF0;
+    // A G705's factory light (docs/reports/g705-409d-20261207-1222.txt): 0x18 at 0xD0 and 0x19 at 0xE6, every parameter 0, flags 03,
+    // which its owner saw run as G HUB's Immerse (a breathing that changes colour). Not in its 0x8071 list, so never sent live: Save to
+    // mouse writes the factory profile's records and flags back (State.FactoryLight).
+    public const byte Immerse = 0x18;
+    static readonly EffectInfo ImmerseEffect = new EffectInfo { Id = Immerse, Name = "Immerse" };
     static readonly EffectInfo EachLedEffect = new EffectInfo { Id = EachLed, Name = "Each LED", Color = true };
 
     // A 0x1300 logo light that only takes breathing (the original G502's, docs/G502.md), without colour: breathing with a period of 0
@@ -69,6 +74,8 @@ static class MouseProtocol
         public MouseLight Light;
         // The name of an effect the profile holds at 0xD0 that G-Lite can't set (SavedOnlyEffects), or null.
         public string SavedEffect;
+        // 0xD0 to 0xFC of the factory profile when its light is Immerse, written back by a save that picks it; null otherwise.
+        public byte[] FactoryLight;
         public EffectInfo[] Effects = MouseProtocol.Effects;
         public Dictionary<int, Dictionary<int, int>> Zones = new Dictionary<int, Dictionary<int, int>>();
         public int Sector = -1, SectorSize, Format, ButtonCount;
@@ -350,7 +357,9 @@ static class MouseProtocol
 
     // clusters: a format 4 or 5 mouse's 0x8071 clusters, whose light goes in its records (WriteRgbLight); null leaves them.
     // lightFlags: format 5, whose lighting flags at 0xFC go to 0 with the records, as on formats 6 to 8.
-    public static byte[] Build(byte[] old, MouseSettings want, int zones, List<byte[]> clusters = null, bool lightFlags = false)
+    // factoryLight: State.FactoryLight, written as it is when the light is Immerse.
+    public static byte[] Build(byte[] old, MouseSettings want, int zones, List<byte[]> clusters = null, bool lightFlags = false,
+        byte[] factoryLight = null)
     {
         var built = (byte[])old.Clone();
         var stages = StagesOf(built);
@@ -380,10 +389,22 @@ static class MouseProtocol
                 built[recordAt] = want.Light.Effect;
                 Encode(want.Light).CopyTo(built, recordAt + 1);
             }
-        if (want.Light != null && clusters != null)
+        if (want.Light != null && clusters != null && want.Light.Effect == Immerse)
+        {
+            if (factoryLight != null) factoryLight.CopyTo(built, LightRecordsAt);
+        }
+        else if (want.Light != null && clusters != null)
         {
             WriteRgbLight(built, clusters, want.Light);
             if (lightFlags) built[LightFlagsAt] = 0;
+            // The format 5 mice (the G502 X PLUS and the G705) light their one cluster from slot 1 once the flags are 0 (libratbag's
+            // G502X_PLUS quirk, docs/research/more-references.md): a G705 saved with only slot 0 written went dark, and stayed dark
+            // after a restart. The light goes in both slots, and so does its power-save copy.
+            if (lightFlags && clusters.Count == 1 && want.Light.Effect != EachLed)
+            {
+                Array.Copy(built, LightRecordsAt, built, LightRecordsAt + LightRecordLength, LightRecordLength);
+                Array.Copy(built, LightRecordsAt + 2 * LightRecordLength, built, LightRecordsAt + 3 * LightRecordLength, LightRecordLength);
+            }
         }
         WriteChecksum(built);
         return built;
@@ -636,6 +657,32 @@ static class MouseProtocol
         };
     }
 
+    static bool IsImmerse(byte[] profile, int at)
+    {
+        return profile[at] == Immerse && profile.Skip(at + 1).Take(LightRecordLength - 1).All(value => value == 0)
+            && profile[at + 2 * LightRecordLength] == Immerse + 1;
+    }
+
+    // The factory profile's records and flags, 0xD0 to 0xFC, when they hold Immerse: three reads of 16 bytes, the last at 0xEF so it
+    // ends inside a 255-byte sector.
+    static byte[] FactoryImmerse(Hidpp hidpp, byte feature, State state)
+    {
+        try
+        {
+            var lights = new byte[0x30];
+            if (state.Sector >= 0x100) Array.Copy(state.Profile, LightRecordsAt, lights, 0, 0x2D);
+            else
+            {
+                int sector = FactorySector(state);
+                Array.Copy(Memory(hidpp, feature, sector, 0xD0), 0, lights, 0, 0x10);
+                Array.Copy(Memory(hidpp, feature, sector, 0xE0), 0, lights, 0x10, 0x10);
+                Array.Copy(Memory(hidpp, feature, sector, 0xEF), 0, lights, 0x1F, 0x10);
+            }
+            return IsImmerse(lights, 0) ? lights.Take(0x2D).ToArray() : null;
+        }
+        catch (HidppError) { return null; }
+    }
+
     // Only a mouse whose factory profile sets the timeouts is taken to use them: a PRO X SUPERLIGHT, whose factory profile leaves
     // them at FFFF, turned off after 5 minutes with 10 saved, after the save's reload and after a restart (2026-12-03). A G502 X
     // LIGHTSPEED's holds 60 and 300 (docs/reports/g502x-409f.txt).
@@ -806,6 +853,12 @@ static class MouseProtocol
                         else if ((state.Format == 4 || state.Format == 5) && state.Clusters.Count > 0)
                         {
                             state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
+                            if (state.Format == 5 && state.Clusters.Count == 1) state.FactoryLight = FactoryImmerse(hidpp, profilesFeature, state);
+                            if (state.FactoryLight != null)
+                            {
+                                state.Effects = state.Effects.Concat(new[] { ImmerseEffect }).ToArray();
+                                if (state.Light == null && IsImmerse(state.Profile, LightRecordsAt)) state.Light = new MouseLight { Effect = Immerse };
+                            }
                             if (state.Light == null) SavedOnlyEffects.TryGetValue(state.Profile[LightRecordsAt], out state.SavedEffect);
                         }
                     }
@@ -912,6 +965,7 @@ static class MouseProtocol
     // it's saved in the profile (State.SavesRgbLight).
     static void SetRgbLight(Hidpp hidpp, State state, MouseLight light)
     {
+        if (light.Effect == Immerse) return;
         byte feature = hidpp.FeatureIndex(0x8071);
         hidpp.Call(feature, 5, 0x01, 0x03, 0x05);
         bool each = light.Effect == EachLed && light.Leds != null && state.Leds.Length > 0;

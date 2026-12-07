@@ -1587,8 +1587,8 @@ static class Traces
         using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
             var opened = records();
-            script.Pick("Sleep after", "2 min");
-            script.Pick("Turn off after", "1 h");
+            script.Pick("Dim lights after", "2 min");
+            script.Pick("Lights off after", "1 h");
             script.Press("Save to P1");
             var timeouts = "timeouts after the save: "
                 + BitConverter.ToString(device.Sectors[1], MouseProtocol.TimeoutsAt, 4).Replace("-", " ") + ", " + records();
@@ -1597,6 +1597,42 @@ static class Traces
             script.Press("Save to P1");
             script.Pick("View", "Bindings");
             return script.Text + "opened " + opened + timeouts + "after Static " + records();
+        }
+    }
+
+    // The G705 (docs/reports/g705-409d-20261207-1222.txt), format 5 like the G502 X PLUS but one profile: its factory light (0x18 and
+    // 0x19) shown as saved, the G305's button names, the shutdown effect turned off though its read is refused, the
+    // Power rows named for its lights, Immerse (its factory light) saved back from the factory profile, Static then the smooth Cycle (0x15) saved in the 0x8071 records of slots 0 and 1 (the
+    // one it lights from) with the flags at 0xFC set to 0, and lighting control given back.
+    static string G705()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g705", Name = "G705 Mouse", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x409D,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 }
+        };
+        var device = FakeMouse.G705();
+        Func<string> records = () => "records " + string.Join(", ", new[] { 0xD0, 0xDB, 0xE6, 0xF1 }
+            .Select(at => BitConverter.ToString(device.Sectors[0x0001], at, 11).Replace("-", " ")))
+            + ", flags " + device.Sectors[0x0001][0xFC].ToString("X2") + ", control " + device.Control
+            + ", profile " + (MouseProtocol.Valid(device.Sectors[0x0001]) ? "valid" : "damaged") + "\n";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            var opened = records();
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Press("Save to mouse");
+            var afterStatic = records();
+            script.Pick("Effect", "Cycle");
+            script.Press("Save to mouse");
+            script.Pick("View", "Bindings");
+            script.Pick("View", "Settings");
+            script.Press("Shutdown effect");
+            var afterCycle = records();
+            script.Pick("Effect", "Immerse");
+            script.Press("Save to mouse");
+            return script.Text + "opened " + opened + "after Static " + afterStatic + "after Cycle " + afterCycle
+                + "after Immerse " + records() + "shutdown effect " + device.ShutdownState + "\n";
         }
     }
 
@@ -2085,6 +2121,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("litra", Litra);
         yield return new KeyValuePair<string, Func<string>>("superlight", Superlight);
         yield return new KeyValuePair<string, Func<string>>("g502xplus", G502XPlus);
+        yield return new KeyValuePair<string, Func<string>>("g705", G705);
         yield return new KeyValuePair<string, Func<string>>("g604", G604);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
         yield return new KeyValuePair<string, Func<string>>("g305x", G305X);

@@ -612,12 +612,13 @@ static class SelfTest
             g502xPlusState.Clusters);
         Check(g502xPlusState.SavesRgbLight && g502xPlusState.Light != null && g502xPlusState.Light.Effect == 0x00
             && MouseProtocol.Valid(g502xPlusLit)
-            && BitConverter.ToString(g502xPlusLit, 0xD0, 0x2D) == "01-FF-00-00-02-00-00-00-00-00-00-" + string.Join("-", Enumerable.Repeat("00", 11))
-                + "-01-7F-00-00-02-00-00-00-00-00-00-" + string.Join("-", Enumerable.Repeat("00", 11)) + "-00"
+            && BitConverter.ToString(g502xPlusLit, 0xD0, 0x2D) == "01-FF-00-00-02-00-00-00-00-00-00-01-FF-00-00-02-00-00-00-00-00-00"
+                + "-01-7F-00-00-02-00-00-00-00-00-00-01-7F-00-00-02-00-00-00-00-00-00-00"
             && g502xPlusLit.Take(0xD0).SequenceEqual(g502xPlusBefore.Take(0xD0))
             && g502xPlusUnflagged[0xFC] == g502xPlusBefore[0xFC] && g502xPlusBefore[0xFC] == 0x02,
-            "a format 5 save on a 0x8071 mouse (the G502 X PLUS) writes the light's records and half copy and, told to, the flags at "
-                + "0xFC to 0, as on formats 6 to 8 (OMM); profile 1's Off reads from 0xD0");
+            "a format 5 save on a 0x8071 mouse (the G502 X PLUS) writes the light's records and half copy in slots 0 and 1 (it lights "
+                + "its one cluster from slot 1, libratbag's G502X_PLUS quirk) and, told to, the flags at 0xFC to 0, as on formats 6 to 8 "
+                + "(OMM); profile 1's Off reads from 0xD0");
         var factoryLit = FakeMouse.G502XPlus();
         factoryLit.Sectors[1] = (byte[])factoryLit.Sectors[2].Clone();
         var factoryLitBefore = (byte[])factoryLit.Sectors[1].Clone();

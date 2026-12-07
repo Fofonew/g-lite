@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// What a device's lights do at power-on, kept in the device apart from its onboard profiles, so it holds at every boot without G-Lite
-// or G HUB running: the startup effect (G HUB's "Device startup effect") and the demo at startup ("plays on start-up, stops as soon as
+// What a device's lights do at power-on and off, kept in the device apart from its onboard profiles, so it holds at every boot without
+// G-Lite or G HUB running: the startup effect (G HUB's "Device startup effect"), the shutdown effect and the demo at startup ("plays on start-up, stops as soon as
 // an effect is set"; Logitech marks it unused). From Logitech's 0x8070 and 0x8071 descriptions (logirgb's research, MIT): fn 0's
 // nvCapabilities bits say which a device has (0x8070 bytes 1-2, 0x8071 bytes 3-4 of `FF FF 00`); a setting's state is 1 on, 2 off,
 // 0 unchanged (on). 0x8070 reads one with fn 4 `<setting BE16>` and sets it with fn 5 `<setting> <state>` (the startup effect tried on
@@ -12,8 +12,11 @@ using System.Linq;
 // a mouse. See docs/startup-effect.md.
 static class StartupEffect
 {
-    public const int Effect = 0x0001, Demo = 0x0004;
+    public const int Effect = 0x0001, Demo = 0x0004, Shutdown = 0x0040;
     static readonly int[] Offered = { Effect, Demo };
+    // The shutdown effect (G HUB's "Device shutdown effect") is a 0x8071 setting only. A G705 advertises it and answers error 01 to
+    // its read (docs/reports/g705-409d-20261207-1222.txt), so it's set without one, as the G203 LIGHTSYNC's startup effect.
+    static readonly int[] OfferedRgb = { Effect, Demo, Shutdown };
 
     // The settings the device advertises, each on or off, or null when it advertises one but refuses to read it (the G203 LIGHTSYNC
     // answers error 01 for the startup effect, docs/reports/g203lightsync-c092.txt); empty when it has none.
@@ -24,7 +27,7 @@ static class StartupEffect
         int advertised;
         bool rgb = Rgb(hidpp, found, out feature, out advertised);
         if (!rgb && !Led(hidpp, found, out feature, out advertised)) return read;
-        foreach (int setting in Offered.Where(setting => (advertised & setting) != 0))
+        foreach (int setting in (rgb ? OfferedRgb : Offered).Where(setting => (advertised & setting) != 0))
             try
             {
                 read[setting] = rgb ? hidpp.Call(feature, 3, 0x00, (byte)(setting >> 8), (byte)setting)[3] != 2
@@ -75,7 +78,7 @@ static class StartupEffect
         catch (HidppError) { return false; }
         int capabilities = reply[3] << 8 | reply[4];
         advertised = capabilities;
-        return Offered.Any(setting => (capabilities & setting) != 0);
+        return OfferedRgb.Any(setting => (capabilities & setting) != 0);
     }
 
     // Not a 0x8070 the device flags hidden and internal, like the PRO X SUPERLIGHT's status light.
