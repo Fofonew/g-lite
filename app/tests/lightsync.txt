@@ -151,19 +151,19 @@ press Save to mouse
 pick Effect Each LED
   8071 fn5  01 03 05
   8071 fn1  00 01 7F 10 10 02 00 00 00 00 00 00 01
-  8081 fn1  00 7F 10 10 01 7F 10 10 02 7F 10 10 03 7F 10 10
+  8081 fn1  01 7F 10 10 02 7F 10 10 03 7F 10 10 03 7F 10 10
   8081 fn7
-  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=1 <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
-pick LED 2
-  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=2 <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
+  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=Left <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
+pick LED Middle
+  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=Middle <Color FF2020> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
 press Color 3080FF
   8071 fn5  01 03 05
   8071 fn1  00 01 7F 10 10 02 00 00 00 00 00 00 01
-  8081 fn1  00 7F 10 10 01 18 40 7F 02 7F 10 10 03 7F 10 10
+  8081 fn1  01 7F 10 10 02 18 40 7F 03 7F 10 10 03 7F 10 10
   8081 fn7
-  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=2 <Color 3080FF> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
+  = status "Each LED applied to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3200 DPI=62 Report rate=1k Effect=Each LED LED=Middle <Color 3080FF> Brightness=50 [Revert (off)] [Save to mouse (off)] Speed=0 (off) Startup effect=on
 after Static records 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 3F 08 08 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 0, profile valid
-after Each LED: LEDs 0=7F1010 1=18407F 2=7F1010 3=7F1010, frames 2, records 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 3F 08 08 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 3, profile valid
+after Each LED: LEDs 1=7F1010 2=18407F 3=7F1010, frames 2, records 01 7F 10 10 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 01 3F 08 08 02 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, control 3, profile valid
 open
   2201 fn1
   2201 fn2

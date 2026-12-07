@@ -31,21 +31,20 @@ static class MouseProtocol
 
     // Effects a profile record can hold but the mouse's 0x8071 list doesn't offer, so they can't be set live: a G502 X PLUS's
     // factory profiles hold 0x0F at 0xD0 and 0x10 at 0xE6 (docs/reports/g502xplus-4099-20261205-1415.txt), named as LibreHub
-    // names them for that mouse (OMM's library: 15 and 16, period at 5-6 and intensity at 7, docs/research/omm). Shown by name,
-    // kept by a save that doesn't change the light.
+    // names them for that mouse (OMM's library: 15 and 16, period at 5-6 and intensity at 7, docs/research/omm); a G705's 0x18 at
+    // 0xD0 and 0x19 at 0xE6, every parameter 0 (docs/reports/g705-409d-20261207-1222.txt), which its owner saw run as G HUB's
+    // Immerse (a breathing that changes colour). Offered, badged Factory, on a format 5 mouse whose factory profile holds them
+    // (State.FactoryLight), and written by a save (FactoryRecords); never sent live.
     public static readonly Dictionary<byte, string> SavedOnlyEffects = new Dictionary<byte, string>
     {
-        { 0x0F, "Pulsar Point" }, { 0x10, "Neutron Null" },
+        { 0x0F, "Pulsar Point" }, { 0x10, "Neutron Null" }, { 0x18, "Immerse" },
     };
+
+    public static bool IsFactoryEffect(byte effect) { return SavedOnlyEffects.ContainsKey(effect); }
 
     // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (the G203 LIGHTSYNC's four,
     // per its report). Never saved: a profile record has one colour.
     public const byte EachLed = 0xF0;
-    // A G705's factory light (docs/reports/g705-409d-20261207-1222.txt): 0x18 at 0xD0 and 0x19 at 0xE6, every parameter 0, flags 03,
-    // which its owner saw run as G HUB's Immerse (a breathing that changes colour). Not in its 0x8071 list, so never sent live: Save to
-    // mouse writes the factory profile's records and flags back (State.FactoryLight).
-    public const byte Immerse = 0x18;
-    static readonly EffectInfo ImmerseEffect = new EffectInfo { Id = Immerse, Name = "Immerse" };
     static readonly EffectInfo EachLedEffect = new EffectInfo { Id = EachLed, Name = "Each LED", Color = true };
 
     // A 0x1300 logo light that only takes breathing (the original G502's, docs/G502.md), without colour: breathing with a period of 0
@@ -74,7 +73,8 @@ static class MouseProtocol
         public MouseLight Light;
         // The name of an effect the profile holds at 0xD0 that G-Lite can't set (SavedOnlyEffects), or null.
         public string SavedEffect;
-        // 0xD0 to 0xFC of the factory profile when its light is Immerse, written back by a save that picks it; null otherwise.
+        // 0xD0 to 0xFC of the factory profile when it holds a factory effect (SavedOnlyEffects), for a save that picks one; null
+        // otherwise.
         public byte[] FactoryLight;
         public EffectInfo[] Effects = MouseProtocol.Effects;
         public Dictionary<int, Dictionary<int, int>> Zones = new Dictionary<int, Dictionary<int, int>>();
@@ -357,7 +357,7 @@ static class MouseProtocol
 
     // clusters: a format 4 or 5 mouse's 0x8071 clusters, whose light goes in its records (WriteRgbLight); null leaves them.
     // lightFlags: format 5, whose lighting flags at 0xFC go to 0 with the records, as on formats 6 to 8.
-    // factoryLight: State.FactoryLight, written as it is when the light is Immerse.
+    // factoryLight: State.FactoryLight, which a factory effect's records come from (FactoryRecords).
     public static byte[] Build(byte[] old, MouseSettings want, int zones, List<byte[]> clusters = null, bool lightFlags = false,
         byte[] factoryLight = null)
     {
@@ -389,9 +389,10 @@ static class MouseProtocol
                 built[recordAt] = want.Light.Effect;
                 Encode(want.Light).CopyTo(built, recordAt + 1);
             }
-        if (want.Light != null && clusters != null && want.Light.Effect == Immerse)
+        if (want.Light != null && clusters != null && IsFactoryEffect(want.Light.Effect))
         {
-            if (factoryLight != null) factoryLight.CopyTo(built, LightRecordsAt);
+            var records = FactoryRecords(factoryLight, want.Light.Effect);
+            if (records != null) records.CopyTo(built, LightRecordsAt);
         }
         else if (want.Light != null && clusters != null)
         {
@@ -657,15 +658,33 @@ static class MouseProtocol
         };
     }
 
-    static bool IsImmerse(byte[] profile, int at)
+    // The factory effects a factory light offers: its active one (0xD0) and its power-save one (0xE6), when named.
+    public static byte[] FactoryEffects(byte[] factoryLight)
     {
-        return profile[at] == Immerse && profile.Skip(at + 1).Take(LightRecordLength - 1).All(value => value == 0)
-            && profile[at + 2 * LightRecordLength] == Immerse + 1;
+        if (factoryLight == null) return new byte[0];
+        return new[] { factoryLight[0], factoryLight[2 * LightRecordLength] }.Where(IsFactoryEffect).Distinct().ToArray();
     }
 
-    // The factory profile's records and flags, 0xD0 to 0xFC, when they hold Immerse: three reads of 16 bytes, the last at 0xEF so it
-    // ends inside a 255-byte sector.
-    static byte[] FactoryImmerse(Hidpp hidpp, byte feature, State state)
+    // 0xD0 to 0xFC for a factory effect. The factory's active one (Immerse, Pulsar Point) is the factory light as it is, which an
+    // Immerse saved on a G705 ran; one only in its power-save records (Neutron Null) goes in all four records, the power-save ones at
+    // half intensity (byte 7 of the parameters, OMM's library), with the factory's flags. Null when the factory light doesn't hold it.
+    public static byte[] FactoryRecords(byte[] factoryLight, byte effect)
+    {
+        if (factoryLight == null) return null;
+        if (factoryLight[0] == effect) return (byte[])factoryLight.Clone();
+        int powerSaveAt = 2 * LightRecordLength;
+        if (factoryLight[powerSaveAt] != effect) return null;
+        var records = (byte[])factoryLight.Clone();
+        var record = factoryLight.Skip(powerSaveAt).Take(LightRecordLength).ToArray();
+        var dimmed = (byte[])record.Clone();
+        dimmed[8] = (byte)(record[8] / 2);
+        for (int slot = 0; slot < 4; slot++) (slot < 2 ? record : dimmed).CopyTo(records, slot * LightRecordLength);
+        return records;
+    }
+
+    // The factory profile's records and flags, 0xD0 to 0xFC, when they hold a factory effect: three reads of 16 bytes, the last at
+    // 0xEF so it ends inside a 255-byte sector.
+    static byte[] FactoryLightOf(Hidpp hidpp, byte feature, State state)
     {
         try
         {
@@ -678,7 +697,8 @@ static class MouseProtocol
                 Array.Copy(Memory(hidpp, feature, sector, 0xE0), 0, lights, 0x10, 0x10);
                 Array.Copy(Memory(hidpp, feature, sector, 0xEF), 0, lights, 0x1F, 0x10);
             }
-            return IsImmerse(lights, 0) ? lights.Take(0x2D).ToArray() : null;
+            var light = lights.Take(0x2D).ToArray();
+            return FactoryEffects(light).Length > 0 ? light : null;
         }
         catch (HidppError) { return null; }
     }
@@ -853,12 +873,12 @@ static class MouseProtocol
                         else if ((state.Format == 4 || state.Format == 5) && state.Clusters.Count > 0)
                         {
                             state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
-                            if (state.Format == 5 && state.Clusters.Count == 1) state.FactoryLight = FactoryImmerse(hidpp, profilesFeature, state);
-                            if (state.FactoryLight != null)
-                            {
-                                state.Effects = state.Effects.Concat(new[] { ImmerseEffect }).ToArray();
-                                if (state.Light == null && IsImmerse(state.Profile, LightRecordsAt)) state.Light = new MouseLight { Effect = Immerse };
-                            }
+                            if (state.Format == 5 && state.Clusters.Count == 1) state.FactoryLight = FactoryLightOf(hidpp, profilesFeature, state);
+                            var factoryEffects = FactoryEffects(state.FactoryLight);
+                            state.Effects = state.Effects.Concat(factoryEffects.Select(id => new EffectInfo { Id = id, Name = SavedOnlyEffects[id] }))
+                                .ToArray();
+                            if (state.Light == null && factoryEffects.Contains(state.Profile[LightRecordsAt]))
+                                state.Light = new MouseLight { Effect = state.Profile[LightRecordsAt] };
                             if (state.Light == null) SavedOnlyEffects.TryGetValue(state.Profile[LightRecordsAt], out state.SavedEffect);
                         }
                     }
@@ -965,7 +985,7 @@ static class MouseProtocol
     // it's saved in the profile (State.SavesRgbLight).
     static void SetRgbLight(Hidpp hidpp, State state, MouseLight light)
     {
-        if (light.Effect == Immerse) return;
+        if (IsFactoryEffect(light.Effect)) return;
         byte feature = hidpp.FeatureIndex(0x8071);
         hidpp.Call(feature, 5, 0x01, 0x03, 0x05);
         bool each = light.Effect == EachLed && light.Leds != null && state.Leds.Length > 0;
@@ -1035,7 +1055,9 @@ static class MouseProtocol
     }
 
     // 0x8081's LED ids, page by page (fn 0 `00 <page> 00`, a bit per id from byte 2, 112 to a page), keeping those read before a page
-    // the mouse refuses; none without 0x8081.
+    // the mouse refuses; none without 0x8081. Id 0 is left out when there are others: a G705 lists 0 to 3, G HUB shows it three LEDs
+    // and id 0 lit nothing on it; a G502 X PLUS lists 0 to 8 and has 8 (efaraz27), and g203-led drives a G203 LIGHTSYNC's three
+    // with ids 1 to 3.
     static int[] LedIds(Hidpp hidpp)
     {
         var ids = new List<int>();
@@ -1051,7 +1073,7 @@ static class MouseProtocol
                 for (int bit = 0; bit < 8; bit++)
                     if ((bits[2 + i] >> bit & 1) != 0) ids.Add(page * 112 + i * 8 + bit);
         }
-        return ids.ToArray();
+        return ids.Count > 1 ? ids.Where(id => id != 0).ToArray() : ids.ToArray();
     }
 
     static int Scale(int color, int percent)

@@ -255,8 +255,212 @@ press Save to P1
   8071 fn3  00 00 01
   8071 fn5  01
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Static <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
+pick Effect Pulsar Point
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Pulsar Point Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
+press Save to P1
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 02 00 20 03 B0 04 40 06 60 09 B8 0B FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF 78 00 10 0E
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  0F 00 00 00 00 00 00 00 64 00 00 0F
+  8100 fn7  00 00 00 64 00 00 10 00 00 00 00 00 00 00 64
+  8100 fn7  00 10 00 00 00 00 00 00 00 64 00 00 03 B8 87
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Pulsar Point Brightness=100 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
+pick Effect Neutron Null
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Neutron Null Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
+press Save to P1
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 02 00 20 03 B0 04 40 06 60 09 B8 0B FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF 78 00 10 0E
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  10 00 00 00 00 00 00 00 64 00 00 10
+  8100 fn7  00 00 00 64 00 00 10 00 00 00 00 00 00 00 32
+  8100 fn7  00 10 00 00 00 00 00 00 00 32 00 00 03 10 68
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Neutron Null Brightness=100 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
 pick View Bindings
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings Left button=Left click Right button=Right click Wheel click=Middle click Thumb, front (G5)=Forward Thumb, back (G4)=Back Sniper (G6)=DPI shift Wheel tilt left=Scroll left Wheel tilt right=Scroll right Onboard profile=P1 [Revert (off)] [Save to P1 (off)] G9=Task Manager G8=Enter G7=Play or pause
 opened records 00 00 00 00 00 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 10 00 00 00 00 00 00 20 64 00 00, 00 00 00 00 00 00 00 00 00 00 00, flags 02, control 0, profile valid
 timeouts after the save: 78 00 10 0E, records 00 00 00 00 00 00 00 00 00 00 00, 00 00 00 00 00 00 00 00 00 00 00, 10 00 00 00 00 00 00 20 64 00 00, 00 00 00 00 00 00 00 00 00 00 00, flags 02, control 0, profile valid
 after Static records 01 FF 20 20 02 00 00 00 00 00 00, 01 FF 20 20 02 00 00 00 00 00 00, 01 7F 10 10 02 00 00 00 00 00 00, 01 7F 10 10 02 00 00 00 00 00 00, flags 00, control 0, profile valid
+after Pulsar Point records 0F 00 00 00 00 00 00 00 64 00 00, 0F 00 00 00 00 00 00 00 64 00 00, 10 00 00 00 00 00 00 00 64 00 00, 10 00 00 00 00 00 00 00 64 00 00, flags 03, control 0, profile valid
+after Neutron Null records 10 00 00 00 00 00 00 00 64 00 00, 10 00 00 00 00 00 00 00 64 00 00, 10 00 00 00 00 00 00 00 32 00 00, 10 00 00 00 00 00 00 00 32 00 00, flags 03, control 0, profile valid

@@ -626,9 +626,17 @@ static class SelfTest
         var factoryLitState = factoryLitMouse.Read(factoryLit);
         factoryLitMouse.Save(factoryLit, factoryLitState, factoryLitBefore,
             new MouseSettings { Dpi = 1000, Stage = 1, Rate = 500, Buttons = factoryLitState.Buttons });
-        Check(factoryLitState.Light == null && factoryLitState.SavedEffect == "Pulsar Point"
+        var factoryLight = factoryLitState.FactoryLight;
+        var neutron = MouseProtocol.FactoryRecords(factoryLight, 0x10);
+        Check(factoryLitState.Light != null && factoryLitState.Light.Effect == 0x0F
+            && factoryLitState.Effects.Select(effect => effect.Name).Reverse().Take(2).SequenceEqual(new[] { "Neutron Null", "Pulsar Point" })
+            && MouseProtocol.FactoryRecords(factoryLight, 0x0F).SequenceEqual(factoryLitBefore.Skip(0xD0).Take(0x2D))
+            && BitConverter.ToString(neutron, 0, 0x2D) == "10-00-00-00-00-00-00-00-64-00-00-10-00-00-00-00-00-00-00-64-00-00"
+                + "-10-00-00-00-00-00-00-00-32-00-00-10-00-00-00-00-00-00-00-32-00-00-03"
+            && MouseProtocol.FactoryRecords(factoryLight, 0x01) == null
             && factoryLit.Sectors[1].Skip(0xD0).Take(0x2D).SequenceEqual(factoryLitBefore.Skip(0xD0).Take(0x2D)),
-            "a G502 X PLUS profile holding the factory light (0x0F at 0xD0) names it, and a save that doesn't change the light keeps "
+            "a G502 X PLUS profile holding the factory light (0x0F at 0xD0) shows it picked, both factory effects are offered (Pulsar "
+                + "Point as the factory light, Neutron Null in all four records, the power-save ones at half intensity), and a save that doesn't change the light keeps "
                 + "its records and flags");
         var proX2 = MouseProtocol.Read(FakeMouse.ProX2());
         Check(new FoundDevice { Name = "PRO X SUPERLIGHT 2", Kind = "mouse", Features = new[] { 0x2202, 0x8061 } }.IsMouse

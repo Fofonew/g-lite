@@ -47,9 +47,12 @@ class MousePicture : DrawnControl
             case 0x01: return KeyboardView.Scale(color, brightness);
             case 0x0A: return KeyboardView.Scale(color, brightness * (0.5 - 0.5 * Math.Cos(2 * Math.PI * seconds / period)));
             case 0x03: return KeyboardView.Scale(KeyboardView.Hsv(seconds / period, 1, 1), brightness);
-            // Immerse, as seen on a G705: breathing while the colour changes.
-            case MouseProtocol.Immerse:
+            // The factory effects: Immerse as seen on a G705, breathing while the colour changes; Pulsar Point and Neutron Null in
+            // the colours OMM's library gives them, cyan and pink, pulsing.
+            case 0x18:
                 return KeyboardView.Scale(KeyboardView.Hsv(seconds / 12, 0.7, 1), 0.6 - 0.4 * Math.Cos(2 * Math.PI * seconds / 4));
+            case 0x0F: return KeyboardView.Scale(Color.FromArgb(0, 230, 255), 0.6 - 0.4 * Math.Cos(2 * Math.PI * seconds / 2));
+            case 0x10: return KeyboardView.Scale(Color.FromArgb(255, 60, 200), 0.6 - 0.4 * Math.Cos(2 * Math.PI * seconds / 5));
             // One colour stands for them all: the first LED's.
             case MouseProtocol.EachLed:
                 int first = light.Leds != null && light.Leds.Length > 0 ? light.Leds[0] : light.Color;
@@ -210,7 +213,7 @@ class MousePage : DevicePage
         effects = Rows.Dropdown(lighting, effectRow, "Effect");
         effects.Items.AddRange(mouse.Effects.Select(effect => effect.Name));
         effects.Badge = index => index >= Effects.Length ? null : Effects[index].Id == MouseProtocol.EachLed ? "Live"
-            : Effects[index].Id == MouseProtocol.Immerse ? "Saved" : null;
+            : MouseProtocol.IsFactoryEffect(Effects[index].Id) ? "Factory" : null;
         effects.Picked += index =>
         {
             var effect = Effects[index];
@@ -223,7 +226,7 @@ class MousePage : DevicePage
             Changed(true);
         };
         ledRow = layout.Row(lighting);
-        Rows.Row(lighting, ledRow, "LED", "The one the colour sets");
+        Rows.Row(lighting, ledRow, "LED", "");
         ledPicker = Rows.Picker(lighting, ledRow, "LED", new[] { "–" });
         ledPicker.Picked += index => { pickedLed = Math.Max(0, index); RefreshControls(); };
         colorRow = layout.Row(lighting);
@@ -267,11 +270,11 @@ class MousePage : DevicePage
         // Last: it shows only once the mouse is read, and moves no row above.
         power = layout.Section("Power", out heading);
         int sleepRow = layout.Row(power);
-        sleepText = Rows.Row(power, sleepRow, "Sleep after", "Idle time; must be saved to take effect");
+        sleepText = Rows.Row(power, sleepRow, "Sleep after", "Must be saved to take effect");
         sleeps = Rows.Dropdown(power, sleepRow, "Sleep after");
         sleeps.Picked += index => { current.Sleep = sleepChoices[index]; Changed(true); };
         int powerOffRow = layout.Row(power);
-        powerOffText = Rows.Row(power, powerOffRow, "Turn off after", "Idle time");
+        powerOffText = Rows.Row(power, powerOffRow, "Turn off after", "Must be saved to take effect");
         powerOffs = Rows.Dropdown(power, powerOffRow, "Turn off after");
         powerOffs.Picked += index => { current.PowerOff = powerOffChoices[index]; Changed(true); };
         watch.Tick += (s, e) => Watch();
@@ -379,7 +382,7 @@ class MousePage : DevicePage
         bool lit = ready && state.HasLight, known = lit && effect != null, live = ready && !state.ReadOnly;
         // The G300 (SaveOnly) has no brightness: each colour is on or off.
         bool color = known && effect.Color, hasSpeed = known && effect.Speed,
-            hasBrightness = known && light.Effect != 0x00 && light.Effect != MouseProtocol.Immerse && !state.SaveOnly;
+            hasBrightness = known && light.Effect != 0x00 && !MouseProtocol.IsFactoryEffect(light.Effect) && !state.SaveOnly;
         bool hasStages = ready && state.Stages.Length > 0;
         // Before the mouse is read every row it may have shows, but Invert scrolling, which few have.
         bool unsupported = ready && !lit && found.Has(0x8071), lightRows = !ready || lit;
@@ -405,8 +408,6 @@ class MousePage : DevicePage
             bool lights = state.Clusters.Count > 0;
             Retitle(sleepText, sleeps, lights ? "Dim lights after" : "Sleep after");
             Retitle(powerOffText, powerOffs, lights ? "Lights off after" : "Turn off after");
-            // A G705 sleeps when its lights go off.
-            powerOffText.Hint.Text = lights ? "Idle time; the mouse sleeps then too" : "Idle time";
             sleepChoices = ShowTimes(sleeps, sleepText, SleepTimes, current.Sleep, stored == null ? -1 : stored.Sleep, timesOn);
             powerOffChoices = ShowTimes(powerOffs, powerOffText, PowerOffTimes, current.PowerOff,
                 stored == null ? -1 : stored.PowerOff, timesOn);
@@ -417,7 +418,7 @@ class MousePage : DevicePage
         // The light as saved on the mouse when there's no record of it shows no effect, so the row says why, naming an effect only a
         // profile holds (State.SavedEffect).
         effectText.Hint.Text = LiveOnly ? "Live only: not saved to the mouse"
-            : lit && light != null && light.Effect == MouseProtocol.Immerse ? "The mouse's own: runs once saved to it"
+            : lit && light != null && MouseProtocol.IsFactoryEffect(light.Effect) ? "Must be saved to take effect"
             : lit && light == null && state.SavedEffect != null ? state.SavedEffect + ", as saved on the mouse"
             : lit && light == null ? "As saved on the mouse"
             : "";

@@ -42,8 +42,8 @@ class MouseLight
 
     public bool Same(MouseLight other)
     {
-        // Immerse has no parameters G-Lite sets: it's the factory profile's records (MouseProtocol.Immerse).
-        if (other != null && Effect == MouseProtocol.Immerse && other.Effect == MouseProtocol.Immerse) return true;
+        // A factory effect has no parameters G-Lite sets: it's the factory profile's records (MouseProtocol.FactoryRecords).
+        if (other != null && Effect == other.Effect && MouseProtocol.IsFactoryEffect(Effect)) return true;
         return other != null && Effect == other.Effect && Color == other.Color && Period == other.Period && Bright == other.Bright
             && (Effect != 0x04 || Direction == other.Direction)
             && (Effect != MouseProtocol.EachLed

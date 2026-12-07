@@ -1571,7 +1571,8 @@ static class Traces
 
     // Format 5 (docs/reports/g502xplus-4099-20261205-1415.txt), whose factory profile sets the timeouts (60 and 300, as the G502 X
     // LIGHTSPEED's): the Power section, its times written in seconds, little-endian, at 0x1C and 0x1E; the G502 X's button names;
-    // the light saved in the profile's 0x8071 records with the flags at 0xFC set to 0, and lighting control given back.
+    // the light saved in the profile's 0x8071 records with the flags at 0xFC set to 0, and lighting control given back; its factory
+    // effects saved: Pulsar Point as the factory light, Neutron Null in all four records (the power-save ones at half intensity).
     static string G502XPlus()
     {
         var found = new FoundDevice
@@ -1595,8 +1596,15 @@ static class Traces
             script.Pick("Effect", "Static");
             script.Press("Color FF2020");
             script.Press("Save to P1");
+            var afterStatic = records();
+            script.Pick("Effect", "Pulsar Point");
+            script.Press("Save to P1");
+            var afterPulsar = records();
+            script.Pick("Effect", "Neutron Null");
+            script.Press("Save to P1");
             script.Pick("View", "Bindings");
-            return script.Text + "opened " + opened + timeouts + "after Static " + records();
+            return script.Text + "opened " + opened + timeouts + "after Static " + afterStatic + "after Pulsar Point " + afterPulsar
+                + "after Neutron Null " + records();
         }
     }
 
@@ -1940,7 +1948,7 @@ static class Traces
             script.Press("Save to mouse");
             var savedStatic = records();
             script.Pick("Effect", "Each LED");
-            script.Pick("LED", "2");
+            script.Pick("LED", "Middle");
             script.Press("Color 3080FF");
             text += script.Text + "after Static " + savedStatic + "after Each LED: LEDs " + string.Join(" ", device.LedColors
                 .OrderBy(pair => pair.Key).Select(pair => pair.Key + "=" + pair.Value.ToString("X6"))) + ", frames " + device.Frames
