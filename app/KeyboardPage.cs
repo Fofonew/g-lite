@@ -263,7 +263,7 @@ class KeyboardPage : DevicePage
         effectText = Rows.Row(light, y, "Effect", "");
         effects = Rows.Dropdown(light, y, "Effect");
         effects.Items.AddRange(names);
-        effects.Badge = i => effectIds[i] == ScreenEffect || LiveEffects.Is(effectIds[i]) ? "Live" : null;
+        effects.Badge = i => effectIds[i] == ScreenEffect || LiveEffects.Is(effectIds[i]) ? "Stream" : null;
         effects.Picked += i =>
         {
             byte id = effectIds[i];

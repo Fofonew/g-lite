@@ -82,7 +82,7 @@ class G510Page : DevicePage
         effects = Rows.Dropdown(light, y, "Effect");
         effects.Items.AddRange(G510Settings.Effects);
         // Breathe and Cycle are drawn by G-Lite, frame by frame (after Off and Static).
-        effects.Badge = i => i > G510Settings.Static + 1 ? "Live" : null;
+        effects.Badge = i => i > G510Settings.Static + 1 ? "Stream" : null;
         effects.Picked += index => Edit(settings => { settings.On = index > 0; if (index > 0) settings.Effect = index - 1; }, true);
         y += rowHeight;
         colorText = Rows.Row(light, y, "Color", "One for the whole keyboard");

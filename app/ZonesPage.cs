@@ -233,7 +233,7 @@ class ZonesPage : DevicePage
         if (speakerSet) effectIds.Add(ScreenEffect);
         else if (perKey) effectIds.AddRange(LiveEffects.All.Select(effect => effect.Id));
         else if (keyboard) effectIds.Add(ZoneLighting.Audio.Id);
-        effects.Badge = i => Live(shownEffects[i]) || shownEffects[i] == ScreenEffect ? "Live" : null;
+        effects.Badge = i => Live(shownEffects[i]) || shownEffects[i] == ScreenEffect ? "Stream" : null;
         effects.Picked += i =>
         {
             byte id = shownEffects[i];

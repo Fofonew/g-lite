@@ -200,7 +200,7 @@ class LightPage : DevicePage
         effects = Rows.Dropdown(backBox, y, "Effect");
         effects.Items.AddRange(LightState.Effects.Concat(new[] { "Screen" }));
         // G-Lite draws every effect but Static, frame by frame.
-        effects.Badge = i => i > LightState.Static ? "Live" : null;
+        effects.Badge = i => i > LightState.Static ? "Stream" : null;
         effects.Picked += index =>
         {
             if (index == LightState.Effects.Length) { if (!screening) { ScreenOn(); Edited(); } return; }
