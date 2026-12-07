@@ -1608,10 +1608,10 @@ static class Traces
         }
     }
 
-    // The G705 (docs/reports/g705-409d-20261207-1222.txt), format 5 like the G502 X PLUS but one profile: its factory light (0x18 and
-    // 0x19) shown as saved, the G305's button names, the shutdown effect turned off though its read is refused, the
-    // Power rows named for its lights, Immerse (its factory light) saved back from the factory profile, Static then the smooth Cycle (0x15) saved in the 0x8071 records of slots 0 and 1 (the
-    // one it lights from) with the flags at 0xFC set to 0, and lighting control given back.
+    // The G705 (docs/reports/g705-409d-20261207-1222.txt), format 5 like the G502 X PLUS but one profile: it opens on its factory
+    // light (0x18 and 0x19) picked as Immerse; the G305's button names, the shutdown effect turned off though its read is refused,
+    // the Power rows named for its lights, Immerse saved back from the factory profile, Static then the smooth Cycle (0x15) saved in
+    // the 0x8071 records of slots 0 and 1 (the one it lights from) with the flags at 0xFC set to 0, and lighting control given back.
     static string G705()
     {
         var found = new FoundDevice

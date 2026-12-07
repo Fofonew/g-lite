@@ -256,7 +256,7 @@ press Save to P1
   8071 fn5  01
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Static <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
 pick Effect Pulsar Point
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Pulsar Point Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
+  = status "Lighting changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Pulsar Point Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
 press Save to P1
   8100 fn2
   8100 fn5  00 01
@@ -357,7 +357,7 @@ press Save to P1
   8071 fn5  01
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Pulsar Point Brightness=100 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
 pick Effect Neutron Null
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Neutron Null Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
+  = status "Lighting changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Invert scrolling=off Effect=Neutron Null Brightness=100 (off) Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=2 min Lights off after=1 h
 press Save to P1
   8100 fn2
   8100 fn5  00 01

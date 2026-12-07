@@ -42,8 +42,8 @@ static class MouseProtocol
 
     public static bool IsFactoryEffect(byte effect) { return SavedOnlyEffects.ContainsKey(effect); }
 
-    // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (the G203 LIGHTSYNC's four,
-    // per its report). Never saved: a profile record has one colour.
+    // G-Lite's own id, not one a mouse lists: every cluster Static, then a colour for each of 0x8081's LEDs (id 0 left out, LedIds: the G203
+    // LIGHTSYNC's left, middle and right). Never saved: a profile record has one colour.
     public const byte EachLed = 0xF0;
     static readonly EffectInfo EachLedEffect = new EffectInfo { Id = EachLed, Name = "Each LED", Color = true };
 
@@ -392,7 +392,8 @@ static class MouseProtocol
         if (want.Light != null && clusters != null && IsFactoryEffect(want.Light.Effect))
         {
             var records = FactoryRecords(factoryLight, want.Light.Effect);
-            if (records != null) records.CopyTo(built, LightRecordsAt);
+            if (records == null) throw new RefusedException("Couldn't read the factory light this effect comes from, not saving");
+            records.CopyTo(built, LightRecordsAt);
         }
         else if (want.Light != null && clusters != null)
         {
@@ -873,7 +874,9 @@ static class MouseProtocol
                         else if ((state.Format == 4 || state.Format == 5) && state.Clusters.Count > 0)
                         {
                             state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
-                            if (state.Format == 5 && state.Clusters.Count == 1) state.FactoryLight = FactoryLightOf(hidpp, profilesFeature, state);
+                            // Only where a save can write it: on the factory sector or a broken profile the pick would do nothing.
+                            if (state.Format == 5 && state.Clusters.Count == 1 && state.Savable && state.SavesRgbLight)
+                                state.FactoryLight = FactoryLightOf(hidpp, profilesFeature, state);
                             var factoryEffects = FactoryEffects(state.FactoryLight);
                             state.Effects = state.Effects.Concat(factoryEffects.Select(id => new EffectInfo { Id = id, Name = SavedOnlyEffects[id] }))
                                 .ToArray();

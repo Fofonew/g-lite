@@ -255,7 +255,7 @@ press Shutdown effect
   8071 fn3  01 00 40 02
   = status "Saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Cycle Brightness=100 Speed=79 [Revert (off)] [Save to mouse (off)] Startup effect=on Shutdown effect=off Dim lights after=1 min Lights off after=5 min
 pick Effect Immerse
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Immerse Brightness=100 (off) Speed=79 (off) [Revert] [Save to mouse] Startup effect=on Shutdown effect=off Dim lights after=1 min Lights off after=5 min
+  = status "Lighting changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Immerse Brightness=100 (off) Speed=79 (off) [Revert] [Save to mouse] Startup effect=on Shutdown effect=off Dim lights after=1 min Lights off after=5 min
 press Save to mouse
   8100 fn2
   8100 fn5  00 01

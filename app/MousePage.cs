@@ -566,7 +566,9 @@ class MousePage : DevicePage
         bool dpiWaits = (MouseProtocol.State.WideFormat(state.Format) || state.SaveOnly) && state.Savable && current.Stage >= 0
             && current.Stage < state.Stages.Length
             && (current.Dpi != state.Stages[current.Stage] || (state.SaveOnly && stored != null && current.Stage != stored.Stage));
-        bool lightingWaits = state.SaveOnly && stored != null && current.Light != null && !current.Light.Same(stored.Light);
+        // A factory effect (Immerse, Pulsar Point) is never sent live either.
+        bool lightingWaits = (state.SaveOnly || (current.Light != null && MouseProtocol.IsFactoryEffect(current.Light.Effect)))
+            && stored != null && current.Light != null && !current.Light.Same(stored.Light);
         bool timing = stored != null && (current.Sleep != stored.Sleep || current.PowerOff != stored.PowerOff);
         var waiting = new List<string>();
         if (dpiWaits) waiting.Add("DPI");

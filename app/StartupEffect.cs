@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// What a device's lights do at power-on and off, kept in the device apart from its onboard profiles, so it holds at every boot without
-// G-Lite or G HUB running: the startup effect (G HUB's "Device startup effect"), the shutdown effect and the demo at startup ("plays on start-up, stops as soon as
-// an effect is set"; Logitech marks it unused). From Logitech's 0x8070 and 0x8071 descriptions (logirgb's research, MIT): fn 0's
+// What a device's lights do at power-on and off, kept in the device apart from its onboard profiles, so it holds at every boot
+// without G-Lite or G HUB running: the startup effect (G HUB's "Device startup effect"), the shutdown effect and the demo at startup
+// ("plays on start-up, stops as soon as an effect is set"; Logitech marks it unused). From Logitech's 0x8070 and 0x8071 descriptions (logirgb's research, MIT): fn 0's
 // nvCapabilities bits say which a device has (0x8070 bytes 1-2, 0x8071 bytes 3-4 of `FF FF 00`); a setting's state is 1 on, 2 off,
 // 0 unchanged (on). 0x8070 reads one with fn 4 `<setting BE16>` and sets it with fn 5 `<setting> <state>` (the startup effect tried on
 // a G413, docs/G413.md). 0x8071 reads it with fn 3 `00 <setting>` and sets it with fn 3 `01 <setting> <state>`, then the six parameter
-// bytes (the startup effect's two colours), sent back as read (Solaar writes the same; a G502 X PLUS and a G515 honour it). Untried on
-// a mouse. See docs/startup-effect.md.
+// bytes (the startup effect's two colours), sent back as read (Solaar writes the same; a G502 X PLUS and a G515 honour it; a G705
+// its shutdown effect). See docs/startup-effect.md.
 static class StartupEffect
 {
     public const int Effect = 0x0001, Demo = 0x0004, Shutdown = 0x0040;
@@ -65,7 +65,8 @@ static class StartupEffect
         else throw new NotSupportedException("The device doesn't have this setting");
     }
 
-    // 0x8071 when it advertises one of the settings, else 0x8070.
+    // 0x8071 when it advertises the startup effect or the demo, else 0x8070, which may hold them (the shutdown effect alone doesn't
+    // make 0x8071 the one).
     static bool Rgb(Hidpp hidpp, FoundDevice found, out byte feature, out int advertised)
     {
         feature = 0;
@@ -78,7 +79,7 @@ static class StartupEffect
         catch (HidppError) { return false; }
         int capabilities = reply[3] << 8 | reply[4];
         advertised = capabilities;
-        return OfferedRgb.Any(setting => (capabilities & setting) != 0);
+        return Offered.Any(setting => (capabilities & setting) != 0);
     }
 
     // Not a 0x8070 the device flags hidden and internal, like the PRO X SUPERLIGHT's status light.
