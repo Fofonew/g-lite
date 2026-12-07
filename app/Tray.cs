@@ -61,6 +61,98 @@ class MenuRenderer : ToolStripProfessionalRenderer
     }
 }
 
+// WinForms scrolls a menu taller than the screen only with its arrow buttons; ScrollInternal(bool up) is what they call.
+static class MenuScroll
+{
+    static readonly System.Reflection.MethodInfo scrollMethod = typeof(ToolStripDropDownMenu).GetMethod("ScrollInternal",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new[] { typeof(bool) }, null);
+
+    public static void Step(ToolStripDropDownMenu menu, bool up)
+    {
+        if (scrollMethod == null || menu.Items.Count == 0) return;
+        bool more = up ? menu.Items[0].Bounds.Top < menu.DisplayRectangle.Top
+            : menu.Items[menu.Items.Count - 1].Bounds.Bottom > menu.DisplayRectangle.Bottom;
+        if (more) scrollMethod.Invoke(menu, new object[] { up });
+    }
+
+    public static void ToEnd(ToolStripDropDownMenu menu)
+    {
+        for (int i = 0; i < menu.Items.Count; i++) Step(menu, false);
+    }
+
+    public static void Wheel(ToolStripDropDownMenu menu)
+    {
+        // Touchpads and smooth wheels send deltas below 120, so they add up until a notch's worth.
+        int pending = 0;
+        menu.MouseWheel += (s, e) =>
+        {
+            int lines = SystemInformation.MouseWheelScrollLines;
+            if (lines <= 0 && menu.Items.Count > 0) lines = Math.Max(1, menu.DisplayRectangle.Height / Math.Max(1, menu.Items[menu.Items.Count - 1].Height));
+            pending += e.Delta * lines;
+            for (; pending >= 120; pending -= 120) Step(menu, true);
+            for (; pending <= -120; pending += 120) Step(menu, false);
+        };
+    }
+}
+
+// Opens the tray menu centered on its icon against the taskbar's edge, as Windows' own tray menus do, instead of at the pointer as NotifyIcon does.
+static class TrayMenuPlacement
+{
+    [StructLayout(LayoutKind.Sequential)]
+    struct IconIdentifier { public int Size; public IntPtr Window; public int Id; public Guid Item; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct Rect { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("shell32.dll")] static extern int Shell_NotifyIconGetRect(ref IconIdentifier identifier, out Rect place);
+    static NativeWindow anchor;
+
+    // NotifyIcon keeps the window and id it registered the icon with private; without them the pointer stands in for the icon.
+    static Rectangle IconBounds(NotifyIcon tray)
+    {
+        var pointer = Cursor.Position;
+        var fallback = new Rectangle(pointer.X, pointer.Y, 1, 1);
+        try
+        {
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var windowField = typeof(NotifyIcon).GetField("window", flags);
+            var idField = typeof(NotifyIcon).GetField("id", flags);
+            if (windowField == null || idField == null) return fallback;
+            var window = windowField.GetValue(tray) as NativeWindow;
+            if (window == null) return fallback;
+            var identifier = new IconIdentifier { Window = window.Handle, Id = (int)idField.GetValue(tray) };
+            identifier.Size = Marshal.SizeOf(identifier);
+            Rect place;
+            if (Shell_NotifyIconGetRect(ref identifier, out place) != 0) return fallback;
+            var bounds = Rectangle.FromLTRB(place.Left, place.Top, place.Right, place.Bottom);
+            // Physical pixels, as the app is per-monitor aware. Not checked against the pointer: opened from the keyboard, the pointer is anywhere.
+            bool onScreen = false;
+            foreach (var screen in Screen.AllScreens) onScreen |= screen.Bounds.Contains(bounds);
+            return onScreen && bounds.Width > 0 && bounds.Height > 0 ? bounds : fallback;
+        }
+        catch (Exception) { return fallback; }
+    }
+
+    public static void Show(ContextMenuStrip menu, NotifyIcon tray)
+    {
+        var icon = IconBounds(tray);
+        var center = new Point(icon.Left + icon.Width / 2, icon.Top + icon.Height / 2);
+        var work = Screen.FromPoint(center).WorkingArea;
+        int gap = (int)(8 * WindowHelpers.At(center));
+        menu.PerformLayout();
+        var point = new Point(center.X - menu.Width / 2, icon.Top - gap);
+        var direction = ToolStripDropDownDirection.AboveRight;
+        if (center.Y >= work.Bottom) point.Y = work.Bottom - gap;
+        else if (center.Y < work.Top) { point.Y = work.Top + gap; direction = ToolStripDropDownDirection.BelowRight; }
+        else if (center.X >= work.Right) { point = new Point(work.Right - gap, center.Y - menu.Height / 2); direction = ToolStripDropDownDirection.BelowLeft; }
+        else if (center.X < work.Left) { point = new Point(work.Left + gap, center.Y - menu.Height / 2); direction = ToolStripDropDownDirection.BelowRight; }
+        // The menu closes on a click elsewhere only while the app is in the foreground: a hidden window of ours takes it, as NotifyIcon does.
+        if (anchor == null) { anchor = new NativeWindow(); anchor.CreateHandle(new CreateParams()); }
+        SetForegroundWindow(anchor.Handle);
+        menu.Show(point, direction);
+    }
+}
+
 class TrayTip : Form
 {
     public Func<List<string[]>> Rows;

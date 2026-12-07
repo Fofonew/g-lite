@@ -24,6 +24,7 @@ class MainWindow : Form
     const int EdgeGrab = 6, ButtonsGap = 10, SettingsHeader = 52, WindowWidth = 868, WindowHeight = 730, SidebarWidth = 212, SidebarInnerWidth = SidebarWidth - 20, ListTop = 32;
 
     public NotifyIcon Tray;
+    public ContextMenuStrip TrayMenu;
     readonly FakeHidpp fake;
     readonly Dictionary<string, Control> pages = new Dictionary<string, Control>();
     readonly Dictionary<string, DeviceListItem> items = new Dictionary<string, DeviceListItem>();
@@ -249,7 +250,7 @@ class MainWindow : Form
         StyleFrame();
         ShowThemeHint();
         Invalidate(true);
-        if (Tray != null && Tray.ContextMenuStrip != null) Tray.ContextMenuStrip.BackColor = Theme.Card;
+        if (TrayMenu != null) TrayMenu.BackColor = Theme.Card;
     }
 
     void ShowThemeHint()
@@ -1065,10 +1066,10 @@ class MainWindow : Form
             var fake = demo ? new FakeHidpp() : null;
             var panel = new MainWindow(fake);
             var tray = new NotifyIcon { Visible = true };
-            tray.ContextMenuStrip = new ContextMenuStrip { Renderer = Ui.Menus, ShowImageMargin = false, BackColor = Theme.Card };
-            var menu = tray.ContextMenuStrip;
+            var menu = new ContextMenuStrip { Renderer = Ui.Menus, ShowImageMargin = false, BackColor = Theme.Card };
             menu.Tag = "round";
-            menu.Opened += (s, e) => WindowHelpers.Corners(menu.Handle, Theme.Border);
+            menu.Opened += (s, e) => { WindowHelpers.Corners(menu.Handle, Theme.Border); MenuScroll.ToEnd(menu); };
+            MenuScroll.Wheel(menu);
             var self = System.Diagnostics.Process.GetCurrentProcess();
             var lastCpu = TimeSpan.Zero;
             var lastAt = self.StartTime.ToUniversalTime();
@@ -1120,7 +1121,15 @@ class MainWindow : Form
                         item.Padding = new Padding((int)(6 * scale), (int)(3 * scale), (int)(6 * scale), (int)(3 * scale));
             };
             fill();
-            menu.Opening += (s, e) => { tip.Dismiss(); fill(); e.Cancel = false; };
+            tray.MouseUp += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Right) return;
+                // Refilled while showing, it would keep its old corners and scroll: open it again instead.
+                if (menu.Visible) menu.Close();
+                tip.Dismiss();
+                fill();
+                TrayMenuPlacement.Show(menu, tray);
+            };
             tray.MouseClick += (s, e) =>
             {
                 if (e.Button == MouseButtons.Left)
@@ -1131,6 +1140,7 @@ class MainWindow : Form
             panel.CreateControl();
             panel.Handle.ToString();
             panel.Tray = tray;
+            panel.TrayMenu = menu;
             panel.RefreshIcons();
             panel.Rescan();
             SystemEvents.DisplaySettingsChanged += (s, e) => panel.RefreshIcons();
