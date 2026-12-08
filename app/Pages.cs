@@ -162,7 +162,7 @@ abstract class DevicePage : Control, IPage
     }
 
     // Design units in the page's pixels: the page is built at 100% and scaled as a whole once placed.
-    protected int Scaled(int units) { return (int)Math.Round(units * pageScale); }
+    public int Scaled(int units) { return (int)Math.Round(units * pageScale); }
 
     // What the page was scaled by since it was built at 100%: its width no longer says it, since the page takes the window's.
     float pageScale = 1;

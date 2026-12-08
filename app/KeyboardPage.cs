@@ -143,44 +143,20 @@ class KeyboardPage : DevicePage
     volatile bool checkingFile;
     readonly SegmentedPicker viewPick;
     // The Bindings and Game views' sections, on the same sheet as Settings', shown one view at a time (PlaceSections); in design units,
-    // their heights. The Game view picks its keys on its own picture, in the lighting picture's place.
-    readonly Label buttonsHeading, gameHeading;
-    readonly RoundedBox buttonsBox, gameBox;
+    // the Bindings section's height.
+    readonly Label buttonsHeading;
+    readonly RoundedBox buttonsBox;
     readonly int buttonsHeight;
-    // The Game view's height in design units: its box grows with a row per key turned off.
-    int gameHeight;
-    readonly KeyPicture gamePicture;
-    readonly FlatButton gameClear;
-    // The Game view's rows, made with the page (built at 100% and scaled once): a key's name and Remove, then Add, which turns into a
-    // field that takes the next key pressed (gameRecording).
-    const int GameRowsMax = 30;
-    readonly RowText[] gameKeyNames = new RowText[GameRowsMax];
-    readonly FlatButton[] gameRemoves = new FlatButton[GameRowsMax];
-    RowText gameKeysTitle;
-    FlatButton gameAdd;
-    TextField gameKeyField;
-    bool gameRecording;
-    KeyCatcher gameCatcher;
-    ClickOutside gameClicks;
-    // The G and media keys, a toggle each (GameModeKeys.Untyped); the rows above list only the other keys (gameTyped).
-    List<int> gameUntyped = new List<int>(), gameTyped = new List<int>();
-    readonly List<RowText> gameUntypedNames = new List<RowText>();
-    readonly List<Toggle> gameToggles = new List<Toggle>();
-    int gameRowsTop;
     readonly ButtonRows buttonRows;
     // Settings, Bindings (the G keys) or Game mode; views holds the ones this keyboard has, in the picker's order.
     const int SettingsView = 0, ButtonsView = 1, GameView = 2;
     readonly List<int> views = new List<int> { SettingsView };
     int openView;
-    // The keys the Game mode key turns off besides Windows and Menu, as GameModeKeys codes (USB usages, or a lighting id for the G and
-    // media keys). They're live, like a lighting not saved: kept in settings and presets, and sent again whenever a connection opens
-    // (Opened), since the keyboard forgets them when it loses power, and when G HUB lets go of the keyboard. Replaced, never changed in place, since Opened reads it on the queue.
-    // gameMode: the keyboard has the Game view.
-    readonly bool gameMode;
-    // The keyboard takes the list as a bitmap of its controls (0x4523) rather than as usages (0x4522).
-    readonly bool gameBitmap;
-    volatile List<int> gameKeys = new List<int>();
-    string GameKeysSetting { get { return "gamemode." + found.SettingsKey; } }
+    // The Game view (null without one): the keys the Game mode key turns off besides Windows and Menu, as GameModeKeys codes (USB
+    // usages, or a lighting id for the G and media keys). They're live, like a lighting not saved: kept in settings and presets, and sent
+    // again whenever a connection opens (Opened), since the keyboard forgets them when it loses power, and when G HUB lets go of the
+    // keyboard.
+    readonly GameModeSection game;
     // The G keys' bindings as edited, and as the running profile has them. They reach the keyboard on Save only.
     byte[][] gKeys, storedGKeys;
     // The sector gKeys were read from, so Save never writes one slot's G keys into another; and the G keys' own edit count, apart
@@ -500,8 +476,9 @@ class KeyboardPage : DevicePage
         sleepBox = Choice(idle, 2 * rowHeight, "Turn off after", "",
             SleepText.Skip(never).ToArray(), i => current.Sleep = SleepSecs[i + never]);
 
-        gameBitmap = !found.Has(0x4522) && found.Has(0x4523) && found.Has(0x1B10);
-        gameMode = (kind.GameMode == GameModeSupport.Tested || kind.GameMode == GameModeSupport.Experimental)
+        // The keyboard takes the list as a bitmap of its controls (0x4523) rather than as usages (0x4522).
+        bool gameBitmap = !found.Has(0x4522) && found.Has(0x4523) && found.Has(0x1B10);
+        bool gameMode = (kind.GameMode == GameModeSupport.Tested || kind.GameMode == GameModeSupport.Experimental)
             && (found.Has(0x4522) || gameBitmap);
         if (kind.GKeys != null) views.Add(ButtonsView);
         if (gameMode) views.Add(GameView);
@@ -516,63 +493,21 @@ class KeyboardPage : DevicePage
         }
         if (gameMode)
         {
-            gameKeys = GameModeKeys.FromText(Settings.Get(GameKeysSetting), gameBitmap);
             string gameText = "Select the keys you want to disable while gaming. "
                 + (gameBitmap ? "" : "Windows and Menu keys are always disabled in Game mode. ")
                 + "Changes apply immediately and can be saved in your G-Lite presets, but not in the keyboard's on-board memory.";
             if (kind.GameMode == GameModeSupport.Experimental)
                 gameText = "Experimental, not tried on this keyboard yet. " + gameText;
-            gamePicture = Ui.Add(this, GameModeKeys.Picture(kind.Keys, gameBitmap), 20, BodyTop, Rows.Width, PictureHeight);
-            gamePicture.Visible = false;
-            gamePicture.IdPicked += id =>
+            game = new GameModeSection(this, sheet, kind.Keys, gameBitmap, gameText, "gamemode." + found.SettingsKey, BodyTop,
+                PictureHeight);
+            game.Changed += list =>
             {
-                var keys = gameKeys.ToList();
-                int code = GameModeKeys.Code(id);
-                if (!keys.Remove(code)) keys.Add(code);
-                SetGameKeys(keys);
+                LogUserAction(list.Count == 0 ? "Game mode keys cleared"
+                    : "Game mode keys " + string.Join(" ", list.Select(code => code.ToString("X2"))));
+                RunOnDevice(hidpp => GameModeKeys.Send(hidpp, list, gameBitmap));
+                Edited();
             };
-            int gameTop = 0, noteHeight = Rows.NoteHeight(gameText) + 2 * NotePadding;
-            gameBox = Rows.Section(sheet, "Game mode", ref gameTop, new RoundedBox(), noteHeight + rowHeight, out gameHeading);
-            gameHeight = gameTop;
-            Rows.Note(gameBox, NotePadding, gameText);
-            gameKeysTitle = Rows.Row(gameBox, noteHeight, "Keys turned off", "");
-            gameClear = Rows.Button(gameBox, noteHeight, "Clear all", "Clear the Game mode keys");
-            gameClear.Click += (s, e) => SetGameKeys(new int[0]);
-            gameRowsTop = noteHeight + rowHeight;
-            for (int i = 0; i < GameRowsMax; i++)
-            {
-                int row = i, rowTop = gameRowsTop + i * rowHeight;
-                gameKeyNames[i] = Rows.Row(gameBox, rowTop, "", "");
-                gameRemoves[i] = Rows.Button(gameBox, rowTop, "Remove", "Remove the key");
-                gameKeyNames[i].Title.Visible = gameRemoves[i].Visible = false;
-                gameRemoves[i].Click += (s, e) =>
-                {
-                    if (row < gameTyped.Count) { int code = gameTyped[row]; SetGameKeys(gameKeys.Where(listed => listed != code)); }
-                };
-            }
-            gameUntyped = GameModeKeys.Untyped(kind.Keys, gameBitmap);
-            foreach (int untyped in gameUntyped)
-            {
-                int code = untyped;
-                gameUntypedNames.Add(Rows.Row(gameBox, gameRowsTop, GameModeKeys.Name(code), ""));
-                var toggle = Rows.Toggle(gameBox, gameRowsTop, GameModeKeys.Name(code));
-                toggle.Changed += () =>
-                {
-                    if (toggle.Checked) SetGameKeys(gameKeys.Concat(new[] { code }));
-                    else SetGameKeys(gameKeys.Where(listed => listed != code));
-                };
-                gameToggles.Add(toggle);
-            }
-            // Add on the first row, left of Clear all, so it's there however many keys are listed; the field takes its place.
-            int addLeft = Rows.Width - Rows.Inset - 2 * Rows.ButtonWidth - 8, addTop = noteHeight + (rowHeight - Rows.ControlHeight) / 2;
-            gameAdd = Ui.Add(gameBox, new FlatButton { Text = "Add", AccessibleName = "Add a key to turn off" },
-                addLeft, addTop, Rows.ButtonWidth, Rows.ControlHeight);
-            gameAdd.Click += (s, e) => RecordGameKey(true);
-            gameKeyField = Ui.Add(gameBox, new TextField { Visible = false }, addLeft, addTop, Rows.ButtonWidth, Rows.ControlHeight);
-            gameKeyField.Box.PreviewKeyDown += (s, e) => e.IsInputKey = true;
-            // Only if the hook didn't start, which takes every key first.
-            gameKeyField.Box.KeyDown += (s, e) => { e.Handled = e.SuppressKeyPress = true; GameKeyPressed(e.KeyCode, true); };
-            gameKeyField.Box.LostFocus += (s, e) => { if (gameRecording) RecordGameKey(false); };
+            game.HeightChanged += () => { if (openView == GameView) FitBody(game.Height); };
         }
         if (kind.GKeys != null)
         {
@@ -1000,7 +935,7 @@ class KeyboardPage : DevicePage
         if (model == null) return;
         iso = true;
         picture.SetModel(model);
-        if (gamePicture != null) gamePicture.SetModel(model);
+        if (game != null) game.SetLayout(model);
         keyField = null;
         force = true;
         if (Sampling) SyncScreen();
@@ -1075,7 +1010,6 @@ class KeyboardPage : DevicePage
     {
         if (disposing)
         {
-            EndGameCatch();
             screenTimer.Dispose();
             debounce.Dispose();
             StopAnimation();
@@ -1096,15 +1030,9 @@ class KeyboardPage : DevicePage
 
     protected override void Opened(Hidpp hidpp) { SendGameKeys(hidpp); }
 
-    protected override bool ReopensWhenFound { get { return gameMode && gameKeys.Count > 0; } }
+    protected override bool ReopensWhenFound { get { return game != null && game.KeyCodes.Count > 0; } }
 
-    void SendGameKeys(Hidpp hidpp)
-    {
-        var keys = gameKeys;
-        if (!gameMode || keys.Count == 0) return;
-        try { GameModeKeys.Send(hidpp, keys, gameBitmap); }
-        catch (HidppError ex) { Log.Add(DeviceLabel, "error", "Game mode keys: " + ex.Message); }
-    }
+    void SendGameKeys(Hidpp hidpp) { if (game != null) game.Send(hidpp, DeviceLabel); }
 
     protected override bool Damaged { get { return broken; } }
 
@@ -1113,7 +1041,8 @@ class KeyboardPage : DevicePage
         get
         {
             if (current == null) return false;
-            if (live && (kind.Profile || kind.SavesRunningProfile)) return dirty || Screening || GKeysChanged || gameKeys.Count > 0;
+            if (live && (kind.Profile || kind.SavesRunningProfile))
+                return dirty || Screening || GKeysChanged || game != null && game.KeyCodes.Count > 0;
             if (live) return Known();
             return stored != null && (dirty || Screening);
         }
@@ -1121,21 +1050,21 @@ class KeyboardPage : DevicePage
 
     string LightingText() { return current.ToText(brightness) + BarText(brightness) + (Screening ? "|" + setup.ToText() : ""); }
 
-    protected override string Current() { return LightingText() + (gameMode ? "!" + GameModeKeys.ToText(gameKeys) : ""); }
+    protected override string Current() { return LightingText() + (game != null ? "!" + game.Text : ""); }
 
     // Presets hold the lighting and the Game mode keys, not the G keys: those belong to an onboard profile. A ~ and G keys after it,
     // from a preset saved while presets held them (2026-11-20), are left out. A lighting that's already the one shown isn't sent again,
     // so Revert after a Game mode key change, or a preset saved before presets held them, leaves the keyboard's lighting alone.
     protected override void ApplyPreset(string text)
     {
-        string game;
-        text = GameModeKeys.Split(text, out game).Split('~')[0];
+        string gameText;
+        text = GameModeKeys.Split(text, out gameText).Split('~')[0];
         int level;
         var parts = text.Split('|');
         var pieces = parts[0].Split('#');
         var lighting = Lighting.FromText(pieces[0], out level);
         var newSetup = parts.Length > 1 ? ScreenSettings.FromText(parts[1]) : setup;
-        if (game != null) SetGameKeys(GameModeKeys.FromText(game, gameBitmap));
+        if (gameText != null && game != null) game.SetText(gameText);
         if (text == LightingText()) { RefreshControls(); ClearStatus(); return; }
         bool software = lighting.Effect == ScreenEffect || LiveEffects.Is(lighting.Effect);
         if (software && !canScreen) { lighting.Effect = 0x01; software = false; }
@@ -1277,11 +1206,11 @@ class KeyboardPage : DevicePage
         lightHead.Visible = lightBox.Visible = settings;
         if (lastHeading != null) lastHeading.Visible = lastBox.Visible = settings;
         if (buttonsBox != null) buttonsHeading.Visible = buttonsBox.Visible = buttonRows.Hint.Visible = openView == ButtonsView;
-        if (gameBox != null) gameHeading.Visible = gameBox.Visible = gamePicture.Visible = openView == GameView;
+        if (game != null) game.Shown = openView == GameView;
         picture.Visible = openView != GameView;
         if (!settings)
         {
-            FitBody(openView == ButtonsView ? buttonsHeight : gameHeight);
+            FitBody(openView == ButtonsView ? buttonsHeight : game.Height);
             return;
         }
         foreach (var control in screenRows) control.Visible = lift == 0;
@@ -1318,98 +1247,16 @@ class KeyboardPage : DevicePage
                     : kind.GKeysExperimental ? "Experimental: changes take effect once saved to the keyboard."
                     : "Changes take effect once saved to the keyboard.");
         }
-        if (gameMode) ShowGameKeys();
+        if (game != null) game.Show();
     }
-
-    void ShowGameKeys()
-    {
-        gamePicture.PickedIds = new HashSet<int>(gameKeys.Select(GameModeKeys.LightingIdOf));
-        gamePicture.Invalidate();
-        gameClear.Enabled = gameKeys.Count > 0;
-        gameTyped = gameKeys.Where(code => !gameUntyped.Contains(code)).ToList();
-        int shown = Math.Min(GameRowsMax, gameTyped.Count);
-        for (int i = 0; i < GameRowsMax; i++)
-        {
-            bool on = i < shown;
-            gameKeyNames[i].Title.Visible = gameRemoves[i].Visible = on;
-            if (!on) continue;
-            gameKeyNames[i].Title.Text = GameModeKeys.Name(gameTyped[i]);
-            gameRemoves[i].AccessibleName = "Remove " + gameKeyNames[i].Title.Text;
-        }
-        bool canAdd = shown < GameRowsMax;
-        gameKeysTitle.Title.Text = gameRecording ? "Press the key" : "Keys turned off";
-        gameAdd.Visible = !gameRecording;
-        gameAdd.Enabled = canAdd;
-        gameKeyField.Visible = gameRecording;
-        for (int i = 0; i < gameToggles.Count; i++)
-        {
-            int rowTop = gameRowsTop + (shown + i) * Ui.RowHeight;
-            gameUntypedNames[i].Title.Top = Scaled(rowTop);
-            gameToggles[i].Top = Scaled(rowTop + (Ui.RowHeight - Rows.ToggleHeight) / 2);
-            gameToggles[i].Checked = gameKeys.Contains(gameUntyped[i]);
-        }
-        int boxHeight = gameRowsTop + (shown + gameToggles.Count) * Ui.RowHeight;
-        gameBox.Height = Scaled(boxHeight);
-        gameHeight = Rows.TitleGap + boxHeight + Rows.SectionGap;
-        gameBox.Invalidate(true);
-        if (openView == GameView) FitBody(gameHeight);
-    }
-
-    void RecordGameKey(bool on)
-    {
-        gameRecording = on;
-        EndGameCatch();
-        ShowGameKeys();
-        if (!on) return;
-        var form = FindForm();
-        gameKeyField.Box.Text = "";
-        gameKeyField.Box.Focus();
-        gameCatcher = new KeyCatcher((key, extended) => BeginInvoke((Action)(() => GameKeyPressed(key, extended))));
-        gameClicks = new ClickOutside(gameKeyField.Box, () => BeginInvoke((Action)(() => { if (gameRecording) RecordGameKey(false); })));
-        Application.AddMessageFilter(gameClicks);
-        if (form != null) form.Deactivate += GameWindowLeft;
-    }
-
-    void EndGameCatch()
-    {
-        if (gameCatcher != null) { gameCatcher.Finish(); gameCatcher = null; }
-        if (gameClicks != null) { Application.RemoveMessageFilter(gameClicks); gameClicks = null; }
-        var form = FindForm();
-        if (form != null) form.Deactivate -= GameWindowLeft;
-    }
-
-    void GameWindowLeft(object sender, EventArgs e) { if (gameRecording) RecordGameKey(false); }
 
     // The RAPID keyboards are never sent a 0x8101 call (HostMode).
     public override void ToOnboard() { if (!kind.SavesRunningProfile) base.ToOnboard(); }
 
     public override void Hidden()
     {
-        if (gameRecording) RecordGameKey(false);
+        if (game != null) game.EndWait();
         base.Hidden();
-    }
-
-    void GameKeyPressed(Keys key, bool extended)
-    {
-        if (!gameRecording) return;
-        int usage = GameModeKeys.Pressed(key, extended);
-        // A key of another keyboard, or one this layout lacks, has no place in its list.
-        if (usage == 0 || !GameModeKeys.CanPick(usage, gameBitmap) || !GameModeKeys.OnLayout(iso ? kind.Iso : kind.Keys, usage)) return;
-        RecordGameKey(false);
-        SetGameKeys(gameKeys.Concat(new[] { usage }));
-    }
-
-    void SetGameKeys(IEnumerable<int> keys)
-    {
-        var list = GameModeKeys.Clean(keys, gameBitmap);
-        if (!gameMode || list.SequenceEqual(gameKeys)) return;
-        gameKeys = list;
-        var text = GameModeKeys.ToText(list);
-        if (text == "") Settings.Remove(GameKeysSetting); else Settings.Set(GameKeysSetting, text);
-        LogUserAction(text == "" ? "Game mode keys cleared" : "Game mode keys " + string.Join(" ", list.Select(code => code.ToString("X2"))));
-        RunOnDevice(hidpp => GameModeKeys.Send(hidpp, list, gameBitmap));
-        Edited();
-        ShowGameKeys();
     }
 
     // The G keys aren't in presets, so Revert with a preset picked brings them back too.
@@ -1986,7 +1833,7 @@ class KeyboardPage : DevicePage
     void Forget()
     {
         DropGKeyEdits();
-        SetGameKeys(new int[0]);
+        if (game != null) game.Set(new int[0]);
         Settings.Remove(Remembered);
         bar = null;
         part = 0;

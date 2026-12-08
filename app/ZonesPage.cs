@@ -122,18 +122,10 @@ class ZonesPage : DevicePage
     volatile bool monochrome;
     // The picture's ids are zones ("kind": "zones", the G213) or lighting ids, every key then in zone 0 (the G413).
     readonly bool zonesModel;
-    // Game mode keys through 0x4522, as on KeyboardPage (GameModeKeys): with a lighting-id picture. Replaced, never changed in place,
-    // since Opened reads it on the queue. The Game view picks them on a picture in the sticky picture's place.
-    readonly bool gameMode;
+    // Game mode keys through 0x4522, as on KeyboardPage (GameModeSection, null without them): with a lighting-id picture.
+    readonly GameModeSection game;
     readonly SegmentedPicker viewPick;
     bool gameShown;
-    volatile List<int> gameKeys = new List<int>();
-    string GameKeysSetting { get { return "gamemode." + found.SettingsKey; } }
-    readonly KeyPicture gamePicture;
-    readonly RoundedBox gameBox;
-    readonly Label gameHeading, gameKeysCount;
-    readonly FlatButton gameClear;
-    readonly int gameHeight;
     // The Audio effect (ZoneLighting.Audio): the capture, opened again after it fails, and the level, rising at once and falling at
     // 1.6 a second, sent in steps of 2% when it moves and every 2 s.
     readonly Timer audioTimer = new Timer { Interval = 50 };
@@ -349,10 +341,8 @@ class ZonesPage : DevicePage
         demoToggle = Rows.Toggle(saving, demoRow, "Demo at startup");
         demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
 
-        gameMode = keyboard && picture != null && !zonesModel && found.Has(0x4522);
-        if (gameMode)
+        if (keyboard && picture != null && !zonesModel && found.Has(0x4522))
         {
-            gameKeys = GameModeKeys.FromText(Settings.Get(GameKeysSetting), false);
             viewPick = Ui.Add(this, new SegmentedPicker { Items = new[] { "Settings", "Game" }, AccessibleName = "View" }, 440, 72, 196, 32);
             viewPick.Picked += index => { gameShown = index == 1; RefreshControls(); };
             // Tried on the G413 (2026-11-22); the G512 and G513 aren't.
@@ -360,22 +350,16 @@ class ZonesPage : DevicePage
                 + "always disabled in Game mode. Changes apply immediately and can be saved in your G-Lite presets, but not in the "
                 + "keyboard's memory.";
             if (!found.ShortName.ToUpper().StartsWith("G413")) gameText = "Experimental, not tried on this keyboard yet. " + gameText;
-            gamePicture = Ui.Add(this, GameModeKeys.Picture(KeyLayout.Load(model), false), 20, BodyTop, Rows.Width, PictureHeight);
-            gamePicture.Visible = false;
-            gamePicture.IdPicked += id =>
+            game = new GameModeSection(this, sheet, KeyLayout.Load(model), false, gameText, "gamemode." + found.SettingsKey, BodyTop,
+                PictureHeight);
+            game.Changed += list =>
             {
-                var keys = gameKeys.ToList();
-                int usage = GameModeKeys.Usage(id);
-                if (!keys.Remove(usage)) keys.Add(usage);
-                SetGameKeys(keys);
+                LogUserAction(list.Count == 0 ? "Game mode keys cleared"
+                    : "Game mode keys " + string.Join(" ", list.Select(usage => usage.ToString("X2"))));
+                RunOnDevice(hidpp => GameModeKeys.Send(hidpp, list, false));
+                Edited();
             };
-            int gameTop = 0, noteHeight = Rows.NoteHeight(gameText) + 2 * NotePadding;
-            gameBox = Rows.Section(sheet, "Game mode", ref gameTop, new RoundedBox(), noteHeight + Ui.RowHeight, out gameHeading);
-            gameHeight = gameTop;
-            Rows.Note(gameBox, NotePadding, gameText);
-            gameKeysCount = Rows.Row(gameBox, noteHeight, "Keys turned off", "").Hint;
-            gameClear = Rows.Button(gameBox, noteHeight, "Clear", "Clear the Game mode keys");
-            gameClear.Click += (s, e) => SetGameKeys(new int[0]);
+            game.HeightChanged += () => { if (gameShown) FitBody(game.Height); };
         }
         audioTimer.Tick += (s, e) => AudioTick();
         liveTimer.Tick += (s, e) => LiveTick();
@@ -498,14 +482,14 @@ class ZonesPage : DevicePage
     protected override string Current()
     {
         return (current == null ? "" : ZoneLighting.ToText(current)) + (screening ? "|" + setup.ToText() : "")
-            + (gameMode ? "!" + GameModeKeys.ToText(gameKeys) : "");
+            + (game != null ? "!" + game.Text : "");
     }
 
     protected override void ApplyPreset(string text)
     {
-        string game;
-        text = GameModeKeys.Split(text, out game);
-        if (game != null) SetGameKeys(GameModeKeys.FromText(game, false));
+        string gameText;
+        text = GameModeKeys.Split(text, out gameText);
+        if (gameText != null && game != null) game.SetText(gameText);
         var pieces = text.Split('|');
         var lights = ZoneLighting.FromText(pieces[0], Count);
         bool screen = speakerSet && pieces.Length > 1;
@@ -642,38 +626,15 @@ class ZonesPage : DevicePage
         StopLive();
     }
 
-    // The keyboard forgets its Game mode list when it loses power: sent again whenever a connection opens.
-    protected override void Opened(Hidpp hidpp)
+    protected override void Opened(Hidpp hidpp) { if (game != null) game.Send(hidpp, DeviceLabel); }
+
+    public override void Hidden()
     {
-        var keys = gameKeys;
-        if (!gameMode || keys.Count == 0) return;
-        try { GameModeKeys.Send(hidpp, keys, false); }
-        catch (HidppError ex) { Log.Add(DeviceLabel, "error", "Game mode keys: " + ex.Message); }
+        if (game != null) game.EndWait();
+        base.Hidden();
     }
 
-    protected override bool ReopensWhenFound { get { return gameMode && gameKeys.Count > 0; } }
-
-    void SetGameKeys(IEnumerable<int> keys)
-    {
-        var list = GameModeKeys.Clean(keys, false);
-        if (!gameMode || list.SequenceEqual(gameKeys)) return;
-        gameKeys = list;
-        var text = GameModeKeys.ToText(list);
-        if (text == "") Settings.Remove(GameKeysSetting); else Settings.Set(GameKeysSetting, text);
-        LogUserAction(text == "" ? "Game mode keys cleared" : "Game mode keys " + string.Join(" ", list.Select(usage => usage.ToString("X2"))));
-        RunOnDevice(hidpp => GameModeKeys.Send(hidpp, list, false));
-        Edited();
-        ShowGameKeys();
-    }
-
-    void ShowGameKeys()
-    {
-        gamePicture.PickedIds = new HashSet<int>(gameKeys.Select(GameModeKeys.LightingId));
-        gamePicture.Invalidate();
-        gameKeysCount.Text = gameKeys.Count == 0 ? "Only Windows and Menu"
-            : gameKeys.Count + (gameKeys.Count == 1 ? " key" : " keys") + ", besides Windows and Menu";
-        gameClear.Enabled = gameKeys.Count > 0;
-    }
+    protected override bool ReopensWhenFound { get { return game != null && game.KeyCodes.Count > 0; } }
 
     // On a lighting-id picture every key shows the zone at the keys (0x8070 location 1, else zone 0) but the logo, which has no id: it
     // shows the zone at the logo (location 2, the G512's second zone) once the keyboard is read.
@@ -919,9 +880,9 @@ class ZonesPage : DevicePage
         lockToggle.Enabled = screening;
         lockToggle.Checked = setup.PauseWhenLocked;
         if (picture != null || speakers != null) ShowFrame();
-        if (gameMode)
+        if (game != null)
         {
-            ShowGameKeys();
+            game.Show();
             viewPick.Index = gameShown ? 1 : 0;
             viewPick.Invalidate();
         }
@@ -949,10 +910,10 @@ class ZonesPage : DevicePage
     // Settings' sections with the rows this device has, or the Game view's.
     void PlaceView()
     {
-        if (gameMode) gameHeading.Visible = gameBox.Visible = gamePicture.Visible = gameShown;
+        if (game != null) game.Shown = gameShown;
         if (picture != null) picture.Visible = !gameShown;
         int height = rows.Place(Scaled, !gameShown);
-        FitBody(gameShown ? gameHeight : height);
+        FitBody(gameShown ? game.Height : height);
     }
 
     MouseLight LightOfZone(int zone)
@@ -1008,7 +969,7 @@ class ZonesPage : DevicePage
             picture.SetModel(iso);
             keyZones = KeyZones();
             keyField = null;
-            if (gamePicture != null) gamePicture.SetModel(iso);
+            if (game != null) game.SetLayout(iso);
         }
         // A live effect draws the picture itself (ShowLiveFrame).
         if (current != null && IsLive(current[0]) && !screening) return;

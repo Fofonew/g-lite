@@ -415,3 +415,214 @@ sealed class ClickOutside : IMessageFilter
         return false;
     }
 }
+
+// The Game view of the keyboard screens (KeyboardPage, ZonesPage): the picture to pick keys on, in the sticky picture's place, and the
+// Game mode section: the note, Keys turned off with Add and Clear all, a row per key with Remove, and a toggle per key with no usage.
+// The list is kept as gamemode.<device> in settings.txt; the page sends it (Changed), keeps it in presets and shows the view (Shown).
+sealed class GameModeSection
+{
+    // The rows are made with the page, which is built at 100% and scaled once.
+    const int RowsMax = 30, NotePadding = 14;
+    readonly DevicePage page;
+    readonly bool controlBitmap;
+    readonly string settingKey;
+    readonly KeyPicture picture;
+    readonly Label heading;
+    readonly RoundedBox box;
+    readonly RowText keysTitle;
+    readonly FlatButton add, clear;
+    readonly TextField keyField;
+    readonly RowText[] keyNames = new RowText[RowsMax];
+    readonly FlatButton[] removes = new FlatButton[RowsMax];
+    // The G and media keys, a toggle each (GameModeKeys.Untyped); the rows list the other keys (typed).
+    readonly List<int> untyped;
+    readonly List<RowText> untypedNames = new List<RowText>();
+    readonly List<Toggle> toggles = new List<Toggle>();
+    readonly int rowsTop;
+    KeyLayout layout;
+    List<int> typed = new List<int>();
+    // Replaced, never changed in place, since the page reads it on its queue.
+    volatile List<int> keys;
+    // Add turned into the field, waiting for a key.
+    bool recording;
+    KeyCatcher catcher;
+    ClickOutside clicks;
+    Form watchedForm;
+
+    // After a change, from the section or a preset: the page sends the list and marks its preset edited.
+    public event Action<List<int>> Changed;
+    // Height changed: the page fits Body to it while the Game view shows.
+    public event Action HeightChanged;
+
+    public GameModeSection(DevicePage page, Control sheet, KeyLayout keyLayout, bool bitmap, string note, string setting, int pictureTop,
+        int pictureHeight)
+    {
+        this.page = page;
+        layout = keyLayout;
+        controlBitmap = bitmap;
+        settingKey = setting;
+        keys = GameModeKeys.FromText(Settings.Get(settingKey), controlBitmap);
+        picture = Ui.Add(page, GameModeKeys.Picture(layout, controlBitmap), 20, pictureTop, Rows.Width, pictureHeight);
+        picture.Visible = false;
+        picture.IdPicked += id =>
+        {
+            var list = keys.ToList();
+            int code = GameModeKeys.Code(id);
+            if (!list.Remove(code)) list.Add(code);
+            Set(list);
+        };
+        const int rowHeight = Ui.RowHeight;
+        int top = 0, noteHeight = Rows.NoteHeight(note) + 2 * NotePadding;
+        box = Rows.Section(sheet, "Game mode", ref top, new RoundedBox(), noteHeight + rowHeight, out heading);
+        Height = top;
+        Rows.Note(box, NotePadding, note);
+        keysTitle = Rows.Row(box, noteHeight, "Keys turned off", "");
+        clear = Rows.Button(box, noteHeight, "Clear all", "Clear the Game mode keys");
+        clear.Click += (s, e) => Set(new int[0]);
+        rowsTop = noteHeight + rowHeight;
+        for (int i = 0; i < RowsMax; i++)
+        {
+            int row = i, rowTop = rowsTop + i * rowHeight;
+            keyNames[i] = Rows.Row(box, rowTop, "", "");
+            removes[i] = Rows.Button(box, rowTop, "Remove", "Remove the key");
+            keyNames[i].Title.Visible = removes[i].Visible = false;
+            removes[i].Click += (s, e) =>
+            {
+                if (row < typed.Count) { int code = typed[row]; Set(keys.Where(listed => listed != code)); }
+            };
+        }
+        untyped = GameModeKeys.Untyped(layout, controlBitmap);
+        foreach (int untypedCode in untyped)
+        {
+            int code = untypedCode;
+            untypedNames.Add(Rows.Row(box, rowsTop, GameModeKeys.Name(code), ""));
+            var toggle = Rows.Toggle(box, rowsTop, GameModeKeys.Name(code));
+            toggle.Changed += () =>
+            {
+                if (toggle.Checked) Set(keys.Concat(new[] { code }));
+                else Set(keys.Where(listed => listed != code));
+            };
+            toggles.Add(toggle);
+        }
+        // Add on the first row, left of Clear all, so it's there however many keys are listed; the field takes its place.
+        int addLeft = Rows.Width - Rows.Inset - 2 * Rows.ButtonWidth - 8, addTop = noteHeight + (rowHeight - Rows.ControlHeight) / 2;
+        add = Ui.Add(box, new FlatButton { Text = "Add", AccessibleName = "Add a key to turn off" }, addLeft, addTop, Rows.ButtonWidth,
+            Rows.ControlHeight);
+        add.Click += (s, e) => Record(true);
+        keyField = Ui.Add(box, new TextField { Visible = false }, addLeft, addTop, Rows.ButtonWidth, Rows.ControlHeight);
+        keyField.Box.PreviewKeyDown += (s, e) => e.IsInputKey = true;
+        // Only if the hook didn't start, which takes every key first.
+        keyField.Box.KeyDown += (s, e) => { e.Handled = e.SuppressKeyPress = true; KeyPressed(e.KeyCode, true); };
+        keyField.Box.LostFocus += (s, e) => { if (recording) Record(false); };
+        // Another view: the wait ends. Hiding the page or the window raises nothing here, so the page calls EndWait from Hidden.
+        box.VisibleChanged += (s, e) => { if (!box.Visible) EndWait(); };
+        box.Disposed += (s, e) => EndCatch();
+    }
+
+    public List<int> KeyCodes { get { return keys; } }
+
+    public string Text { get { return GameModeKeys.ToText(keys); } }
+
+    // In design units.
+    public int Height { get; private set; }
+
+    public bool Shown { set { heading.Visible = box.Visible = picture.Visible = value; } }
+
+    public void SetText(string text) { Set(GameModeKeys.FromText(text, controlBitmap)); }
+
+    public void Set(IEnumerable<int> newKeys)
+    {
+        var list = GameModeKeys.Clean(newKeys, controlBitmap);
+        if (list.SequenceEqual(keys)) return;
+        keys = list;
+        var text = GameModeKeys.ToText(list);
+        if (text == "") Settings.Remove(settingKey); else Settings.Set(settingKey, text);
+        if (Changed != null) Changed(list);
+        Show();
+    }
+
+    // The ISO model, once the keyboard says it has that layout.
+    public void SetLayout(KeyLayout keyLayout)
+    {
+        layout = keyLayout;
+        picture.SetModel(keyLayout);
+    }
+
+    // The keyboard forgets its list when it loses power: the page sends it again whenever a connection opens.
+    public void Send(Hidpp hidpp, string deviceLabel)
+    {
+        var list = keys;
+        if (list.Count == 0) return;
+        try { GameModeKeys.Send(hidpp, list, controlBitmap); }
+        catch (HidppError ex) { Log.Add(deviceLabel, "error", "Game mode keys: " + ex.Message); }
+    }
+
+    public void Show()
+    {
+        picture.PickedIds = new HashSet<int>(keys.Select(GameModeKeys.LightingIdOf));
+        picture.Invalidate();
+        clear.Enabled = keys.Count > 0;
+        typed = keys.Where(code => !untyped.Contains(code)).ToList();
+        int shown = Math.Min(RowsMax, typed.Count);
+        for (int i = 0; i < RowsMax; i++)
+        {
+            bool on = i < shown;
+            keyNames[i].Title.Visible = removes[i].Visible = on;
+            if (!on) continue;
+            keyNames[i].Title.Text = GameModeKeys.Name(typed[i]);
+            removes[i].AccessibleName = "Remove " + keyNames[i].Title.Text;
+        }
+        keysTitle.Title.Text = recording ? "Press the key" : "Keys turned off";
+        add.Visible = !recording;
+        add.Enabled = shown < RowsMax;
+        keyField.Visible = recording;
+        for (int i = 0; i < toggles.Count; i++)
+        {
+            int rowTop = rowsTop + (shown + i) * Ui.RowHeight;
+            untypedNames[i].Title.Top = page.Scaled(rowTop);
+            toggles[i].Top = page.Scaled(rowTop + (Ui.RowHeight - Rows.ToggleHeight) / 2);
+            toggles[i].Checked = keys.Contains(untyped[i]);
+        }
+        int boxHeight = rowsTop + (shown + toggles.Count) * Ui.RowHeight;
+        box.Height = page.Scaled(boxHeight);
+        Height = Rows.TitleGap + boxHeight + Rows.SectionGap;
+        box.Invalidate(true);
+        if (HeightChanged != null) HeightChanged();
+    }
+
+    void Record(bool on)
+    {
+        recording = on;
+        EndCatch();
+        Show();
+        if (!on) return;
+        keyField.Box.Text = "";
+        keyField.Box.Focus();
+        catcher = new KeyCatcher((key, extended) => page.BeginInvoke((Action)(() => KeyPressed(key, extended))));
+        clicks = new ClickOutside(keyField.Box, () => page.BeginInvoke((Action)(() => { if (recording) Record(false); })));
+        Application.AddMessageFilter(clicks);
+        watchedForm = page.FindForm();
+        if (watchedForm != null) watchedForm.Deactivate += WindowLeft;
+    }
+
+    void EndCatch()
+    {
+        if (catcher != null) { catcher.Finish(); catcher = null; }
+        if (clicks != null) { Application.RemoveMessageFilter(clicks); clicks = null; }
+        if (watchedForm != null) { watchedForm.Deactivate -= WindowLeft; watchedForm = null; }
+    }
+
+    void WindowLeft(object sender, EventArgs e) { EndWait(); }
+
+    public void EndWait() { if (recording) Record(false); }
+
+    void KeyPressed(Keys key, bool extended)
+    {
+        if (!recording) return;
+        int usage = GameModeKeys.Pressed(key, extended);
+        // A key of another keyboard, or one this layout lacks, has no place in its list.
+        if (usage == 0 || !GameModeKeys.CanPick(usage, controlBitmap) || !GameModeKeys.OnLayout(layout, usage)) return;
+        Record(false);
+        Set(keys.Concat(new[] { usage }));
+    }
+}

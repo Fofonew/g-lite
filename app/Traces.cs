@@ -634,7 +634,7 @@ static class Traces
         {
             script.Do("check the Game mode list is sent again", () => CheckGameKeys(pluggedAgain.GameKeys, 0x1A));
             script.Pick("View", "Game");
-            script.Press("Clear");
+            script.Press("Clear all");
             script.Do("check the list is cleared", () => CheckGameKeys(pluggedAgain.GameKeys));
             return text + script.Text;
         }
