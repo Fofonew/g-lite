@@ -26,6 +26,7 @@ Items 3 and 4 need reports more than code: ask for them in [#11](https://github.
   - Mouse, Headset, Litra and Mic already lay out with `RowLayout`: their `.Enable(x)` calls become `ShowRow`. Keyboard, Zones, G510 and Other device have fixed layouts and move to `RowLayout` first; Keyboard last (its own lift for the Screen rows, three views).
   - One screen at a time, each with its traces recorded and checked (nearly every `app/tests/*.txt` records the `(off)` states). Then the site screenshots and the code map.
   - The pause toggles' accessible names still read "Pause when screen off or locked" and "Pause on low battery" (kept for the traces): rename them to the new row titles in the same `--record`.
+- With Device pictures off, the zones keyboards' Game view (`ZonesPage`: G413, G512, G513) has no picture to pick keys on and no Add: give it the keyboard screen's rows.
 
 ## Mouse screen
 
@@ -54,8 +55,6 @@ G HUB has these for the G Pro Wireless (4079, firmware 15.2.26) and G-Lite doesn
 G HUB's screen also shows Button layout (which side buttons are fitted, four pictures) and "Restore all profile slots to default".
 
 Host mode, if it comes back ([services.md](services.md#host-mode)): the DPI button does nothing there, so G-Lite would cycle the stages itself (the button spy, 0x8110, catching it; the stage set live with 0x2201).
-
-The `host-mode-switch` branch, before merging: the code map (`DevicePage.ToOnboard`, the Device pictures setting, the Game view's rows, `KeyCatcher`, `ClickOutside`) and the traces (`--record`).
 
 ## Microphones
 

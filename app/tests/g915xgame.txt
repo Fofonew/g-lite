@@ -42,7 +42,7 @@ open
   8040 fn1
   = status "" [Report] G-Lite preset=– [New…] […] View=Settings Effect=- Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) [Revert (off)] Pause on low battery=on (off)
 pick View Game
-  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Clear (off)] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Add] [Clear all (off)] Play=off Mute=off Next=off Previous=off G1=off G2=off [Revert (off)] G3=off G4=off G5=off G6=off G7=off G8=off G9=off
 click W
   1B10 fn0
   1B10 fn1
@@ -62,17 +62,17 @@ click W
   1B10 fn1  70
   1B10 fn1  78
   4523 fn0  00 00 00 00 80
-  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Clear] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Add] [Clear all] [Remove] Play=off Mute=off Next=off Previous=off G1=off [Revert (off)] G2=off G3=off G4=off G5=off G6=off G7=off G8=off G9=off
 check the bitmap
-  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Clear] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Add] [Clear all] [Remove] Play=off Mute=off Next=off Previous=off G1=off [Revert (off)] G2=off G3=off G4=off G5=off G6=off G7=off G8=off G9=off
 click G5
   4523 fn0  00 00 00 00 80 00 00 00 00 00 00 00 00 00 01
-  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W G5 [Clear] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=W G5 [Add] [Clear all] [Remove] Play=off Mute=off Next=off Previous=off G1=off [Revert (off)] G2=off G3=off G4=off G5=on G6=off G7=off G8=off G9=off
 click Num
   4523 fn0  00 00 00 08 80 00 00 00 00 00 00 00 00 00 01
-  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Num W G5 [Clear] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Num W G5 [Add] [Clear all] [Remove] [Remove] Play=off Mute=off Next=off Previous=off [Revert (off)] G1=off G2=off G3=off G4=off G5=on G6=off G7=off G8=off G9=off
 click Mute
   4523 fn0  00 00 00 08 80 00 00 00 00 00 00 00 00 00 41
-  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Mute Num W G5 [Clear] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Mute Num W G5 [Add] [Clear all] [Remove] [Remove] Play=off Mute=on Next=off Previous=off [Revert (off)] G1=off G2=off G3=off G4=off G5=on G6=off G7=off G8=off G9=off
 check the bitmap
-  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Mute Num W G5 [Clear] [Revert (off)]
+  = status "" [Report] G-Lite preset=– [New…] […] View=Game Game mode keys=Mute Num W G5 [Add] [Clear all] [Remove] [Remove] Play=off Mute=on Next=off Previous=off [Revert (off)] G1=off G2=off G3=off G4=off G5=on G6=off G7=off G8=off G9=off

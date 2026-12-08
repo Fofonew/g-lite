@@ -75,11 +75,11 @@ open
   8040 fn1
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Cycle Solid color=off (off) Direction=- (off) Brightness=80 Speed=53 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
 pick View Game
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Clear (off)] Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Add] [Clear all (off)] Onboard profile=M1 [Revert (off)] [Save to M1 (off)]
 click W
   4522 fn3
   4522 fn1  1A
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Clear] Onboard profile=M1 [Revert] [Save to M1 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Add] [Clear all] [Remove] Onboard profile=M1 [Revert] [Save to M1 (off)]
 check the keyboard's Game mode list
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Clear] Onboard profile=M1 [Revert] [Save to M1 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W [Add] [Clear all] [Remove] Onboard profile=M1 [Revert] [Save to M1 (off)]
 Fn pickable: False

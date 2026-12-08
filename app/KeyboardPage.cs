@@ -570,7 +570,8 @@ class KeyboardPage : DevicePage
             gameAdd.Click += (s, e) => RecordGameKey(true);
             gameKeyField = Ui.Add(gameBox, new TextField { Visible = false }, addLeft, addTop, Rows.ButtonWidth, Rows.ControlHeight);
             gameKeyField.Box.PreviewKeyDown += (s, e) => e.IsInputKey = true;
-            gameKeyField.Box.KeyDown += (s, e) => { e.Handled = e.SuppressKeyPress = true; GameKeyPressed(e.KeyCode); };
+            // Only if the hook didn't start, which takes every key first.
+            gameKeyField.Box.KeyDown += (s, e) => { e.Handled = e.SuppressKeyPress = true; GameKeyPressed(e.KeyCode, true); };
             gameKeyField.Box.LostFocus += (s, e) => { if (gameRecording) RecordGameKey(false); };
         }
         if (kind.GKeys != null)
@@ -1074,6 +1075,7 @@ class KeyboardPage : DevicePage
     {
         if (disposing)
         {
+            EndGameCatch();
             screenTimer.Dispose();
             debounce.Dispose();
             StopAnimation();
@@ -1356,27 +1358,43 @@ class KeyboardPage : DevicePage
     void RecordGameKey(bool on)
     {
         gameRecording = on;
-        if (gameCatcher != null) { gameCatcher.Finish(); gameCatcher = null; }
-        if (gameClicks != null) { Application.RemoveMessageFilter(gameClicks); gameClicks = null; }
-        var form = FindForm();
-        if (form != null) form.Deactivate -= GameWindowLeft;
+        EndGameCatch();
         ShowGameKeys();
         if (!on) return;
+        var form = FindForm();
         gameKeyField.Box.Text = "";
         gameKeyField.Box.Focus();
-        gameCatcher = new KeyCatcher(key => BeginInvoke((Action)(() => GameKeyPressed(key))));
+        gameCatcher = new KeyCatcher((key, extended) => BeginInvoke((Action)(() => GameKeyPressed(key, extended))));
         gameClicks = new ClickOutside(gameKeyField.Box, () => BeginInvoke((Action)(() => { if (gameRecording) RecordGameKey(false); })));
         Application.AddMessageFilter(gameClicks);
         if (form != null) form.Deactivate += GameWindowLeft;
     }
 
+    void EndGameCatch()
+    {
+        if (gameCatcher != null) { gameCatcher.Finish(); gameCatcher = null; }
+        if (gameClicks != null) { Application.RemoveMessageFilter(gameClicks); gameClicks = null; }
+        var form = FindForm();
+        if (form != null) form.Deactivate -= GameWindowLeft;
+    }
+
     void GameWindowLeft(object sender, EventArgs e) { if (gameRecording) RecordGameKey(false); }
 
-    void GameKeyPressed(Keys key)
+    // The RAPID keyboards are never sent a 0x8101 call (HostMode).
+    public override void ToOnboard() { if (!kind.SavesRunningProfile) base.ToOnboard(); }
+
+    public override void Hidden()
+    {
+        if (gameRecording) RecordGameKey(false);
+        base.Hidden();
+    }
+
+    void GameKeyPressed(Keys key, bool extended)
     {
         if (!gameRecording) return;
-        int usage = GameModeKeys.Pressed(key);
-        if (usage == 0 || !GameModeKeys.CanPick(usage, gameBitmap)) return;
+        int usage = GameModeKeys.Pressed(key, extended);
+        // A key of another keyboard, or one this layout lacks, has no place in its list.
+        if (usage == 0 || !GameModeKeys.CanPick(usage, gameBitmap) || !GameModeKeys.OnLayout(iso ? kind.Iso : kind.Keys, usage)) return;
         RecordGameKey(false);
         SetGameKeys(gameKeys.Concat(new[] { usage }));
     }

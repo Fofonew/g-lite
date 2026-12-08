@@ -545,11 +545,12 @@ abstract class DevicePage : Control, IPage
 
     // When G-Lite quits, every device goes back to its onboard profiles, whoever put it in host mode: left there, a G Pro Wireless's
     // DPI buttons did nothing until it was turned off and on. Sent without waiting for an answer (0x8100 fn 1 01; 0x8101 the
-    // lighting handed back, then fn 6 03). A light or a frame set in host mode may stay until the device draws again.
-    public void ToOnboard()
+    // lighting handed back, then fn 6 03), and only on a connection that's open: a device asleep or off would hold up the quit.
+    // A light or a frame set in host mode may stay until the device draws again.
+    public virtual void ToOnboard()
     {
         if (!found.Has(0x8100) && !found.Has(0x8101)) return;
-        session.Run(hidpp =>
+        session.RunIfOpen(hidpp =>
         {
             if (found.Has(0x8100)) hidpp.SendWithoutReply(hidpp.FeatureIndex(0x8100), 1, 1);
             else
@@ -557,7 +558,7 @@ abstract class DevicePage : Control, IPage
                 if (found.Has(0x8071)) hidpp.SendWithoutReply(hidpp.FeatureIndex(0x8071), 5, 0x01, 0x00, 0x00);
                 hidpp.SendWithoutReply(hidpp.FeatureIndex(0x8101), 6, 0x03);
             }
-        }, () => { }, ex => { });
+        });
     }
 
     protected const string StillHost = "In software mode: it runs from the PC, not its onboard profiles.";

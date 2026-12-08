@@ -20,8 +20,7 @@ class MainWindow : Form
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     // ButtonsGap: between the device list and the sidebar's buttons at the bottom (the update's row first when it shows).
-    // EdgeGrab: how wide the strip at the sidebar's right edge that drags it is.
-    const int EdgeGrab = 6, ButtonsGap = 10, SettingsHeader = 52, WindowWidth = 868, WindowHeight = 730, SidebarWidth = 212, SidebarInnerWidth = SidebarWidth - 20, ListTop = 32;
+    const int ButtonsGap = 10, SettingsHeader = 52, WindowWidth = 868, WindowHeight = 730, SidebarWidth = 212, SidebarInnerWidth = SidebarWidth - 20, ListTop = 32;
 
     public NotifyIcon Tray;
     public ContextMenuStrip TrayMenu;
@@ -84,9 +83,7 @@ class MainWindow : Form
         {
             if (e.Button == MouseButtons.Left && e.X < 60 * Ui.DpiScale) ToggleView();
         };
-        // Short of the sidebar's right edge, which drags its width (SidebarDrag).
-        deviceList = Ui.Add(side, new DeviceList(), 0, ListTop, SidebarWidth - EdgeGrab, 400);
-        deviceList.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        deviceList = Ui.Add(side, new DeviceList(), 0, ListTop, SidebarWidth - 1, 400);
         noneText = Ui.Text(deviceList.Sheet, "Scanning devices…", 18, 4, () => Theme.Dim, 9f);
 
         int bottom = WindowHeight - 14 - 36;
@@ -130,7 +127,6 @@ class MainWindow : Form
             using (var pen = new Pen(Theme.Border)) e.Graphics.DrawLine(pen, side.Width - 1, corner.Height, side.Width - 1, side.Height);
         };
         side.Resize += (s, e) => side.Invalidate();
-        // No sidebar drag in the prototype (SidebarDrag).
         readyText = Ui.Text(side, "", 18, bottom - 40 - 20, () => Theme.Dim, 8.25f);
         readyText.AutoSize = false;
         readyText.AutoEllipsis = true;
@@ -548,9 +544,6 @@ class MainWindow : Form
             {
                 var key = device.Key;
                 item = Place(deviceList.Sheet, new DeviceListItem(), 10, y, SidebarInnerWidth, 46);
-                // As wide as the sidebar is now, and following it.
-                item.Width = deviceList.Sheet.Width - S(20 - EdgeGrab);
-                item.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
                 item.Click += (s, e) => Pick(key);
                 items[key] = item;
             }
@@ -645,55 +638,6 @@ class MainWindow : Form
             traySize = trayPixels; trayLight = light; Tray.Icon = Logo.MakeTray(trayPixels, light);
         }
         if (bigPixels != bigSize) { bigSize = bigPixels; Icon = Logo.MakeIcon(bigPixels); }
-    }
-
-    // The sidebar's right edge drags its width, from its own width at the start (where it always starts) to 400; a wider one widens
-    // the window, so the page keeps the width it was built at.
-    void SidebarDrag()
-    {
-        int pressedAt = -1, widthThen = 0;
-        Func<int, bool> onEdge = x => x >= side.Width - S(EdgeGrab);
-        side.MouseDown += (s, e) =>
-        {
-            if (e.Button != MouseButtons.Left || !onEdge(e.X)) return;
-            pressedAt = e.X;
-            widthThen = side.Width;
-            side.Capture = true;
-        };
-        side.MouseMove += (s, e) =>
-        {
-            if (pressedAt >= 0) SetSidebar(widthThen + e.X - pressedAt);
-            else side.Cursor = onEdge(e.X) ? Cursors.SizeWE : Cursors.Default;
-        };
-        side.MouseUp += (s, e) => { pressedAt = -1; side.Capture = false; };
-        // Lost to another window (Alt+Tab, a menu) mid-drag: the drag ends.
-        side.MouseCaptureChanged += (s, e) => { if (!side.Capture) pressedAt = -1; };
-        side.MouseLeave += (s, e) => { if (pressedAt < 0) side.Cursor = Cursors.Default; };
-    }
-
-    void SetSidebar(int width)
-    {
-        int pageWidth = S(WindowWidth - SidebarWidth);
-        int widest = WindowState == FormWindowState.Normal ? S(400) : Math.Min(S(400), ClientSize.Width - pageWidth);
-        width = Math.Max(S(SidebarWidth), Math.Min(widest, width));
-        // The window widens only as far as the screen lets it: moved left first, then the sidebar stops.
-        var area = Screen.FromControl(this).WorkingArea;
-        int growth = width + pageWidth - ClientSize.Width, room = area.Width - Width;
-        if (WindowState == FormWindowState.Normal && growth > room) { width -= growth - room; growth = room; }
-        width = Math.Max(S(SidebarWidth), width);
-        if (width == side.Width) return;
-        WindowHelpers.Relayout(this, () =>
-        {
-            side.Width = width;
-            PlaceTop();
-            if (growth > 0 && WindowState == FormWindowState.Normal)
-            {
-                if (Right + growth > area.Right) Left = Math.Max(area.Left, area.Right - Width - growth);
-                ClientSize = new Size(width + pageWidth, ClientSize.Height);
-            }
-            foreach (var page in pages.Values.Concat(new Control[] { empty, settingsPage, logsPage, updatePage }))
-                if (page.Visible) page.Bounds = PageBounds;
-        });
     }
 
     // The corner and the top line follow the sidebar's width and the window's.

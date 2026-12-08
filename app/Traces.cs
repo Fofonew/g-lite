@@ -425,7 +425,7 @@ static class Traces
             script.Pick("G-Lite preset", "–");
             script.Do("check the list is cleared", () => CheckGameKeys(keyboard));
             script.Pick("G-Lite preset", "Shooter");
-            script.Press("Clear");
+            script.Press("Clear all");
             script.Click("K");
             script.Pick("View", "Settings");
             script.Do("G HUB takes the keyboard off its onboard profiles", () =>
@@ -1488,7 +1488,7 @@ static class Traces
             script.Menu("More preset actions", "Save as new preset…");
             script.Type("Shooter");
             script.Press("Save");
-            script.Press("Clear");
+            script.Press("Clear all");
             script.Do("check the bitmap is empty", () => CheckBitmap(keyboard.GameBitmap, 7, 0));
             script.Press("Revert");
             script.Do("check the preset's keys are back", () => CheckBitmap(keyboard.GameBitmap, 7, 0x41));

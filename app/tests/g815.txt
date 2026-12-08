@@ -412,32 +412,32 @@ M2 pressed on the keyboard
   8040 fn1
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Bindings G1=F1 G2=F2 G3=F3 G4=F4 G5=F5 Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 pick View Game
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Clear (off)] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Add] [Clear all (off)] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 click K
   4522 fn3
   4522 fn1  0E
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=K [Clear] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=K [Add] [Clear all] [Remove] Onboard profile=M2 [Revert] [Save to M2 (off)]
 click W
   4522 fn3
   4522 fn1  0E 1A
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W K [Clear] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W K [Add] [Clear all] [Remove] [Remove] Onboard profile=M2 [Revert] [Save to M2 (off)]
 check the keyboard's Game mode list
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W K [Clear] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=W K [Add] [Clear all] [Remove] [Remove] Onboard profile=M2 [Revert] [Save to M2 (off)]
 menu More preset actions > Save as new preset…
   menu: Save as new preset… | Rename… (off) | Delete (off)
-  = status "Matches the keyboard" [Report] [Backups] [Save] [Cancel] View=Game Game mode keys=W K [Clear] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] [Save] [Cancel] View=Game Game mode keys=W K [Add] [Clear all] [Remove] [Remove] Onboard profile=M2 [Revert] [Save to M2 (off)]
 type Shooter
-  = status "Matches the keyboard" [Report] [Backups] [Save] [Cancel] View=Game Game mode keys=W K [Clear] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] [Save] [Cancel] View=Game Game mode keys=W K [Add] [Clear all] [Remove] [Remove] Onboard profile=M2 [Revert] [Save to M2 (off)]
 press Save
-  = status "Saved the preset Shooter" [Report] [Backups] G-Lite preset=Shooter [Update (off)] […] View=Game Game mode keys=W K [Clear] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Saved the preset Shooter" [Report] [Backups] G-Lite preset=Shooter [Update (off)] […] View=Game Game mode keys=W K [Add] [Clear all] [Remove] [Remove] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 click K
   4522 fn3
   4522 fn1  1A
-  = status "Saved the preset Shooter" [Report] [Backups] G-Lite preset=Shooter • [Update] […] View=Game Game mode keys=W [Clear] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Saved the preset Shooter" [Report] [Backups] G-Lite preset=Shooter • [Update] […] View=Game Game mode keys=W [Add] [Clear all] [Remove] Onboard profile=M2 [Revert] [Save to M2 (off)]
 press Revert
   4522 fn3
   4522 fn1  0E 1A
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter [Update (off)] […] View=Game Game mode keys=W K [Clear] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter [Update (off)] […] View=Game Game mode keys=W K [Add] [Clear all] [Remove] [Remove] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 pick G-Lite preset –
   4522 fn3
   8071 fn5  01
@@ -479,20 +479,20 @@ pick G-Lite preset –
   8100 fn5  00 02 00 E0
   8100 fn5  00 02 00 EF
   8040 fn1
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Clear (off)] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Add] [Clear all (off)] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 check the list is cleared
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Clear (off)] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Game Game mode keys=- [Add] [Clear all (off)] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
 pick G-Lite preset Shooter
   4522 fn3
   4522 fn1  0E 1A
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter [Update (off)] […] View=Game Game mode keys=W K [Clear] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
-press Clear
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter [Update (off)] […] View=Game Game mode keys=W K [Add] [Clear all] [Remove] [Remove] Onboard profile=M2 [Revert (off)] [Save to M2 (off)]
+press Clear all
   4522 fn3
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter • [Update] […] View=Game Game mode keys=- [Clear (off)] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter • [Update] […] View=Game Game mode keys=- [Add] [Clear all (off)] Onboard profile=M2 [Revert] [Save to M2 (off)]
 click K
   4522 fn3
   4522 fn1  0E
-  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter • [Update] […] View=Game Game mode keys=K [Clear] Onboard profile=M2 [Revert] [Save to M2 (off)]
+  = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter • [Update] […] View=Game Game mode keys=K [Add] [Clear all] [Remove] Onboard profile=M2 [Revert] [Save to M2 (off)]
 pick View Settings
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=Shooter • [Update] […] View=Settings Effect=Static <Your color> Direction=- (off) Brightness=80 Speed=79 (off) Intensity=100 (off) Onboard profile=M2 [Revert] [Save to M2 (off)]
 G HUB takes the keyboard off its onboard profiles

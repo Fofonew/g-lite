@@ -75,6 +75,17 @@ class DeviceSession
         });
     }
 
+    // On the connection open when its turn comes, if there is one: none is opened, nor opened run, for it. A failure is only logged.
+    public void RunIfOpen(Action<Hidpp> work)
+    {
+        queue = queue.ContinueWith(_ =>
+        {
+            if (connection == null) return;
+            try { work(connection); }
+            catch (Exception ex) { Log.Add(Label, "error", ex.Message); }
+        });
+    }
+
     // After the work queued before.
     public void Close() { queue = queue.ContinueWith(_ => { if (connection != null) connection.Dispose(); connection = null; }); }
 }

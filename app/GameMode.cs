@@ -29,8 +29,8 @@ static class GameModeKeys
 
     public static readonly int[] AlwaysOff = { 0xE3, 0xE7, 0x65 };
 
-    // The keys on this layout that send no keystroke (the G and media keys) and can be turned off: the Game view lists them with a
-    // toggle, since they can't be pressed into its field.
+    // The keys on this layout with no usage (the G and media keys) that can be turned off: the Game view lists them with a toggle,
+    // since the G keys send nothing to press into its field.
     public static List<int> Untyped(KeyLayout keys, bool controlBitmap)
     {
         var keyNames = keys.KeyNames();
@@ -70,10 +70,29 @@ static class GameModeKeys
 
     static bool Down(int virtualKey) { return GetKeyState(virtualKey) < 0; }
 
+    public static bool OnLayout(KeyLayout keys, int code) { return keys.KeyIds().Any(id => id >= 0 && Code(id) == code); }
+
     // The usage of a key pressed in the Game view's field, 0 for one it can't name: Bindings' keys, and the ones a keystroke binding
-    // leaves out (the modifiers, told left from right, Windows, Menu, Caps Lock, the ISO key).
-    public static int Pressed(Keys key)
+    // leaves out (the modifiers, told left from right, Windows, Menu, Caps Lock, the ISO key). extended: Windows' extended-key flag,
+    // which tells keypad Enter from Enter, and with Num Lock off the keypad (without it) from the arrows and the keys above them.
+    public static int Pressed(Keys key, bool extended)
     {
+        if (extended && key == Keys.Return) return 0x58;
+        if (!extended)
+            switch (key)
+            {
+                case Keys.End: return 0x59;
+                case Keys.Down: return 0x5A;
+                case Keys.PageDown: return 0x5B;
+                case Keys.Left: return 0x5C;
+                case Keys.Clear: return 0x5D;
+                case Keys.Right: return 0x5E;
+                case Keys.Home: return 0x5F;
+                case Keys.Up: return 0x60;
+                case Keys.PageUp: return 0x61;
+                case Keys.Insert: return 0x62;
+                case Keys.Delete: return 0x63;
+            }
         switch (key)
         {
             case Keys.LShiftKey: return 0xE1;
@@ -318,13 +337,13 @@ sealed class KeyCatcher : IDisposable
     // Every catcher whose hook is on: after Finish its page lets it go while a key is still held, and the collector took it with the
     // hook still calling it (G-Lite ended, 0xC000041D).
     static readonly HashSet<KeyCatcher> Hooked = new HashSet<KeyCatcher>();
-    readonly Action<Keys> pressed;
+    readonly Action<Keys, bool> pressed;
     readonly HashSet<int> held = new HashSet<int>();
     IntPtr hook;
     bool finishing;
 
     // pressed runs inside the hook, which must return quickly: callers post their work.
-    public KeyCatcher(Action<Keys> keyPressed)
+    public KeyCatcher(Action<Keys, bool> keyPressed)
     {
         pressed = keyPressed;
         callback = OnKey;
@@ -353,7 +372,7 @@ sealed class KeyCatcher : IDisposable
         {
             bool repeat = !held.Add(info.VirtualKey);
             bool altGrControl = info.VirtualKey == 0xA2 && info.ScanCode == 0x21D;
-            if (!repeat && !altGrControl && !finishing) pressed((Keys)info.VirtualKey);
+            if (!repeat && !altGrControl && !finishing) pressed((Keys)info.VirtualKey, (info.Flags & 1) != 0);
         }
         else
         {
@@ -379,8 +398,8 @@ sealed class KeyCatcher : IDisposable
     }
 }
 
-// While the Game view waits for a key: a click anywhere but its field cancels, as Esc does. Most of the window takes no focus (labels,
-// the picture, blank space), so the field wouldn't lose it.
+// While the Game view waits for a key: a click anywhere but its field cancels (every key is taken, Esc too). Most of the window takes
+// no focus (labels, the picture, blank space), so the field wouldn't lose it.
 sealed class ClickOutside : IMessageFilter
 {
     readonly Control field;
@@ -388,11 +407,11 @@ sealed class ClickOutside : IMessageFilter
 
     public ClickOutside(Control watchedField, Action onClick) { field = watchedField; clicked = onClick; }
 
-    public bool PreFilterMessage(ref Message m)
+    public bool PreFilterMessage(ref Message message)
     {
         // Left, right and middle button down, in a window's client area or its frame.
-        bool press = m.Msg == 0x201 || m.Msg == 0x204 || m.Msg == 0x207 || m.Msg == 0xA1 || m.Msg == 0xA4;
-        if (press && m.HWnd != field.Handle) clicked();
+        bool press = message.Msg == 0x201 || message.Msg == 0x204 || message.Msg == 0x207 || message.Msg == 0xA1 || message.Msg == 0xA4;
+        if (press && !field.IsDisposed && message.HWnd != field.Handle) clicked();
         return false;
     }
 }
