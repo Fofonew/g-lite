@@ -50,7 +50,9 @@ class KeyPicture : DrawnControl
         AccessibleRole = AccessibleRole.Graphic;
         SetModel(layout);
         timer.Tick += (s, e) => { if (Visible && !Picking) Invalidate(); };
-        VisibleChanged += (s, e) => timer.Enabled = Visible;
+        // Not while Device pictures is off, which leaves the picture 0 high and still Visible.
+        VisibleChanged += (s, e) => timer.Enabled = Visible && Height > 0;
+        SizeChanged += (s, e) => timer.Enabled = Visible && Height > 0;
     }
 
     public void SetModel(KeyLayout layout)

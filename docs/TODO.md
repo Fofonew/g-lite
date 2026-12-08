@@ -53,6 +53,10 @@ G HUB has these for the G Pro Wireless (4079, firmware 15.2.26) and G-Lite doesn
 
 G HUB's screen also shows Button layout (which side buttons are fitted, four pictures) and "Restore all profile slots to default".
 
+Host mode, if it comes back ([services.md](services.md#host-mode)): the DPI button does nothing there, so G-Lite would cycle the stages itself (the button spy, 0x8110, catching it; the stage set live with 0x2201).
+
+The `host-mode-switch` branch, before merging: the code map (`DevicePage.ToOnboard`, the Device pictures setting, the Game view's rows, `KeyCatcher`, `ClickOutside`) and the traces (`--record`).
+
 ## Microphones
 
 - Yeti Orb and Yeti GX ([microphones.md](microphones.md), #36): built, untried. From the reporter: whether the Orb takes 0x8071 fn 1 without software control, which cluster is where (the meter lights them by index), and whether the voice effects feel right (sensitivity window, fall speed).

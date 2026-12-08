@@ -29,6 +29,76 @@ static class GameModeKeys
 
     public static readonly int[] AlwaysOff = { 0xE3, 0xE7, 0x65 };
 
+    // The keys on this layout that send no keystroke (the G and media keys) and can be turned off: the Game view lists them with a
+    // toggle, since they can't be pressed into its field.
+    public static List<int> Untyped(KeyLayout keys, bool controlBitmap)
+    {
+        var keyNames = keys.KeyNames();
+        return keys.KeyIds().Where((id, key) => OwnCode(id) && OwnKeyNames.IsMatch(keyNames[key] ?? "") && CanPick(Code(id), controlBitmap))
+            .Select(Code).Distinct().OrderBy(code => code).ToList();
+    }
+
+    // A Game view row's name for a code: the G and media keys by name, a key by what it types on this PC's layout, else Bindings'.
+    public static string Name(int code)
+    {
+        if (code >= 0xB4 && code <= 0xBC) return "G" + (code - 0xB3);
+        switch (code)
+        {
+            case 0x9B: return "Play";
+            case 0x9C: return "Mute";
+            case 0x9D: return "Next";
+            case 0x9E: return "Previous";
+            case 0x39: return "Caps Lock";
+            case 0x64: return "Key left of Z";
+            case 0x65: return "Menu";
+            case 0xE0: return "Left Ctrl";
+            case 0xE1: return "Left Shift";
+            case 0xE2: return "Left Alt";
+            case 0xE3: return "Left Windows";
+            case 0xE4: return "Right Ctrl";
+            case 0xE5: return "Right Shift";
+            case 0xE6: return "Right Alt";
+            case 0xE7: return "Right Windows";
+        }
+        string typed = Typed(code);
+        if (!string.IsNullOrEmpty(typed) && typed.Trim() != "") return typed.ToUpper();
+        return Bindings.KeyName(code);
+    }
+
+    [DllImport("user32.dll")]
+    static extern short GetKeyState(int virtualKey);
+
+    static bool Down(int virtualKey) { return GetKeyState(virtualKey) < 0; }
+
+    // The usage of a key pressed in the Game view's field, 0 for one it can't name: Bindings' keys, and the ones a keystroke binding
+    // leaves out (the modifiers, told left from right, Windows, Menu, Caps Lock, the ISO key).
+    public static int Pressed(Keys key)
+    {
+        switch (key)
+        {
+            case Keys.LShiftKey: return 0xE1;
+            case Keys.RShiftKey: return 0xE5;
+            case Keys.LControlKey: return 0xE0;
+            case Keys.RControlKey: return 0xE4;
+            case Keys.LMenu: return 0xE2;
+            case Keys.RMenu: return 0xE6;
+            case Keys.ShiftKey: return Down(0xA1) ? 0xE5 : 0xE1;
+            case Keys.ControlKey: return Down(0xA3) ? 0xE4 : 0xE0;
+            case Keys.Menu: return Down(0xA5) ? 0xE6 : 0xE2;
+            case Keys.LWin: return 0xE3;
+            case Keys.RWin: return 0xE7;
+            case Keys.Apps: return 0x65;
+            case Keys.CapsLock: return 0x39;
+            case Keys.OemBackslash: return 0x64;
+            // The media keys send consumer keys, kept by their lighting id (OwnCode).
+            case Keys.MediaPlayPause: return 0x9B;
+            case Keys.VolumeMute: return 0x9C;
+            case Keys.MediaNextTrack: return 0x9D;
+            case Keys.MediaPreviousTrack: return 0x9E;
+        }
+        return Bindings.Usage(key);
+    }
+
     // Lighting ids are USB usages minus 3 (KeyLayout.Iso), except the modifiers, 0x68-0x6F for usages E0-E7.
     public static int Usage(int lightingId)
     {
@@ -215,5 +285,114 @@ static class GameModeKeys
             return virtualKey == 0 || typed == 0 ? null : char.ToUpperInvariant((char)typed).ToString();
         }
         catch (Exception) { return null; }
+    }
+}
+
+// While the Game view waits for a key: a low-level keyboard hook takes every key before Windows acts on it, so the Windows key, Menu
+// and Print Screen are added instead of opening Start, the menu or the snipping tool (and Print Screen's key down, which a key event
+// never shows, is seen). Every key down and up is swallowed while it's on; it ends (Finish) once the keys held are released, so
+// Windows never sees a key come up it didn't see go down. AltGr's made-up Left Ctrl (scan code 0x21D) is left out.
+sealed class KeyCatcher : IDisposable
+{
+    delegate IntPtr HookProc(int code, IntPtr message, IntPtr data);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct KeyInfo { public int VirtualKey, ScanCode, Flags, Time; public IntPtr Extra; }
+
+    [DllImport("user32.dll")]
+    static extern IntPtr SetWindowsHookEx(int hookId, HookProc callback, IntPtr module, int thread);
+
+    [DllImport("user32.dll")]
+    static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr message, IntPtr data);
+
+    [DllImport("kernel32.dll")]
+    static extern IntPtr GetModuleHandle(string name);
+
+    const int KeyboardLowLevel = 13, KeyDownMessage = 0x100, SystemKeyDownMessage = 0x104;
+
+    // Kept in a field: the hook calls it after the constructor returns, and a collected delegate would crash.
+    readonly HookProc callback;
+    // Every catcher whose hook is on: after Finish its page lets it go while a key is still held, and the collector took it with the
+    // hook still calling it (G-Lite ended, 0xC000041D).
+    static readonly HashSet<KeyCatcher> Hooked = new HashSet<KeyCatcher>();
+    readonly Action<Keys> pressed;
+    readonly HashSet<int> held = new HashSet<int>();
+    IntPtr hook;
+    bool finishing;
+
+    // pressed runs inside the hook, which must return quickly: callers post their work.
+    public KeyCatcher(Action<Keys> keyPressed)
+    {
+        pressed = keyPressed;
+        callback = OnKey;
+        hook = SetWindowsHookEx(KeyboardLowLevel, callback, GetModuleHandle(null), 0);
+        if (hook != IntPtr.Zero) Hooked.Add(this);
+    }
+
+    // An exception thrown out of a hook ends the process: none leaves it.
+    IntPtr OnKey(int code, IntPtr message, IntPtr data)
+    {
+        try { return Handle(code, message, data); }
+        catch (Exception ex)
+        {
+            Log.Add("", "error", "Game mode key: " + ex.Message);
+            Dispose();
+            return CallNextHookEx(IntPtr.Zero, code, message, data);
+        }
+    }
+
+    IntPtr Handle(int code, IntPtr message, IntPtr data)
+    {
+        if (code < 0 || hook == IntPtr.Zero) return CallNextHookEx(IntPtr.Zero, code, message, data);
+        var info = (KeyInfo)Marshal.PtrToStructure(data, typeof(KeyInfo));
+        int kind = (int)message;
+        if (kind == KeyDownMessage || kind == SystemKeyDownMessage)
+        {
+            bool repeat = !held.Add(info.VirtualKey);
+            bool altGrControl = info.VirtualKey == 0xA2 && info.ScanCode == 0x21D;
+            if (!repeat && !altGrControl && !finishing) pressed((Keys)info.VirtualKey);
+        }
+        else
+        {
+            held.Remove(info.VirtualKey);
+            if (finishing && held.Count == 0) Dispose();
+        }
+        return (IntPtr)1;
+    }
+
+    // Ends once no key is held.
+    public void Finish()
+    {
+        finishing = true;
+        if (held.Count == 0) Dispose();
+    }
+
+    public void Dispose()
+    {
+        if (hook == IntPtr.Zero) return;
+        UnhookWindowsHookEx(hook);
+        hook = IntPtr.Zero;
+        Hooked.Remove(this);
+    }
+}
+
+// While the Game view waits for a key: a click anywhere but its field cancels, as Esc does. Most of the window takes no focus (labels,
+// the picture, blank space), so the field wouldn't lose it.
+sealed class ClickOutside : IMessageFilter
+{
+    readonly Control field;
+    readonly Action clicked;
+
+    public ClickOutside(Control watchedField, Action onClick) { field = watchedField; clicked = onClick; }
+
+    public bool PreFilterMessage(ref Message m)
+    {
+        // Left, right and middle button down, in a window's client area or its frame.
+        bool press = m.Msg == 0x201 || m.Msg == 0x204 || m.Msg == 0x207 || m.Msg == 0xA1 || m.Msg == 0xA4;
+        if (press && m.HWnd != field.Handle) clicked();
+        return false;
     }
 }

@@ -178,27 +178,60 @@ abstract class DevicePage : Control, IPage
     static int pictureGrowth;
     int builtPicture, pressedAt = -1, heightThen;
 
+    // Settings' Device pictures: off, a screen's picture takes no room.
+    public static bool PicturesShown
+    {
+        get { return Settings.Get("device-pictures") != "0"; }
+        set { Settings.Set("device-pictures", value ? "1" : "0"); }
+    }
+
+    // The controls in the picture's place (the picture, the mouse's DPI text in it, the keyboard's Game view picture), found while
+    // they show: hidden, they're 0 high.
+    readonly HashSet<Control> pictureControls = new HashSet<Control>();
+
     // The height this screen's picture takes now, in design units: between 60 and what leaves Body room for about two rows (160) at
-    // the window's height now, whatever the drag made it on another screen or in a taller window.
+    // the window's height now, whatever the drag made it on another screen or in a taller window; 0 with Device pictures off.
     int ShownPictureHeight()
     {
+        if (!PicturesShown) return 0;
         int tallest = (int)((Height - Scaled(FooterHeight) - Scaled(BodyTop) - Scaled(PictureGap)) / pageScale) - 160;
         return Math.Max(60, Math.Min(tallest, builtPicture + pictureGrowth));
     }
 
+    public void PicturesChanged() { FitPicture(); }
+
+    // Set while FitPicture runs: a height it sets lays the page out, which calls it again.
+    bool fittingPicture;
+
     // The picture and anything else between the header and Body (the mouse's DPI text is in its picture) take the height.
     void FitPicture()
     {
-        if (Body == null || builtPicture == 0) return;
-        int top = Scaled(BodyTop), current = Body.Top - Scaled(PictureGap) - top, height = Scaled(ShownPictureHeight());
-        if (current == height) return;
-        foreach (Control control in Controls)
-            if (control != Body && control.Top >= top - 1 && control.Bottom <= top + current + 1 && control.Bottom > top) control.Height = height;
-        Body.Top = top + height + Scaled(PictureGap);
-        PlaceFooter();
+        if (Body == null || builtPicture == 0 || fittingPicture) return;
+        fittingPicture = true;
+        try { FitPictureNow(); }
+        finally { fittingPicture = false; }
     }
 
-    bool OnPictureLine(int y) { return Body != null && builtPicture > 0 && y >= Body.Top - Scaled(8) && y < Body.Top + 1; }
+    void FitPictureNow()
+    {
+        int top = Scaled(BodyTop), height = Scaled(ShownPictureHeight());
+        int current = Body.Top > top ? Body.Top - Scaled(PictureGap) - top : 0;
+        // Also those placed where the picture starts once it's hidden: the keyboard adds its Game view picture after the first fit.
+        foreach (Control control in Controls)
+            if (control != Body && control.Top >= top - 1 && control.Bottom > top
+                && (control.Top <= top + 1 || control.Bottom <= top + current + 1))
+                pictureControls.Add(control);
+        foreach (var control in pictureControls.ToList()) if (control.Height != height) control.Height = height;
+        if (current == height) return;
+        Body.Top = top + (height > 0 ? height + Scaled(PictureGap) : 0);
+        PlaceFooter();
+        Invalidate();
+    }
+
+    bool OnPictureLine(int y)
+    {
+        return Body != null && builtPicture > 0 && Body.Top > Scaled(BodyTop) && y >= Body.Top - Scaled(8) && y < Body.Top + 1;
+    }
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
@@ -508,6 +541,23 @@ abstract class DevicePage : Control, IPage
         }
         Log.Add(DeviceLabel, "found", "in host mode with neither G HUB nor LGS running: back on its onboard profiles");
         return true;
+    }
+
+    // When G-Lite quits, every device goes back to its onboard profiles, whoever put it in host mode: left there, a G Pro Wireless's
+    // DPI buttons did nothing until it was turned off and on. Sent without waiting for an answer (0x8100 fn 1 01; 0x8101 the
+    // lighting handed back, then fn 6 03). A light or a frame set in host mode may stay until the device draws again.
+    public void ToOnboard()
+    {
+        if (!found.Has(0x8100) && !found.Has(0x8101)) return;
+        session.Run(hidpp =>
+        {
+            if (found.Has(0x8100)) hidpp.SendWithoutReply(hidpp.FeatureIndex(0x8100), 1, 1);
+            else
+            {
+                if (found.Has(0x8071)) hidpp.SendWithoutReply(hidpp.FeatureIndex(0x8071), 5, 0x01, 0x00, 0x00);
+                hidpp.SendWithoutReply(hidpp.FeatureIndex(0x8101), 6, 0x03);
+            }
+        }, () => { }, ex => { });
     }
 
     protected const string StillHost = "In software mode: it runs from the PC, not its onboard profiles.";

@@ -130,7 +130,7 @@ class MainWindow : Form
             using (var pen = new Pen(Theme.Border)) e.Graphics.DrawLine(pen, side.Width - 1, corner.Height, side.Width - 1, side.Height);
         };
         side.Resize += (s, e) => side.Invalidate();
-        SidebarDrag();
+        // No sidebar drag in the prototype (SidebarDrag).
         readyText = Ui.Text(side, "", 18, bottom - 40 - 20, () => Theme.Dim, 8.25f);
         readyText.AutoSize = false;
         readyText.AutoEllipsis = true;
@@ -177,7 +177,7 @@ class MainWindow : Form
 
         const int rowHeight = Ui.RowHeight;
         int sectionTop = 12;
-        var look = Rows.Section(settings.Sheet, "Appearance", ref sectionTop, new RoundedBox(), 2 * rowHeight);
+        var look = Rows.Section(settings.Sheet, "Appearance", ref sectionTop, new RoundedBox(), 3 * rowHeight);
         Rows.Row(look, 0, "Theme", "");
         themePicker = Ui.Add(look, new SegmentedPicker { Items = new[] { "System", "Dark", "Light" }, AccessibleName = "Theme" },
             Rows.Width - Rows.Inset - 240, (rowHeight - 32) / 2, 240, 32);
@@ -187,6 +187,14 @@ class MainWindow : Form
             Rows.Width - Rows.Inset - 240, rowHeight + (rowHeight - 32) / 2, 240, 32);
         // Custom opens the colour dialog, again when it's already picked.
         accentPicker.Picked += i => { if (i == 2) ChooseAccent(); else Theme.AccentMode = Theme.Accents[i]; ShowThemeHint(); };
+        Rows.Row(look, 2 * rowHeight, "Device pictures", "");
+        var picturesToggle = Ui.Add(look, new Toggle { Checked = DevicePage.PicturesShown, AccessibleName = "Device pictures" },
+            Rows.Width - Rows.Inset - 40, 2 * rowHeight + (rowHeight - 22) / 2, 40, 22);
+        picturesToggle.Changed += () =>
+        {
+            DevicePage.PicturesShown = picturesToggle.Checked;
+            foreach (var page in pages.Values.OfType<DevicePage>()) page.PicturesChanged();
+        };
 
         var updatesBox = Rows.Section(settings.Sheet, "Updates", ref sectionTop, new RoundedBox(), 3 * rowHeight);
         Rows.Row(updatesBox, 0, "Check for updates automatically", "");
@@ -1024,6 +1032,7 @@ class MainWindow : Form
     public void Quit()
     {
         HidePanel();
+        foreach (var page in pages.Values.OfType<DevicePage>()) page.ToOnboard();
         WaitAll();
         Application.Exit();
     }

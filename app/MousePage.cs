@@ -25,7 +25,9 @@ class MousePicture : DrawnControl
         AccessibleRole = AccessibleRole.Graphic;
         AccessibleName = "Mouse";
         timer.Tick += (s, e) => { if (Visible) Invalidate(); };
-        VisibleChanged += (s, e) => timer.Enabled = Visible;
+        // Not while Device pictures is off, which leaves the picture 0 high and still Visible.
+        VisibleChanged += (s, e) => timer.Enabled = Visible && Height > 0;
+        SizeChanged += (s, e) => timer.Enabled = Visible && Height > 0;
     }
 
     public void Display(MouseLight newLight, int newDpi, string newStage, string newRate)
