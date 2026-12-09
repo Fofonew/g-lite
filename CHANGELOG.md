@@ -2,9 +2,16 @@
 
 ## [Unreleased]
 
+## [0.1.17-beta] - 2026-12-09
+
 ### Added
 
+- G733: a Lighting section (Effect, Color, Brightness, Speed and Startup effect, for every zone at once), kept in presets, Turn off after, and its own picture with its ring lit, from @Anilo1990's report (#31). Untried on a real one.
 - A50 X: a headset screen, through the base station, with the volume, the game and voice mix, sidetone, headset tones, the microphone's noise gate, the base station's light and Turn off after, and its battery in the device list (charging while it sits on the base station), and both equalizers (headphones and microphone: a preset or ten bands), from @JC3901's report (#40), [LibreHub](https://github.com/CharlExMachina/LibreHub)'s notes and HeadsetControl's A50 Gen 5. Changes apply at once and the base station keeps them; presets keep all but the volume and the mix. The screen follows the headset's volume wheel and mix buttons, and sends the sidetone again when the headset leaves the dock or turns on, which a headset docked when the base station started comes up without. The A50 Gen 5 gets the same screen. Its report lists the base station's features, settings and equalizer presets. Untried on a real one.
+
+### Changed
+
+- G733 and PRO X Wireless: a headset that refuses to apply its equalizer at once has it written to its memory once a band is let go. @blindmodz's PRO X (#39) takes it this way, but hasn't been heard to apply it; the equalizer stays experimental.
 
 ## [0.1.16-beta] - 2026-12-09
 
