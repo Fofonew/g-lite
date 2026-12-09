@@ -7,8 +7,8 @@ using System.Linq;
 using System.Windows.Forms;
 
 // The headset from the side, centred: the headband, its slider and the yoke over a round cup with a ring on it. Its battery shows
-// under the device's name, so the picture doesn't repeat it. On a headset with lights, the ring shows what they run (Breathe at its
-// brightest, Cycle at red), else it's unlit.
+// under the device's name, so the picture doesn't repeat it. On a headset with lights, the ring shows the first zone's light (Breathe
+// at its brightest, Cycle at red), else it's unlit.
 class HeadsetPicture : DrawnControl
 {
     public bool HasLights;
@@ -302,11 +302,13 @@ class HeadsetPage : DevicePage
 
     protected override string Current() { return current.ToText(); }
 
-    // A preset saved without lights matches whatever they run.
+    // A preset saved without lights matches whatever they run, and one with lights matches what reads back as their bytes: a dimmed
+    // Static reads back with its colour rounded (FF2020 at 40% as FF1E1E).
     protected override bool Matches(string text)
     {
         var shown = current.Clone();
-        if (text.IndexOf('|') < 0) shown.Lights = null;
+        var preset = HeadsetSettings.FromText(text);
+        if (preset.Lights == null || HeadsetSettings.SameLights(preset.Lights, shown.Lights)) shown.Lights = preset.Lights;
         return shown.ToText() == text;
     }
 
@@ -333,7 +335,12 @@ class HeadsetPage : DevicePage
     protected override void Revert()
     {
         if (stored == null) return;
+        var edited = current;
         current = stored.Clone();
+        // A zone the headset didn't say it ran can't go back: it shows what was last sent.
+        if (current.Lights != null && edited.Lights != null && edited.Lights.Length == current.Lights.Length)
+            for (int zone = 0; zone < current.Lights.Length; zone++)
+                if (current.Lights[zone] == null) current.Lights[zone] = edited.Lights[zone];
         Changed(true);
         dirty = false;
         ClearStatus();
@@ -403,7 +410,7 @@ class HeadsetPage : DevicePage
         effects.Items.AddRange(shownEffects.Select(id => MouseProtocol.EffectById(id).Name));
         effects.Index = displayed == null ? -1 : shownEffects.IndexOf(displayed.Effect);
         effects.Invalidate();
-        effectText.Hint.Text = displayed == null ? "The headset's own lighting, until you pick one" : "";
+        effectText.Hint.Text = effects.Index < 0 ? "The headset's own lighting, until you pick one" : "";
         bool known = effect != null, hasColor = known && effect.Color, hasSpeed = known && effect.Speed,
             hasBrightness = known && displayed.Effect != 0x00;
         colorText.Enable(hasColor);

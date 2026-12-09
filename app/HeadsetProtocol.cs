@@ -147,6 +147,14 @@ class HeadsetSettings
         return Bands == null ? other.Bands == null : other.Bands != null && Bands.SequenceEqual(other.Bands);
     }
 
+    // The same lights as sent: the effect and its 0x8070 parameters, a zone null in either standing for any light.
+    public static bool SameLights(MouseLight[] lights, MouseLight[] others)
+    {
+        if (lights == null || others == null) return lights == others;
+        return lights.Length == others.Length && Enumerable.Range(0, lights.Length).All(zone => lights[zone] == null || others[zone] == null
+            || lights[zone].Effect == others[zone].Effect && ZoneLighting.Encode(lights[zone]).SequenceEqual(ZoneLighting.Encode(others[zone])));
+    }
+
     public string ToText()
     {
         return Sidetone + "," + AutoOffMinutes + (Bands == null ? "" : "," + string.Join(" ", Bands))

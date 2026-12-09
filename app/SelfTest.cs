@@ -327,6 +327,11 @@ static class SelfTest
         Check(lightsRoundTrip.Bands == null && lightsRoundTrip.Lights.Length == 2 && lightsRoundTrip.Lights[0].Color == 0xFF2020
             && lightsRoundTrip.Lights[1] == null && HeadsetSettings.FromText("20,15,0 1").Lights == null,
             "a headset profile's lights round-trip through text, and older ones have none");
+        var dimmed = new MouseLight { Effect = 0x01, Color = 0xFF2020, Bright = 40 };
+        var dimmedRead = MouseProtocol.Decode(new byte[] { 0x01 }.Concat(ZoneLighting.Encode(dimmed)).ToArray());
+        Check(dimmedRead.Color != dimmed.Color && HeadsetSettings.SameLights(new[] { dimmed }, new[] { dimmedRead })
+            && !HeadsetSettings.SameLights(new[] { dimmed }, new[] { new MouseLight { Effect = 0x01, Color = 0xFF2020, Bright = 50 } }),
+            "a dimmed Static that reads back rounded is the same light as sent");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.SettingsKey == "gprowireless", "profile names for a device");
         var layout = KeyLayout.Load("g515-tkl.json");
         Check(layout.Name == "G515 LIGHTSPEED TKL" && layout.Rows.Length == 9 && layout.Rows[8].EndsWith("→"), "keyboard model loads");
