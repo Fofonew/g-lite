@@ -24,7 +24,7 @@ On the G600 and G300, which keep a DPI and not a stage, the row is a slider like
 
 ## Steps
 
-1. Done: read and shown, edited and saved on formats 1 to 8 (`MouseProtocol.ShiftStageAt`, `WideShiftStageAt`), the G300's slider and the G600's, shown only, in presets; self-test checks (`SelfTest.CheckDpiShift`).
+1. Done: read and shown, edited and saved on formats 1 to 8 (`MouseProtocol.ShiftStageAt`, `WideShiftStageAt`), the G300's and G600's sliders, in presets; self-test checks (`SelfTest.CheckDpiShift`).
 2. A trace of a save with a new shift stage on a fake mouse.
 3. Try it on a format 6 to 8 mouse, and on the G300.
 

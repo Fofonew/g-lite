@@ -81,7 +81,7 @@ static class SelfTest
         want.Buttons[8] = Hex("90050000");
         want.ShiftDpi = 800;
         var built = G600Mouse.Build(report, want);
-        var changed = new[] { 1, 2, 3, 4, 11, 12, 13, 16, 55 };
+        var changed = new[] { 1, 2, 3, 4, 11, 12, 13, 16, 55, 56, 57 };
         Check(G600Mouse.Build(report, asRead()).SequenceEqual(report)
             && BitConverter.ToString(built, 1, 4) == "FF-00-00-00" && built[11] == 1 && built[12] == 16 && built[13] == 3
             && built[16] == 50 && BitConverter.ToString(built, 55, 3) == "13-00-00"
@@ -90,6 +90,20 @@ static class SelfTest
             && G600Mouse.Entry(Hex("80010080")) == null,
             "G600: a save writes the levels, the default level (from 1), the rate, the light, the DPI shift and the buttons, and nothing "
                 + "else; a mode as read builds back to the same bytes");
+
+        var unset = (byte[])report.Clone();
+        unset[5] = 0;
+        unset[13] = 0;
+        var unsetState = G600Mouse.Decode(unset);
+        var recolored = new MouseSettings
+        {
+            Dpi = unsetState.Dpi, Stage = unsetState.Stage, Rate = unsetState.Rate, Light = unsetState.Light.Clone(),
+            Buttons = Bindings.Copy(unsetState.Buttons), ShiftDpi = unsetState.ShiftDpi
+        };
+        recolored.Light.Color = 0x0000FF;
+        var recoloredBuilt = G600Mouse.Build(unset, recolored);
+        Check(Enumerable.Range(0, unset.Length).All(i => (i >= 1 && i <= 3) || recoloredBuilt[i] == unset[i]),
+            "G600: a new colour keeps a duration of 0 and a default level of 0 as read");
 
         Func<Action<MouseSettings>, bool> refused = change =>
         {

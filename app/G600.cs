@@ -128,7 +128,8 @@ class G600Mouse : IMouse
     public static byte[] Build(byte[] old, MouseSettings want)
     {
         var built = (byte[])old.Clone();
-        var stages = Decode(old).Stages;
+        var read = Decode(old);
+        var stages = read.Stages;
         int stage = want.Stage >= 0 && want.Stage < stages.Length ? want.Stage : -1;
         for (int level = 0; level < stages.Length; level++)
         {
@@ -136,14 +137,15 @@ class G600Mouse : IMouse
             if (levelDpi == stages[level]) continue;
             built[DpisAt + level] = DpiByte(levelDpi, "A DPI level");
         }
-        if (stage >= 0) built[DefaultLevelAt] = (byte)(stage + 1);
+        // Decode clamps a default of 0 or past the levels in use, so it's written only when picked.
+        if (stage >= 0 && stage != read.Stage) built[DefaultLevelAt] = (byte)(stage + 1);
         if (want.Rate > 0 && want.Rate != RateOf(old))
         {
             int code = 1000 / want.Rate - 1;
             if (code < 0 || code > 7 || 1000 / (code + 1) != want.Rate) throw new RefusedException("The G600 takes 125, 250, 500 or 1000 Hz");
             built[FrequencyAt] = (byte)code;
         }
-        if (want.Light != null && !want.Light.Same(Light(old))) WriteLight(built, want.Light);
+        if (want.Light != null && !want.Light.Same(read.Light)) WriteLight(built, want.Light, read.Light);
         if (want.ShiftDpi >= 0 && want.ShiftDpi != old[ShiftAt] * DpiUnit)
             built[ShiftAt] = want.ShiftDpi == 0 ? (byte)0 : DpiByte(want.ShiftDpi, "The DPI shift");
         if (want.Buttons != null)
@@ -165,15 +167,16 @@ class G600Mouse : IMouse
         return (byte)(dpi / DpiUnit);
     }
 
-    // Off is solid black (libratbag); the duration in seconds, up to 15 (libratbag's cap).
-    static void WriteLight(byte[] built, MouseLight light)
+    // Off is solid black (libratbag); the duration in seconds, up to 15 (libratbag's cap), kept as read while the speed is (Light reads
+    // 0 as 1 s).
+    static void WriteLight(byte[] built, MouseLight light, MouseLight old)
     {
         int color = light.Effect == 0x00 ? 0 : light.Color & 0xFFFFFF;
         built[ColorAt] = (byte)(color >> 16);
         built[ColorAt + 1] = (byte)(color >> 8);
         built[ColorAt + 2] = (byte)color;
         built[EffectAt] = (byte)(light.Effect == 0x0A ? 1 : light.Effect == 0x03 ? 2 : 0);
-        if (light.Effect == 0x0A || light.Effect == 0x03)
+        if ((light.Effect == 0x0A || light.Effect == 0x03) && (old == null || light.Period != old.Period))
             built[DurationAt] = (byte)Math.Max(1, Math.Min(MaxDuration, (int)Math.Round(light.Period / 1000.0)));
     }
 

@@ -122,7 +122,7 @@ class MousePage : DevicePage
     bool loading, dirty, lightSet;
     // The DPI slider moved in a drag not yet let go (dpi.Released).
     bool dpiDragged;
-    // The DPI shift slider (the G300's) moved in a drag not yet let go.
+    // The DPI shift slider (the G300's and G600's) moved in a drag not yet let go.
     bool shiftDragged;
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 }, watch = new Timer { Interval = 5000 },
@@ -499,7 +499,7 @@ class MousePage : DevicePage
         var light = current.Light;
         var effect = light == null ? null : Effects.FirstOrDefault(info => info.Id == light.Effect);
         bool lit = ready && state.HasLight, known = lit && effect != null, live = ready && !state.ReadOnly;
-        // The G300 (SaveOnly) has no brightness: each colour is on or off.
+        // The G300 and G600 (SaveOnly) have no brightness: the G300's colours are each on or off, the G600's is the colour as it shows.
         bool color = known && effect.Color, hasSpeed = known && effect.Speed,
             hasBrightness = known && light.Effect != 0x00 && !MouseProtocol.IsFactoryEffect(light.Effect) && !state.SaveOnly;
         bool hasStages = ready && state.Stages.Length > 0;
@@ -518,7 +518,7 @@ class MousePage : DevicePage
         foreach (int row in new[] { effectRowY, speedRow }) layout.ShowRow(lighting, row, lightRows);
         layout.ShowRow(lighting, ledRow, ready && state.Leds.Length > 0 && light != null && light.Effect == MouseProtocol.EachLed);
         layout.ShowRow(lighting, colorRow, lightRows && (!ready || Effects.Any(info => info.Color)));
-        // The G300 (SaveOnly) has no brightness at all.
+        // The G300 and G600 (SaveOnly) have no brightness at all.
         layout.ShowRow(lighting, brightRow, lightRows && !(ready && state.SaveOnly));
         ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
         ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
@@ -759,7 +759,7 @@ class MousePage : DevicePage
         bool buttons = stored != null && !Bindings.Same(current.Buttons, stored.Buttons);
         bool rate = stored != null && state.Onboard && current.Rate > 0 && current.Rate != stored.Rate;
         // A format 6 to 8 mouse only takes its stages' DPI, so an edited stage waits for the save (HidppMouse.SendDpi). On a mouse
-        // with nothing live (the G300, SaveOnly) everything does, the picked stage and the lighting too.
+        // with nothing live (the G300 and G600, SaveOnly) everything does, the picked stage and the lighting too.
         // On any mouse, a stage edited other than the picked one waits for the save too.
         bool otherStages = state.Savable
             && state.Stages.Where((saved, index) => index != current.Stage && current.StageDpi(index, saved) != saved).Any();
@@ -809,7 +809,7 @@ class MousePage : DevicePage
         return data != null && state.Writable && data.Length == state.SectorSize && Intact(state, data) ? data : null;
     }
 
-    // A profile G-Lite may write over: a sector whose CRC checks, or on a mouse with nothing live (the G300's report, no CRC) one of
+    // A profile G-Lite may write over: a sector whose CRC checks, or on a mouse with nothing live (the G300's or G600's report, no CRC) one of
     // the right size.
     static bool Intact(MouseProtocol.State profileState, byte[] data)
     {
@@ -1101,7 +1101,7 @@ class MousePage : DevicePage
 
     public override void Shown()
     {
-        // A mouse with nothing live (the G300) has its unsaved changes only here, so coming back to it keeps them.
+        // A mouse with nothing live (the G300 and G600) has its unsaved changes only here, so coming back to it keeps them.
         if (state != null && state.SaveOnly && dirty) ClearStatus();
         else base.Shown();
         if (showingButtons) StartSpy();
