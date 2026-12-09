@@ -73,7 +73,7 @@ class DeviceTable
             Fake = found => found.Has(0x8370) ? FakeMicrophone.YetiGX() : FakeMicrophone.YetiOrb() },
         new DeviceTable { Matches = found => found.IsHeadset, Screen = typeof(HeadsetPage),
             Make = (found, fake) => new HeadsetPage(found, fake),
-            Fake = found => new FakeHeadset() },
+            Fake = FakeHeadset.For },
     };
 
     public static readonly DeviceTable Other = new DeviceTable { Matches = OtherDevice.Supports, Screen = typeof(OtherDevicePage),

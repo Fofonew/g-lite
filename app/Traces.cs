@@ -478,9 +478,11 @@ static class Traces
 
     static void CheckGameKeys(FakeG915 keyboard, params int[] usages) { CheckGameKeys(keyboard.GameKeys, usages); }
 
-    static void CheckBands(FakeHeadset headset, params int[] bands)
+    static void CheckBands(FakeHeadset headset, params int[] bands) { CheckWritten(headset, 1, bands); }
+
+    static void CheckWritten(FakeHeadset headset, int persistence, params int[] bands)
     {
-        if (headset.Persistence != 1 || !headset.Bands.Select(band => (int)band).SequenceEqual(bands))
+        if (headset.Persistence != persistence || !headset.Bands.Select(band => (int)band).SequenceEqual(bands))
             throw new InvalidOperationException("the headset holds " + string.Join(" ", headset.Bands) + ", persistence " + headset.Persistence);
     }
 
@@ -2215,6 +2217,27 @@ static class Traces
         }
     }
 
+    // The G733 (#31): its idle turn-off, and an equalizer that takes persistence 2 only, written once a band is let go.
+    static string G733()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g733", Name = "G733 Gaming Headset", Kind = "headset",
+            Link = "LIGHTSPEED", Index = 0xFF, Path = @"\\?\hid#vid_046d&pid_0ab5&mi_03&col01",
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x8310, 0x8300, 0x1F20 }
+        };
+        var headset = new FakeHeadset { StoredOnly = true };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            script.Pick("Turn off after", "60 min");
+            script.Drag("4 kHz", 12, 14, 16);
+            script.Do("check the headset's bands", () => CheckWritten(headset, 2, 0, 0, 0, 0, 0, 1, 3, 4, 6, 6));
+            script.Press("Flat");
+            script.Do("check the bands are flat", () => CheckWritten(headset, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            return script.Text;
+        }
+    }
+
     static IEnumerable<KeyValuePair<string, Func<string>>> All()
     {
         yield return new KeyValuePair<string, Func<string>>("g515", G515);
@@ -2262,6 +2285,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("buttons", Buttons);
         yield return new KeyValuePair<string, Func<string>>("g9x", G9x);
         yield return new KeyValuePair<string, Func<string>>("headset", Headset);
+        yield return new KeyValuePair<string, Func<string>>("g733", G733);
         yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);
         yield return new KeyValuePair<string, Func<string>>("yetigx", YetiGX);
         yield return new KeyValuePair<string, Func<string>>("mxmaster", MxMaster);

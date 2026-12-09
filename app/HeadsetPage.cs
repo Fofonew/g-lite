@@ -103,8 +103,8 @@ class HeadsetPage : DevicePage
         offBox.Picked += i => { current.AutoOffMinutes = offMinutes[i]; Changed(true); };
 
         equalizer = rows.Section("Equalizer", out heading);
-        string note = "Experimental. The headset stores these bands, but it hasn't been heard to play them yet: G HUB applies its "
-            + "equalizer on the PC. Changes are sent to the headset right away.";
+        string note = "Experimental. The headset stores these bands, but it hasn't been heard to play them yet. "
+            + "Changes are sent to the headset right away.";
         int noteRow = rows.Row(equalizer, Rows.NoteHeight(note) + 2 * NotePadding);
         Rows.Note(equalizer, noteRow + NotePadding, note);
         for (int i = 0; i < MaxBands; i++)
@@ -120,7 +120,7 @@ class HeadsetPage : DevicePage
                 current.Bands[band] = bandSliders[band].Value - state.Range;
                 Changed(false);
             };
-            bandSliders[i].MouseUp += (s, e) => { if (state != null) { debounce.Stop(); Send(); } };
+            bandSliders[i].Released += (s, e) => { if (state != null) { debounce.Stop(); Send(); } };
         }
         int flatRow = rows.Row(equalizer);
         Rows.Row(equalizer, flatRow, "Flat", "Every band to 0 dB");
@@ -245,7 +245,7 @@ class HeadsetPage : DevicePage
             bandTexts[i].Hint.Text = RangeText(hertz);
             bandSliders[i].AccessibleName = FrequencyText(hertz);
             bandSliders[i].Max = 2 * state.Range;
-            if (!bandSliders[i].Capture) bandSliders[i].Value = band + state.Range;
+            if (!bandSliders[i].Dragging) bandSliders[i].Value = band + state.Range;
             bandValues[i].Text = (band > 0 ? "+" : "") + band + " dB";
             bandSliders[i].Invalidate();
         }
@@ -282,7 +282,7 @@ class HeadsetPage : DevicePage
     {
         var want = current.Clone();
         var deviceState = state;
-        bool held = bandSliders.Any(slider => slider.Capture);
+        bool held = bandSliders.Any(slider => slider.Dragging);
         int startedAt = ++sequence;
         RunOnDevice(hidpp =>
         {
@@ -294,7 +294,7 @@ class HeadsetPage : DevicePage
             if (deviceState.Frequencies != null && want.Bands != null
                 && (sent == null || !want.SameBands(sent) || !held && (keptBands == null || !want.Bands.SequenceEqual(keptBands))))
             {
-                HeadsetProtocol.SetEqualizer(hidpp, want.Bands, !held);
+                HeadsetProtocol.SetEqualizer(hidpp, deviceState, want.Bands, !held);
                 if (!held) keptBands = (int[])want.Bands.Clone();
             }
             sent = want;

@@ -171,6 +171,9 @@ static class HeadsetProtocol
         // The equalizer (0x8310), when the headset has one: each band's frequency in Hz, and the most dB a band goes up or down.
         public int[] Frequencies;
         public int Range;
+        // The equalizer refused persistence 0 and 1 (error 02), as the G733's does (oma-logitech): it's written with 2 only. Set by
+        // SetEqualizer on the device queue.
+        public bool StoredOnly;
     }
 
     public static State Read(Hidpp hidpp, bool autoOff)
@@ -200,7 +203,7 @@ static class HeadsetProtocol
     // 0x8310, from Logitech's spec (x8310) and the PRO X's report: fn 0 gives the band count and the dB range, fn 1 the frequencies
     // from a band (7 per call, big endian), fn 2 one signed byte per band (location 0, the stored equalizer). The PRO X stored bands
     // written with persistence 2 without applying them (CLAUDE.md); this writes persistence 1, RAM and EEPROM, and 0 while a band is
-    // dragged. Experimental.
+    // dragged, or 2 on a headset that refuses those (SetEqualizer). Experimental.
     static void ReadEqualizer(Hidpp hidpp, State state)
     {
         byte feature = hidpp.FeatureIndex(0x8310);
@@ -220,11 +223,26 @@ static class HeadsetProtocol
         state.Frequencies = frequencies;
     }
 
-    // keep: persistence 1, RAM and EEPROM; otherwise 0, RAM only (while a band is dragged, sparing the EEPROM).
-    public static void SetEqualizer(Hidpp hidpp, int[] bands, bool keep)
+    // keep: persistence 1, RAM and EEPROM; otherwise 0, RAM only (while a band is dragged, sparing the EEPROM). A headset that takes
+    // only 2, EEPROM, like the G733 (oma-logitech, checked on one; g733-control and Solaar write 2), gets 2 once a band is let go and
+    // nothing while it's dragged.
+    public static void SetEqualizer(Hidpp hidpp, State state, int[] bands, bool keep)
     {
-        hidpp.Call(hidpp.FeatureIndex(0x8310), 3,
-            new[] { (byte)(keep ? 1 : 0) }.Concat(bands.Select(band => (byte)(sbyte)band)).ToArray());
+        if (!state.StoredOnly)
+        {
+            try { WriteBands(hidpp, keep ? 1 : 0, bands); return; }
+            catch (HidppError ex)
+            {
+                if (ex.Code != 2) throw;
+                state.StoredOnly = true;
+            }
+        }
+        if (keep) WriteBands(hidpp, 2, bands);
+    }
+
+    static void WriteBands(Hidpp hidpp, int persistence, int[] bands)
+    {
+        hidpp.Call(hidpp.FeatureIndex(0x8310), 3, new[] { (byte)persistence }.Concat(bands.Select(band => (byte)(sbyte)band)).ToArray());
     }
 
     public static void SetSidetone(Hidpp hidpp, int level)

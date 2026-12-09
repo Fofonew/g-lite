@@ -217,6 +217,9 @@ From lomm (MIT), read and written on a PRO X 2 DEX over LIGHTSPEED and cable, ev
 - 0x8070 headsets: fixed indexes on the G733 and G935: 4 = 0x8070, 5 = 0x8010, 6 = 0x8310, 7 = 0x8300, 8 = 0x1F20. G733 zones 0 logo, 1 strips. G935 zones 0 logo, 1 front strip; slots 0 off, 1 fixed, 2 breathing, 3 cycle. fn 0x0E reads a zone's effect. The G935 sends 0x8070 fn 0x0C before a direct colour (n0xa/g935rgb, GPL-2.0).
 - Voltage curve, G633 family (HeadsetControl): 4100 = 100 %, 3950 = 80, 3850 = 60, 3750 = 40, 3650 = 20, 3500 = 10, 3300 = 5, 3150 = 0.
 - G733 auto-off: 0x1F20 fn1/fn2 from version 2. Power-button notice: `data[2] == 05 && data[4] == 02` (LogiG733Tray).
+- G733, checked 2026-12-09 for #31: Solaar's dumps give 0x1F20 v4 and 0x8070 v3 on 0AB5 and 0AFE; G-Lite's report prints v0 for every feature because the headset's 0x0001 is v0, whose fn 1 has no version byte. The report's 0x1F20 fn 1 read `1E` (30 minutes). LogiG733Tray (no licence, facts only) reads fn 1 and sets fn 2 on 0AB5, 0AFE and 0B1F with no version check; felipearomani/g733-control (MIT) requires v2. oma-logitech didn't try them.
+- G733 lights (felipearomani/g733-control, MIT, `internal/g733/lights.go`): zones and their effect slots from fn 0, 1 and 2; a zone's location low byte 1 is the strips, 2 the logo (the report reads `FF 02` for zone 0 and `FF 01` for zone 1). fn 3 `<zone> <slot>`, 10 parameter bytes, then a persistence byte, `01` to keep it over a power cycle, `00` for a live preview. Parameters: Static RGB; Breathe (0x0A) RGB, period BE16, waveform 0, brightness; Cycle (0x03) period BE16 at 5, brightness at 7. fn 0x0E `<zone>` reads the running slot and its parameters when fn 0's capabilities (bytes 3-4) have bit 0. Static has no brightness byte: it scales the colour.
+- G733 equalizer (felipearomani/g733-control, oma-logitech): both write fn 3 with persistence 2, the only one the G733 takes.
 
 ### G560
 

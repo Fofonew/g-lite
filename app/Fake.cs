@@ -1540,9 +1540,17 @@ class FakeHeadset : Hidpp
     // The PRO X's equalizer, from its report: ten bands from 32 Hz to 16 kHz, 12 dB up or down, stored as below.
     public sbyte[] Bands = { 0, 0, 0, 0, 0, 1, 3, 5, 6, 6 };
     public int Persistence = -1;
+    // The G733's equalizer, which refuses persistence 0 and 1 (oma-logitech).
+    public bool StoredOnly;
     static readonly int[] Frequencies = { 32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
 
     public FakeHeadset() : base(false) { }
+
+    // The demo's G733 by its USB id: an equalizer that refuses persistence 0 and 1.
+    public static FakeHeadset For(FoundDevice found)
+    {
+        return new FakeHeadset { StoredOnly = found.Path != null && found.Path.IndexOf("pid_0ab5", StringComparison.OrdinalIgnoreCase) >= 0 };
+    }
 
     public override void Dispose() { }
 
@@ -1568,6 +1576,7 @@ class FakeHeadset : Hidpp
                 }
             }
             if (fn == 2) for (int i = 0; i < Bands.Length; i++) reply[i] = (byte)Bands[i];
+            if (fn == 3 && StoredOnly && parameters[0] != 2) throw new HidppError(2, "invalid argument");
             if (fn == 3) { Persistence = parameters[0]; for (int i = 0; i < Bands.Length; i++) Bands[i] = (sbyte)parameters[1 + i]; }
         }
         else if (featureIndex == 1) { if (fn == 0) reply[0] = (byte)Sidetone; if (fn == 1) Sidetone = parameters[0]; }
@@ -2075,6 +2084,11 @@ static class DemoDevices
             new FoundDevice { Key = "demo|headset", Name = "PRO X Wireless Gaming Headset", Kind = "headset",
                 Link = "LIGHTSPEED", Index = 0xFF, Battery = 71, BatteryFromVoltage = true, Millivolts = 3926,
                 Firmware = "U1 12.01, build 0203",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x8310, 0x8300, 0x1F20 } },
+            // From its report (docs/reports/g733-0ab5.txt, #31); its equalizer takes persistence 2 only (FakeHeadset.For).
+            new FoundDevice { Key = "demo|g733", Name = "G733 Gaming Headset", Kind = "headset",
+                Link = "LIGHTSPEED", Index = 0xFF, Battery = 98, BatteryFromVoltage = true, Millivolts = 4089,
+                Path = @"\\?\hid#vid_046d&pid_0ab5&mi_03&col01", Models = "USB 0AB5", Firmware = "U1 37.00, build 0131",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x8310, 0x8300, 0x1F20 } },
         };
         return Few ? all.Where(device => FewKeys.Contains(device.Key)).ToList() : all;

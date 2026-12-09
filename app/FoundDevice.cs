@@ -104,9 +104,10 @@ class FoundDevice
     }
     public bool IsG { get { return LooksG(Name) || IsLitra || WirelessId == 0x405F || IsMicrophone; } }
     public bool IsHeadset { get { return Kind == "headset" && Has(0x8300); } }
+    // The G733 (0AB5, 0AFE, 0B1F): its 0x1F20 fn 1 read 30 minutes (#31), and LogiG733Tray sets it with fn 2 on all three.
     public bool HasAutoOff
     {
-        get { return Path != null && Regex.IsMatch(Path, @"PID_(0AAA|0ABA|0AFB|0AFC)", RegexOptions.IgnoreCase) && Has(0x1F20); }
+        get { return Path != null && Regex.IsMatch(Path, @"PID_(0AAA|0ABA|0AFB|0AFC|0AB5|0AFE|0B1F)", RegexOptions.IgnoreCase) && Has(0x1F20); }
     }
 
     public string SettingsKey { get { return new string(ShortName.ToLower().Where(char.IsLetterOrDigit).ToArray()); } }
