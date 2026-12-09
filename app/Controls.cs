@@ -736,7 +736,12 @@ class Slider : DrawnControl
         Set(e.X - grab);
     }
 
-    protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (e.Button == MouseButtons.Left) Set(e.X - grab); }
+    // Only within a drag: once another button's release ended it, moves with the left button down would change the value outside one.
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (e.Button == MouseButtons.Left && Dragging) Set(e.X - grab);
+    }
 
     protected override void OnMouseUp(MouseEventArgs e)
     {

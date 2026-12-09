@@ -156,7 +156,8 @@ class HidppMouse : IMouse
             MouseProtocol.SetStage(hidpp, want.Stage);
             // A DPI set live on the stage it's already on stays when the stage is picked again (a mouse needn't apply a stage it runs):
             // the stage's DPI is sent too.
-            if (!Wide && sent != null && sent.Stage == want.Stage && sent.Dpi != want.Dpi) MouseProtocol.SetDpi(hidpp, want.Dpi);
+            if (!(Wide && state.Savable) && sent != null && sent.Stage == want.Stage && sent.Dpi != want.Dpi)
+                MouseProtocol.SetDpi(hidpp, want.Dpi);
         }
         else if (Wide && state.Savable) { if (staged && (sent == null || sent.Stage != want.Stage)) MouseProtocol.SetStage(hidpp, want.Stage); }
         else MouseProtocol.SetDpi(hidpp, want.Dpi);

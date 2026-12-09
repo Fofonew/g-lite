@@ -204,6 +204,8 @@ class MousePage : DevicePage
             if (loading || state == null || state.Dpis.Length == 0) return;
             current.Dpi = state.Dpis[dpi.Value];
             if (!dpi.Dragging) { Changed(false); return; }
+            // A read landing mid-drag (after a save, the mouse's own DPI button) is dropped, as Changed does.
+            if (!dpiDragged) sequence++;
             dpiDragged = true;
             debounce.Stop();
             dpiValue.Text = current.Dpi.ToString();

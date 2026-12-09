@@ -106,8 +106,8 @@ class Script : IDisposable
         });
     }
 
-    // A drag with the left button: pressed where the first value is, moved to the others, then let go, each a step. The values land
-    // on the nearest pixel, so the state recorded says where.
+    // A drag with the left button: pressed where the first value is, moved to the others, then let go, each a step. A press near the
+    // thumb grabs it, shifting the values by the grab, and they land on the nearest pixel: the state recorded says where.
     public void Drag(string name, params int[] values)
     {
         var slider = Find<Slider>(name);
