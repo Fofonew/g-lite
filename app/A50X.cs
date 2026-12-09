@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
@@ -7,19 +8,66 @@ using System.Text;
 class A50XSettings
 {
     public int Volume = -1, Mix = -1, Sidetone = -1, NoiseGate = -1, Light = -1, SleepMinutes = -1, Tones = -1;
+    // Each equalizer's band gains (A50XProtocol.Microphone and Headphones), in steps of 0.05 dB from 0 (-6 dB) to 240 (+6 dB); null
+    // without it.
+    public int[][] Bands = new int[2][];
 
-    public A50XSettings Clone() { return (A50XSettings)MemberwiseClone(); }
+    public A50XSettings Clone()
+    {
+        var copy = (A50XSettings)MemberwiseClone();
+        copy.Bands = Bands.Select(bands => bands == null ? null : (int[])bands.Clone()).ToArray();
+        return copy;
+    }
 
-    public string ToText() { return string.Join(",", Sidetone, NoiseGate, Light, SleepMinutes, Tones); }
+    public bool SameBands(A50XSettings other, int instance)
+    {
+        var mine = Bands[instance];
+        var theirs = other == null ? null : other.Bands[instance];
+        return mine == null ? theirs == null : theirs != null && mine.SequenceEqual(theirs);
+    }
+
+    // The equalizers after a |, headphones then microphone, each empty without it.
+    public string ToText()
+    {
+        var text = string.Join(",", Sidetone, NoiseGate, Light, SleepMinutes, Tones);
+        if (Bands.All(bands => bands == null)) return text;
+        Func<int[], string> joined = bands => bands == null ? "" : string.Join(" ", bands);
+        return text + "|" + joined(Bands[A50XProtocol.Headphones]) + "|" + joined(Bands[A50XProtocol.Microphone]);
+    }
 
     // Null when it isn't an A50 X preset.
     public static A50XSettings FromText(string text)
     {
-        var parts = (text ?? "").Split(',');
+        var sections = (text ?? "").Split('|');
+        var parts = sections[0].Split(',');
         int[] values = new int[parts.Length];
-        if (parts.Length != 5 || Enumerable.Range(0, 5).Any(i => !int.TryParse(parts[i], out values[i]))) return null;
-        return new A50XSettings { Sidetone = values[0], NoiseGate = values[1], Light = values[2], SleepMinutes = values[3], Tones = values[4] };
+        if (parts.Length != 5 || sections.Length > 3 || Enumerable.Range(0, 5).Any(i => !int.TryParse(parts[i], out values[i])))
+            return null;
+        var settings = new A50XSettings { Sidetone = values[0], NoiseGate = values[1], Light = values[2], SleepMinutes = values[3], Tones = values[4] };
+        if (sections.Length == 3)
+        {
+            settings.Bands[A50XProtocol.Headphones] = Gains(sections[1]);
+            settings.Bands[A50XProtocol.Microphone] = Gains(sections[2]);
+        }
+        return settings;
     }
+
+    static int[] Gains(string text)
+    {
+        var parts = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var gains = new int[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+            if (!int.TryParse(parts[i], out gains[i]) || gains[i] < 0 || gains[i] > A50XProtocol.MostGain) return null;
+        return gains.Length == A50XProtocol.BandCount ? gains : null;
+    }
+}
+
+// One of the base station's equalizers (0x020D): the bands' frequencies and Q as read, and its read-only presets' gains.
+class A50XEqualizer
+{
+    public int[] Frequencies = new int[A50XProtocol.BandCount];
+    public byte[] Qs = new byte[A50XProtocol.BandCount];
+    public List<int[]> Presets = new List<int[]>();
 }
 
 class A50XState
@@ -28,13 +76,23 @@ class A50XState
     public int MostSidetone = 6;
     // The noise gates the base station offers (0x0801 fn 3), null without one.
     public int[] Gates;
+    // By instance (A50XProtocol.Microphone, Headphones), null without it.
+    public A50XEqualizer[] Equalizers = new A50XEqualizer[2];
+    // The feature ids by index, to read events by.
+    public Dictionary<int, int> Features = new Dictionary<int, int>();
 }
 
 static class A50XProtocol
 {
     public const int Battery = 0x0104, Sleep = 0x0108, Light = 0x0110, Volume = 0x0200, Sidetone = 0x0604, Mix = 0x0609, Tones = 0x060B,
-        NoiseGate = 0x0801;
+        NoiseGate = 0x0801, Equalizer = 0x020D, Dock = 0x020E;
+    // Dock is G HUB's MicTest: only its event is known (`00` the headset off the dock or turned on, `05` docked or turned off), so its
+    // functions are never called.
     public const int MostVolume = 21, MostMix = 12;
+    // The equalizers' instances, ten bands each, gains 0 to 240 in steps of 0.05 dB, 120 flat; slot 3 the one written (LibreHub).
+    public const int Microphone = 0, Headphones = 1, BandCount = 10, MostGain = 240, FlatGain = 120, CustomSlot = 3;
+    // Their read-only presets, slots 0 to 2, as G HUB names them (LibreHub).
+    public static readonly string[][] PresetNames = { new[] { "Flat", "Competition", "Broadcast" }, new[] { "Flat", "Gaming", "Media" } };
     public static readonly int[] SleepMinutes = { 0, 15, 30, 60 };
 
     // G HUB's names (MixerMic.NoiseGateSetting, from LibreHub).
@@ -67,6 +125,9 @@ static class A50XProtocol
     {
         var state = new A50XState();
         var set = state.Set;
+        foreach (var feature in new[] { Battery, Volume, Sidetone, Mix, Sleep, Tones, NoiseGate, Equalizer, Dock })
+            try { state.Features[hidpp.FeatureIndex(feature)] = feature; }
+            catch (NotSupportedException) { }
         var reply = Read(hidpp, Volume, 0);
         if (reply != null) set.Volume = Math.Min(MostVolume, (int)reply[2]);
         reply = Read(hidpp, Sidetone, 0);
@@ -92,7 +153,79 @@ static class A50XProtocol
             state.Gates = gates.Skip(1).Take(Math.Min((int)gates[0], 8)).Select(gate => (int)gate).ToArray();
             set.NoiseGate = reply[0];
         }
+        for (int instance = 0; instance < 2; instance++) ReadEqualizer(hidpp, state, instance);
         return state;
+    }
+
+    // The active slot's bands (fn 3, then fn 1 `<instance> <slot>`: `00` and ten bands of `<hertz BE16> <Q> <gain BE16>`), and the
+    // presets (fn 5 `<instance> <slot>`, the bands without the 00).
+    static void ReadEqualizer(Hidpp hidpp, A50XState state, int instance)
+    {
+        var active = Read(hidpp, Equalizer, 3, (byte)instance);
+        if (active == null) return;
+        var reply = Read(hidpp, Equalizer, 1, (byte)instance, active[0]);
+        if (reply == null || reply.Length < 1 + 5 * BandCount) return;
+        var equalizer = new A50XEqualizer();
+        var gains = Gains(reply, 1);
+        for (int i = 0; i < BandCount; i++)
+        {
+            equalizer.Frequencies[i] = reply[1 + 5 * i] << 8 | reply[2 + 5 * i];
+            equalizer.Qs[i] = reply[3 + 5 * i];
+        }
+        if (equalizer.Frequencies.Any(hertz => hertz == 0)) return;
+        for (int slot = 0; slot < CustomSlot; slot++)
+        {
+            var preset = Read(hidpp, Equalizer, 5, (byte)instance, (byte)slot);
+            if (preset == null || preset.Length < 5 * BandCount) break;
+            equalizer.Presets.Add(Gains(preset, 0));
+        }
+        state.Equalizers[instance] = equalizer;
+        state.Set.Bands[instance] = gains;
+    }
+
+    static int[] Gains(byte[] bands, int start)
+    {
+        return Enumerable.Range(0, BandCount).Select(i => Math.Min(MostGain, bands[start + 5 * i + 3] << 8 | bands[start + 5 * i + 4])).ToArray();
+    }
+
+    // fn 2 `<instance> 03 00` and the ten bands, into the custom slot, which plays (LibreHub; HeadsetControl's A50 Gen 5 writes the
+    // same). Q as read; a preset reads Q 0, which G HUB writes as 16.
+    public static void SetEqualizer(Hidpp hidpp, A50XEqualizer equalizer, int instance, int[] gains)
+    {
+        var parameters = new List<byte> { (byte)instance, CustomSlot, 0x00 };
+        for (int i = 0; i < BandCount; i++)
+            parameters.AddRange(new[] { (byte)(equalizer.Frequencies[i] >> 8), (byte)equalizer.Frequencies[i],
+                equalizer.Qs[i] == 0 ? (byte)0x16 : equalizer.Qs[i], (byte)(gains[i] >> 8), (byte)gains[i] });
+        hidpp.Call(hidpp.FeatureIndex(Equalizer), 2, parameters.ToArray());
+    }
+
+    // An event (software id 0) from the base station, into each of targets: what the headset's controls, G HUB or G-Lite's own
+    // writes changed. LibreHub's layouts: fn 0's reply, but the equalizer's `<instance> <slot> 00` and ten bands, taken only when
+    // its frequencies are the ones read. Returns the feature's id, or 0.
+    public static int Heard(A50XState state, byte[] report, params A50XSettings[] targets)
+    {
+        int feature;
+        if (report.Length < 10 || report[0] != 0x02 || report[1] != 0x0C || report[5] != 0x00
+            || !state.Features.TryGetValue(report[4], out feature)) return 0;
+        var payload = report.Skip(6).ToArray();
+        foreach (var target in targets)
+            switch (feature)
+            {
+                case Volume: if (target.Volume >= 0) target.Volume = Math.Min(MostVolume, (int)payload[2]); break;
+                case Mix: if (target.Mix >= 0) target.Mix = Math.Min(MostMix, (int)payload[0]); break;
+                case Sidetone: if (target.Sidetone >= 0) target.Sidetone = Math.Min(state.MostSidetone, (int)payload[3]); break;
+                case Sleep: if (target.SleepMinutes >= 0) target.SleepMinutes = payload[1]; break;
+                case Tones: if (target.Tones >= 0 && payload[0] < ToneNames.Length) target.Tones = payload[0]; break;
+                case NoiseGate: if (target.NoiseGate >= 0 && state.Gates != null && state.Gates.Contains(payload[0])) target.NoiseGate = payload[0]; break;
+                case Equalizer:
+                    int instance = payload[0];
+                    var equalizer = instance < 2 ? state.Equalizers[instance] : null;
+                    if (equalizer != null && report[2] >= 3 + 3 + 5 * BandCount
+                        && Enumerable.Range(0, BandCount).All(i => (payload[3 + 5 * i] << 8 | payload[4 + 5 * i]) == equalizer.Frequencies[i]))
+                        target.Bands[instance] = Gains(payload, 3);
+                    break;
+            }
+        return feature;
     }
 
     // Each write as G HUB sends it (LibreHub): volume only on the render channel FF, sidetone `01 FF <step>`, sleep both bytes.
@@ -125,11 +258,14 @@ static class A50XProtocol
         var text = new StringBuilder();
         text.AppendLine();
         text.AppendLine("Centurion features");
-        byte featureSet = hidpp.FeatureIndex(0x0001);
-        int count = hidpp.CallUnlogged(featureSet, 0)[0];
+        // A base station whose root doesn't answer has no list (A50XBaseStation.KnownIndexes).
+        var countReply = Read(hidpp, 0x0001, 0);
+        int count = countReply == null ? -1 : countReply[0];
+        if (count < 0) text.AppendLine("none: root or FeatureSet didn't answer");
         for (int start = 0; start <= count; start += 14)
         {
-            var reply = hidpp.CallUnlogged(featureSet, 1, (byte)start);
+            var reply = Read(hidpp, 0x0001, 1, (byte)start);
+            if (reply == null) break;
             for (int i = 0; i < Math.Min(14, (int)reply[0]); i++)
                 text.AppendLine(string.Format("{0:X2} {1:X2}{2:X2} type {3:X2} v{4}", start + i, reply[1 + 4 * i], reply[2 + 4 * i],
                     reply[3 + 4 * i], reply[4 + 4 * i]));
@@ -152,13 +288,20 @@ static class A50XProtocol
             text.AppendLine(string.Format("020D instance {0} slot {1}={2}", instance, active[0],
                 bands == null ? "none" : BitConverter.ToString(bands, 0, 51).Replace("-", " ")));
         }
+        for (int instance = 0; instance < 2; instance++)
+            for (int slot = 0; slot < CustomSlot; slot++)
+            {
+                var preset = Read(hidpp, Equalizer, 5, (byte)instance, (byte)slot);
+                text.AppendLine(string.Format("020D fn5 {0} {1}={2}", instance, slot,
+                    preset == null ? "none" : BitConverter.ToString(preset, 0, 50).Replace("-", " ")));
+            }
         var info = Read(hidpp, 0x020D, 0);
         text.AppendLine("020D fn0=" + (info == null ? "none" : BitConverter.ToString(info, 0, 37).Replace("-", " ")));
         return text.ToString();
     }
 
     // Writes what differs from sent (null: everything known).
-    public static void Write(Hidpp hidpp, A50XSettings want, A50XSettings sent)
+    public static void Write(Hidpp hidpp, A50XState state, A50XSettings want, A50XSettings sent)
     {
         Func<Func<A50XSettings, int>, bool> changed = field => field(want) >= 0 && (sent == null || field(want) != field(sent));
         if (changed(settings => settings.Volume)) SetVolume(hidpp, want.Volume);
@@ -168,5 +311,8 @@ static class A50XProtocol
         if (changed(settings => settings.Light)) SetLight(hidpp, want.Light);
         if (changed(settings => settings.SleepMinutes)) SetSleep(hidpp, want.SleepMinutes);
         if (changed(settings => settings.Tones)) SetTones(hidpp, want.Tones);
+        for (int instance = 0; instance < 2; instance++)
+            if (state.Equalizers[instance] != null && want.Bands[instance] != null && !want.SameBands(sent, instance))
+                SetEqualizer(hidpp, state.Equalizers[instance], instance, want.Bands[instance]);
     }
 }

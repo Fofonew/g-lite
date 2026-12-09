@@ -450,6 +450,21 @@ class MainWindow : Form
 
     void Heard(string path, byte[] report)
     {
+        // The A50 X's base station: its events have software id 0 too (A50XPage.Heard).
+        if (report.Length == A50XBaseStation.ReportLength && report[0] == 0x02 && report[1] == 0x0C)
+        {
+            if ((report[5] & 0x0F) != 0) return;
+            BeginInvoke((Action)(() =>
+            {
+                var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.IsA50X);
+                Control page;
+                if (device == null || !pages.TryGetValue(device.Key, out page) || !(page is A50XPage)) return;
+                // LibreHub saw only the percentage in a battery event: charging stays as last read.
+                int battery = ((A50XPage)page).Heard(report);
+                if (battery >= 0) ShowBattery(device, new FoundDevice { Battery = battery, Charging = device.Charging });
+            }));
+            return;
+        }
         if (report[0] == 0x10 && report[2] == 0x41)
         {
             // A device that connects again may have been off too briefly for the scan to see it gone (a G515 turned off and on), so
@@ -497,11 +512,12 @@ class MainWindow : Form
             .Distinct()
             .OrderBy(path => path)
             .ToList();
-        var key = string.Join("|", paths);
+        var widePaths = list.Where(device => device.IsA50X).Select(device => device.Path).Distinct().OrderBy(path => path).ToList();
+        var key = string.Join("|", paths.Concat(widePaths));
         if (key == watched) return;
         watched = key;
         if (watch != null) watch.Dispose();
-        watch = paths.Count == 0 ? null : new DeviceWatcher(paths, Heard);
+        watch = paths.Count + widePaths.Count == 0 ? null : new DeviceWatcher(paths, widePaths, Heard);
     }
 
     void Apply(List<FoundDevice> list)

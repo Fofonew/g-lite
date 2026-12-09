@@ -4,7 +4,7 @@
 
 ### Added
 
-- A50 X: a headset screen, through the base station, with the volume, the game and voice mix, sidetone, headset tones, the microphone's noise gate, the base station's light and Turn off after, and its battery in the device list (charging while it sits on the base station), from @JC3901's report (#40) and [LibreHub](https://github.com/CharlExMachina/LibreHub)'s notes. Changes apply at once and the base station keeps them; presets keep all but the volume and the mix. Its report lists the base station's features and settings. Untried on a real one.
+- A50 X: a headset screen, through the base station, with the volume, the game and voice mix, sidetone, headset tones, the microphone's noise gate, the base station's light and Turn off after, and its battery in the device list (charging while it sits on the base station), and both equalizers (headphones and microphone: a preset or ten bands), from @JC3901's report (#40), [LibreHub](https://github.com/CharlExMachina/LibreHub)'s notes and HeadsetControl's A50 Gen 5. Changes apply at once and the base station keeps them; presets keep all but the volume and the mix. The screen follows the headset's volume wheel and mix buttons, and sends the sidetone again when the headset leaves the dock or turns on, which a headset docked when the base station started comes up without. The A50 Gen 5 gets the same screen. Its report lists the base station's features, settings and equalizer presets. Untried on a real one.
 
 ## [0.1.16-beta] - 2026-12-09
 

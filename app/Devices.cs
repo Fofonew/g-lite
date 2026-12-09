@@ -510,7 +510,7 @@ static class Devices
     {
         try
         {
-            using (var baseStation = new A50XBaseStation(device.Path))
+            using (var baseStation = new A50XBaseStation(device.Path, true))
             {
                 var reply = baseStation.CallUnlogged(baseStation.FeatureIndex(A50XProtocol.Battery), 0);
                 if (reply == null || reply[0] > 100) return;
@@ -571,8 +571,10 @@ class DeviceWatcher : IDisposable
     readonly List<FileStream> streams = new List<FileStream>();
     volatile bool done;
 
-    public DeviceWatcher(IEnumerable<string> paths, Action<string, byte[]> heard)
+    // widePaths: the A50 X's base stations, whose events are 64-byte reports (A50XBaseStation).
+    public DeviceWatcher(IEnumerable<string> paths, IEnumerable<string> widePaths, Action<string, byte[]> heard)
     {
+        foreach (var path in widePaths) Listen(path, path, A50XBaseStation.ReportLength, heard);
         foreach (var path in paths)
         {
             Listen(path, path, 20, heard);

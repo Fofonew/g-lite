@@ -2263,7 +2263,9 @@ static class Traces
     }
 
     // The A50 X (#40) through its base station's Centurion frames: the volume and sidetone dragged, the noise gate, the light, tones
-    // and turn-off time, a preset saved and loaded again after changes.
+    // and turn-off time, the equalizers (a preset, a band dragged and sent once let go), a preset saved and loaded again after changes,
+    // then the base station's events: the wheel and the mix buttons shown, the sidetone sent again when the headset leaves the dock, a
+    // battery event.
     static string A50X()
     {
         var found = new FoundDevice
@@ -2281,6 +2283,17 @@ static class Traces
             script.Pick("Noise gate", "Tournament");
             script.Drag("Light", 60, 30, 0);
             script.Pick("Turn off after", "Never");
+            script.Pick("Headphones preset", "Media");
+            script.Drag("Headphones 1 kHz", 14, 18, 20);
+            script.Pick("Microphone preset", "Broadcast");
+            script.Slide("Headphones 20 kHz", 10);
+            script.Do("check the equalizers", () =>
+            {
+                // Media's 1 kHz is +1 dB; dragged to +4.
+                if (headset.Bands[1][5] != 200 || headset.Bands[1][0] != 200 || headset.Bands[0][0] != 200 || headset.Qs[0][0] != 0x16)
+                    throw new InvalidOperationException("headphones " + string.Join(" ", headset.Bands[1]) + ", microphone "
+                        + string.Join(" ", headset.Bands[0]));
+            });
             script.Do("check the base station's settings", () =>
             {
                 if (headset.Volume != 8 || headset.Mix != 10 || headset.Sidetone != 5 || headset.Tones != 2 || headset.NoiseGate != 4
@@ -2298,6 +2311,14 @@ static class Traces
             {
                 if (headset.NoiseGate != 4 || headset.Sidetone != 5 || headset.Volume != 8)
                     throw new InvalidOperationException("gate " + headset.NoiseGate + ", sidetone " + headset.Sidetone + ", volume " + headset.Volume);
+            });
+            var page = (A50XPage)script.Page;
+            script.Do("the wheel turns the volume to 18", () => { headset.Volume = 18; page.Heard(FakeA50X.Event(0x0200, 0x1A, 0x00, 18)); });
+            script.Do("the mix buttons move to voice", () => { headset.Mix = 2; page.Heard(FakeA50X.Event(0x0609, 2)); });
+            script.Do("the headset comes off the dock", () => page.Heard(FakeA50X.Event(0x020E, 0x00)));
+            script.Do("a battery event", () =>
+            {
+                if (page.Heard(FakeA50X.Event(0x0104, 80, 80)) != 80) throw new InvalidOperationException("the battery event wasn't read");
             });
             return script.Text;
         }

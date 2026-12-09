@@ -11,4 +11,4 @@ echo Compiling the self-test (build\selftest.exe)
 "%CSC%" /nologo /optimize /target:exe /nowarn:649 /main:SelfTest /out:build\selftest.exe %REFS% SelfTest.cs Traces.cs @sources.rsp || (echo Build failed: the self-test didn't compile & exit /b 1)
 echo Running the self-test: checks and traces, and writing build\GLite.ico
 build\selftest.exe build\GLite.ico || (echo Build failed: the self-test failed & exit /b 1)
-call build-fast.cmd
+call "%~dp0build-fast.cmd"

@@ -253,7 +253,7 @@ class HeadsetPage : DevicePage
 
     static string OffText(int minutes) { return minutes == 0 ? "Never" : minutes + " min"; }
 
-    static string FrequencyText(int hertz)
+    internal static string FrequencyText(int hertz)
     {
         return hertz >= 1000 ? (hertz / 1000.0).ToString("0.#", CultureInfo.InvariantCulture) + " kHz" : hertz + " Hz";
     }

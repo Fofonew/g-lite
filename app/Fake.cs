@@ -1536,11 +1536,50 @@ class FakeG9x : Hidpp
 
 // The A50 X's base station, answering Centurion frames (A50XBaseStation.WriteFrame) with LibreHub's feature table for firmware 1.2.18
 // (docs/research/a50x.md): what it was read to hold, and what writes set. Unknown features answer error 05, a function a feature
-// lacks 02, a write is answered by an empty frame.
+// lacks 02, a write is answered by an empty frame. Its equalizers have LibreHub's frequencies and presets; SilentRoot makes root
+// not answer, as the A50 Gen 5 might.
 class FakeA50X : A50XBaseStation
 {
     public int Battery = 89, Volume = 15, Mix = 6, Sidetone = 3, NoiseGate = 0, Light = 50, SleepMinutes = 30, Tones = 1;
     public bool Docked;
+    bool silentRoot;
+    // Root answers nothing, as on an A50 Gen 5 that falls back to the known indexes.
+    public bool SilentRoot { get { return silentRoot; } set { silentRoot = FallsBack = value; } }
+    // By instance, 0 the microphone and 1 the headphones: the custom slot's gains (120 flat, 0.05 dB steps) and Q as last written.
+    public int[][] Bands = { new int[10], new int[10] };
+    public byte[][] Qs = { Enumerable.Repeat((byte)0x16, 10).ToArray(), Enumerable.Repeat((byte)0x16, 10).ToArray() };
+    static readonly int[][] Frequencies =
+    {
+        new[] { 80, 150, 250, 400, 800, 1500, 2500, 5000, 10000, 19000 }, new[] { 20, 50, 125, 250, 500, 1000, 2500, 5000, 10000, 20000 }
+    };
+    // Slots 0 to 2 in dB: flat, then Competition and Broadcast on the microphone, Gaming and Media on the headphones.
+    static readonly double[][][] Presets =
+    {
+        new[] { new double[10], new[] { -3, -3, -1.5, 0, 0, 1, 1.5, 1.5, 1.5, 2 }, new[] { 4, 4, 2.5, 1.5, 0, 0, 0, 0, 0.5, 1 } },
+        new[] { new double[10], new[] { -5, -4.5, -3.5, -2, 0, 2, 3, 3, 3, 3 }, new[] { 4, 3, 2, -0.5, -0.5, 1, 2, 1.5, 0.5, -0.5 } }
+    };
+
+    public FakeA50X()
+    {
+        for (int instance = 0; instance < 2; instance++) Bands[instance] = Enumerable.Repeat(120, 10).ToArray();
+        Bands[1] = Gains(Presets[1][1]);
+    }
+
+    static int[] Gains(double[] decibels) { return decibels.Select(decibel => (int)Math.Round(120 + decibel * 20)).ToArray(); }
+
+    public static int IndexOf(int feature) { return Array.IndexOf(Features, feature); }
+
+    // An event as the base station sends it: software id 0.
+    public static byte[] Event(int feature, params byte[] payload) { return Frame((byte)IndexOf(feature), 0x00, payload); }
+
+    // A preset reads Q 0 on the microphone (LibreHub).
+    static byte[] BandBytes(int instance, int[] gains, byte[] qs)
+    {
+        var bytes = new List<byte>();
+        for (int i = 0; i < 10; i++)
+            bytes.AddRange(new[] { (byte)(Frequencies[instance][i] >> 8), (byte)Frequencies[instance][i], qs[i], (byte)(gains[i] >> 8), (byte)gains[i] });
+        return bytes.ToArray();
+    }
     static readonly int[] Features =
     {
         0x0000, 0x0001, 0x010A, 0x0102, 0x0100, 0x0101, 0x0104, 0x0108, 0x0200, 0x0604, 0x0609, 0x0303, 0x0800, 0x020D, 0x0305,
@@ -1554,6 +1593,7 @@ class FakeA50X : A50XBaseStation
     {
         Latency.Pause();
         byte featureIndex = frame[4], tag = frame[5];
+        if (SilentRoot && featureIndex == 0) return;
         int fn = tag >> 4, length = frame[2] - 3;
         var parameters = frame.Skip(6).Take(length).ToArray();
         byte[] reply;
@@ -1631,6 +1671,33 @@ class FakeA50X : A50XBaseStation
                     return none;
                 }
                 if (fn == 3) return new byte[] { 0x04, 0x00, 0x01, 0x02, 0x04 };
+                break;
+            case 0x020D:
+                if (fn == 0) return new byte[] { 0x02 };
+                if (fn == 3) { Need(parameters, 1); if (parameters[0] > 1) throw new HidppError(5, "no such instance"); return new byte[] { 3, 0 }; }
+                if (fn == 1 || fn == 5)
+                {
+                    Need(parameters, 2);
+                    int instance = parameters[0], slot = parameters[1];
+                    if (instance > 1 || slot > (fn == 1 ? 3 : 2)) throw new HidppError(5, "no such slot");
+                    var bands = slot == 3 ? BandBytes(instance, Bands[instance], Qs[instance])
+                        : BandBytes(instance, Gains(Presets[instance][slot]), instance == 0 ? new byte[10] : Enumerable.Repeat((byte)0x16, 10).ToArray());
+                    return fn == 1 ? new byte[] { 0x00 }.Concat(bands).ToArray() : bands;
+                }
+                if (fn == 2)
+                {
+                    Need(parameters, 53);
+                    int instance = parameters[0];
+                    if (instance > 1 || parameters[1] != 3) throw new HidppError(5, "only the custom slot");
+                    for (int i = 0; i < 10; i++)
+                    {
+                        int at = 3 + 5 * i, gain = parameters[at + 3] << 8 | parameters[at + 4];
+                        if ((parameters[at] << 8 | parameters[at + 1]) != Frequencies[instance][i] || gain > 240) throw new HidppError(0x0B, "out of range");
+                        Bands[instance][i] = gain;
+                        Qs[instance][i] = parameters[at + 2];
+                    }
+                    return none;
+                }
                 break;
         }
         throw new HidppError(2, "no such function");

@@ -339,6 +339,36 @@ static class SelfTest
         var a50xPreset = A50XSettings.FromText(new A50XSettings { Sidetone = 3, NoiseGate = 4, Light = 0, SleepMinutes = 0, Tones = 2 }.ToText());
         Check(a50xPreset.Sidetone == 3 && a50xPreset.NoiseGate == 4 && a50xPreset.Light == 0 && a50xPreset.SleepMinutes == 0
             && a50xPreset.Tones == 2 && a50xPreset.Volume == -1 && A50XSettings.FromText("20,15") == null, "A50 X presets");
+        var withBands = new A50XSettings { Sidetone = 3, NoiseGate = 4, Light = 0, SleepMinutes = 0, Tones = 2 };
+        withBands.Bands[A50XProtocol.Headphones] = Enumerable.Range(0, 10).Select(i => 100 + i).ToArray();
+        var bandsRead = A50XSettings.FromText(withBands.ToText());
+        Check(bandsRead.SameBands(withBands, A50XProtocol.Headphones) && bandsRead.Bands[A50XProtocol.Microphone] == null
+            && A50XSettings.FromText(withBands.ToText().Replace(" 109", " 241")).Bands[A50XProtocol.Headphones] == null,
+            "an A50 X preset's equalizers round-trip through text");
+        // An equalizer write as LibreHub and HeadsetControl's A50 Gen 5 give it: fn 2 `01 03 00`, then each band `<hertz BE16> 16 <gain
+        // BE16>`, 56 bytes long.
+        var station = new FakeA50X();
+        string written = null;
+        Hidpp.Tap = text => written = text;
+        var stationState = A50XProtocol.Read(station);
+        A50XProtocol.SetEqualizer(station, stationState.Equalizers[A50XProtocol.Headphones], A50XProtocol.Headphones,
+            Enumerable.Repeat(140, 10).ToArray());
+        Hidpp.Tap = null;
+        Check(written != null && written.Replace(" ", "").ToUpperInvariant().Contains("010300001416008C00321600 8C".Replace(" ", ""))
+            && station.Bands[1].All(gain => gain == 140) && station.Qs[1].All(q => q == 0x16), "an A50 X equalizer write: " + written);
+        // An equalizer event (`<instance> <slot> 00` and the bands) is taken only with the frequencies read.
+        Func<int, byte[]> equalizerEvent = hertz => FakeA50X.Event(A50XProtocol.Equalizer, new byte[] { 1, 3, 0 }.Concat(Enumerable.Range(0, 10)
+            .SelectMany(i => new[] { (byte)((i == 0 ? hertz : stationState.Equalizers[1].Frequencies[i]) >> 8),
+                (byte)(i == 0 ? hertz : stationState.Equalizers[1].Frequencies[i]), (byte)0x16, (byte)0, (byte)150 })).ToArray());
+        var heard = stationState.Set.Clone();
+        bool rightTaken = A50XProtocol.Heard(stationState, equalizerEvent(20), heard) == A50XProtocol.Equalizer && heard.Bands[1].All(gain => gain == 150);
+        var notHeard = stationState.Set.Clone();
+        A50XProtocol.Heard(stationState, equalizerEvent(21), notHeard);
+        Check(rightTaken && notHeard.SameBands(stationState.Set, 1), "an A50 X equalizer event, and one with other frequencies left out");
+        // A base station whose root doesn't answer (the A50 Gen 5, maybe) is read at HeadsetControl's indexes.
+        var silent = A50XProtocol.Read(new FakeA50X { SilentRoot = true });
+        Check(silent.Set.Volume == 15 && silent.Set.Sidetone == 3 && silent.Set.Mix == 6 && silent.Set.Light == 50
+            && silent.Equalizers[A50XProtocol.Headphones] != null && silent.Set.SleepMinutes == -1, "an A50 X read without root");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.SettingsKey == "gprowireless", "profile names for a device");
         var layout = KeyLayout.Load("g515-tkl.json");
         Check(layout.Name == "G515 LIGHTSPEED TKL" && layout.Rows.Length == 9 && layout.Rows[8].EndsWith("→"), "keyboard model loads");
