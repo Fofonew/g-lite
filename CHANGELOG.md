@@ -12,6 +12,8 @@
 
 ### Changed
 
+- Mice: each DPI stage keeps its edit when another is picked, and Save to mouse writes every stage edited; presets keep every stage's DPI and the picked stage (older presets still apply their one DPI).
+- Mice: the PRO mice' picture (G Pro Wireless, PRO X SUPERLIGHT, SUPERSTRIKE) shows side buttons on the left only.
 - Mice: the DPI slider sends the DPI when it's let go, not while it's dragged, so the pointer's speed no longer changes under the hand moving it. Arrow keys and the mouse wheel still apply each step, and the drag no longer redraws the whole screen on each move, which made it stutter.
 - Each LED: id 0, which lit nothing on a G705, is left out, so the G705 and G203 LIGHTSYNC show three LEDs (Left, Middle, Right) and the G502 X PLUS eight.
 - Mice with lighting: Sleep after and Turn off after are named Dim lights after and Lights off after, which is what they do (G HUB's Inactivity lighting on the G705).
@@ -19,7 +21,7 @@
 
 ### Fixed
 
-- Mice: picking the DPI stage the mouse is on, after the DPI slider changed it, showed the stage's DPI while the mouse kept the slider's. The stage's DPI is now sent too.
+- Mice: picking the DPI stage the mouse is on, after the DPI slider changed it, showed the stage's saved DPI while the mouse kept the slider's. The stage now keeps the slider's DPI, on the screen and the mouse alike.
 - G502 X PLUS: Save to mouse wrote the light only where the mouse doesn't light it from, so it would go dark. It's now written in both slots, as found on a G705, which lights the same way (libratbag's G502X_PLUS quirk).
 
 ## [0.1.15-beta] - 2026-12-07

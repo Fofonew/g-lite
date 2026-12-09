@@ -377,6 +377,9 @@ abstract class DevicePage : Control, IPage
 
     protected abstract string Current();
 
+    // Whether the screen already shows the preset, so restoring it at start changes nothing.
+    protected virtual bool Matches(string text) { return Current() == text; }
+
     protected abstract void ApplyPreset(string text);
 
     protected abstract void Revert();
@@ -636,7 +639,7 @@ abstract class DevicePage : Control, IPage
         int index = name == "" ? -1 : profiles.Items.IndexOf(name);
         if (index <= 0) { Remember(); return; }
         var text = presets.Text(name);
-        if (!edited && !Damaged && Current() != text)
+        if (!edited && !Damaged && !Matches(text))
         {
             try { ApplyPreset(text); }
             catch (Exception) { ShowStatus("The preset " + name + " couldn't be read from settings.txt", true); Remember(); return; }

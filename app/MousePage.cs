@@ -190,7 +190,13 @@ class MousePage : DevicePage
         stageRow = layout.Row(sensitivity);
         stageText = Rows.Row(sensitivity, stageRow, "DPI stage", "Switched by the DPI buttons");
         stages = Rows.Picker(sensitivity, stageRow, "DPI stage", new string[0], PickerWidth);
-        stages.Picked += index => { current.Stage = index; current.Dpi = state.Stages[index]; Changed(true); };
+        // A stage keeps its edit when another is picked (MouseSettings.StageDpis), until it's saved or reverted.
+        stages.Picked += index =>
+        {
+            current.Stage = index;
+            current.Dpi = current.StageDpi(index, state.Stages[index]);
+            Changed(true);
+        };
         int dpiRow = layout.Row(sensitivity);
         Rows.Row(sensitivity, dpiRow, "DPI", "");
         dpi = Rows.Slider(sensitivity, dpiRow, "DPI", out dpiValue);
@@ -203,6 +209,8 @@ class MousePage : DevicePage
         {
             if (loading || state == null || state.Dpis.Length == 0) return;
             current.Dpi = state.Dpis[dpi.Value];
+            if (current.StageDpis != null && current.Stage >= 0 && current.Stage < current.StageDpis.Length && state.Writable)
+                current.StageDpis[current.Stage] = current.Dpi;
             if (!dpi.Dragging) { Changed(false); return; }
             // A read landing mid-drag (after a save, the mouse's own DPI button) is dropped, as Changed does.
             if (!dpiDragged) sequence++;
@@ -376,6 +384,14 @@ class MousePage : DevicePage
 
     protected override string Current() { return current.ToText(); }
 
+    // A preset saved before stages were kept, or with an empty buttons field, matches without them.
+    protected override bool Matches(string text)
+    {
+        var shown = current.Clone();
+        if (MouseSettings.FromText(text).StageDpis == null) { shown.StageDpis = null; shown.Stage = -1; }
+        return shown.ToText().TrimEnd(',') == text.TrimEnd(',');
+    }
+
     protected override void ApplyPreset(string text)
     {
         if (state != null && state.ReadOnly) return;
@@ -388,10 +404,30 @@ class MousePage : DevicePage
             .ToArray();
         if (settings.Buttons != null && !Bindings.HasLeft(settings.Buttons, ButtonCount))
             settings.Buttons[0] = (byte[])Bindings.MouseActions[0].Bytes.Clone();
-        if (state != null && state.Dpis.Length > 0) settings.Dpi = state.Dpis[Nearest(state.Dpis, settings.Dpi)];
-        settings.Stage = state != null && Array.IndexOf(state.Stages, settings.Dpi) >= 0
-            ? Array.IndexOf(state.Stages, settings.Dpi)
-            : current.Stage;
+        Func<int, int> snap = value => state != null && state.Dpis.Length > 0 ? state.Dpis[Nearest(state.Dpis, value)] : value;
+        int[] stageDpis = current.StageDpis;
+        if (settings.StageDpis != null && stageDpis != null && state.Writable)
+        {
+            // Each stage the preset has gets its DPI back, and its picked stage is picked; a stage the preset lacks stays as shown.
+            var kept = settings.StageDpis;
+            stageDpis = stageDpis.Select((shown, stage) => stage < kept.Length ? snap(kept[stage]) : shown).ToArray();
+            settings.Stage = settings.Stage >= 0 && settings.Stage < stageDpis.Length ? settings.Stage : current.Stage;
+            settings.Dpi = settings.Stage >= 0 ? stageDpis[settings.Stage] : snap(settings.Dpi);
+        }
+        else
+        {
+            // A preset from before stages were kept: its DPI on the stage that has it, or on the picked one.
+            settings.Dpi = snap(settings.Dpi);
+            settings.Stage = state != null && Array.IndexOf(state.Stages, settings.Dpi) >= 0
+                ? Array.IndexOf(state.Stages, settings.Dpi)
+                : current.Stage;
+            if (stageDpis != null)
+            {
+                stageDpis = (int[])stageDpis.Clone();
+                if (settings.Stage >= 0 && settings.Stage < stageDpis.Length && state.Writable) stageDpis[settings.Stage] = settings.Dpi;
+            }
+        }
+        settings.StageDpis = stageDpis == null ? null : (int[])stageDpis.Clone();
         settings.Sleep = current.Sleep;
         settings.PowerOff = current.PowerOff;
         settings.AnalogButtons = Bindings.Copy(current.AnalogButtons);
@@ -504,6 +540,7 @@ class MousePage : DevicePage
             : current.Stage >= 0 && current.Stage < state.Stages.Length ? current.Stage
             : -1;
         var view = hasStages ? (int[])state.Stages.Clone() : new int[0];
+        if (hasStages && state.Writable) view = view.Select((saved, index) => current.StageDpi(index, saved)).ToArray();
         if (stage >= 0 && state.Writable) view[stage] = current.Dpi;
         stages.Items = hasStages ? view.Select(stageDpi => stageDpi.ToString()).ToArray() : new[] { "–" };
         stages.Enabled = hasStages && live;
@@ -657,7 +694,11 @@ class MousePage : DevicePage
         bool rate = stored != null && state.Onboard && current.Rate > 0 && current.Rate != stored.Rate;
         // A format 6 to 8 mouse only takes its stages' DPI, so an edited stage waits for the save (HidppMouse.SendDpi). On a mouse
         // with nothing live (the G300, SaveOnly) everything does, the picked stage and the lighting too.
-        bool dpiWaits = (MouseProtocol.State.WideFormat(state.Format) || state.SaveOnly) && state.Savable && current.Stage >= 0
+        // On any mouse, a stage edited other than the picked one waits for the save too.
+        bool otherStages = state.Savable
+            && state.Stages.Where((saved, index) => index != current.Stage && current.StageDpi(index, saved) != saved).Any();
+        bool dpiWaits = otherStages
+            || (MouseProtocol.State.WideFormat(state.Format) || state.SaveOnly) && state.Savable && current.Stage >= 0
             && current.Stage < state.Stages.Length
             && (current.Dpi != state.Stages[current.Stage] || (state.SaveOnly && stored != null && current.Stage != stored.Stage));
         // A factory effect (Immerse, Pulsar Point) is never sent live either.
@@ -742,6 +783,11 @@ class MousePage : DevicePage
         bool eachLed = EachLedUnsaved(want.Light);
         if (LiveOnly || eachLed) want.Light = null;
         var deviceState = state;
+        // Only the stages edited here are written (0 is as saved); the others keep what the mouse has, even changed since the read.
+        if (want.StageDpis != null)
+            want.StageDpis = want.StageDpis
+                .Select((shown, index) => index < deviceState.Stages.Length && shown == deviceState.Stages[index] ? 0 : shown)
+                .ToArray();
         debounce.Stop();
         saveButton.Enabled = false;
         ShowStatus("Saving to the mouse…");
@@ -1098,10 +1144,15 @@ class MousePage : DevicePage
         int dpi = 0, stage = -1, startedAt = sequence;
         RunOnDevice(hidpp => MouseProtocol.ReadDpiAndStage(hidpp, state, out dpi, out stage), () =>
         {
-            if (startedAt != sequence || dpi == 0) return;
-            foreach (var set in new[] { current, sent, stored })
+            if (startedAt != sequence || dpi == 0 || dpiDragged) return;
+            foreach (var set in new[] { sent, stored })
                 if (set != null) { set.Dpi = dpi; set.Stage = stage; }
+            // The mouse runs the stage as saved; one edited here gets its edit sent.
+            bool edited = stage >= 0 && stage < state.Stages.Length && current.StageDpi(stage, state.Stages[stage]) != state.Stages[stage];
+            current.Stage = stage;
+            current.Dpi = edited ? current.StageDpi(stage, dpi) : dpi;
             RefreshControls();
+            if (current.Dpi != dpi) Send();
         }, message => { });
     }
 
@@ -1180,6 +1231,9 @@ class MousePage : DevicePage
         get
         {
             return stored != null && current.Dpi == stored.Dpi && current.Stage == stored.Stage && current.Rate == stored.Rate
+                && (current.StageDpis == null
+                    ? stored.StageDpis == null
+                    : stored.StageDpis != null && current.StageDpis.SequenceEqual(stored.StageDpis))
                 && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff && Bindings.Same(current.Buttons, stored.Buttons)
                 && Bindings.Same(current.AnalogButtons, stored.AnalogButtons);
         }
@@ -1231,6 +1285,7 @@ class MousePage : DevicePage
                 catch (HidppError) { }
         }, () =>
         {
+            var previous = state;
             state = read;
             powerOn = powerOnRead;
             hostSoftware = software != null && software.Count > 0 ? software : null;
@@ -1246,13 +1301,18 @@ class MousePage : DevicePage
             stored = new MouseSettings
             {
                 Dpi = read.Dpi, Rate = read.Rate, Light = read.Light, Stage = start, Sleep = read.Sleep, PowerOff = read.PowerOff,
+                StageDpis = read.Stages.Length > 0 ? (int[])read.Stages.Clone() : null,
                 Buttons = Bindings.Copy(read.Buttons), AnalogButtons = MouseProtocol.SavedAnalogButtons(read)
             };
+            // Stage edits made while another profile's read was on its way were for that profile's stages.
+            if (!keepEdits && previous != null && (previous.Sector != read.Sector || previous.Stages.Length != read.Stages.Length))
+                current.StageDpis = stored.StageDpis == null ? null : (int[])stored.StageDpis.Clone();
             if (startedAt == sequence && !keepEdits)
             {
                 current.Dpi = read.Dpi;
                 current.Rate = read.Rate;
                 current.Stage = start;
+                current.StageDpis = read.Stages.Length > 0 ? (int[])read.Stages.Clone() : null;
                 current.Sleep = read.Sleep;
                 current.PowerOff = read.PowerOff;
                 current.Buttons = Bindings.Copy(read.Buttons);

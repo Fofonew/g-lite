@@ -386,6 +386,14 @@ static class MouseProtocol
         if (i < 0) i = Math.Min((int)built[DefaultStageAt], stages.Length - 1);
         built[StagesAt + 2 * i] = (byte)want.Dpi;
         built[StagesAt + 1 + 2 * i] = (byte)(want.Dpi >> 8);
+        // The other stages edited on the screen (MouseSettings.StageDpis), only those that changed.
+        for (int stage = 0; stage < stages.Length; stage++)
+        {
+            int stageDpi = want.StageDpi(stage, stages[stage]);
+            if (stage == i || stageDpi == stages[stage]) continue;
+            built[StagesAt + 2 * stage] = (byte)stageDpi;
+            built[StagesAt + 1 + 2 * stage] = (byte)(stageDpi >> 8);
+        }
         built[DefaultStageAt] = (byte)i;
         if (want.Rate > 0 && want.Rate <= 1000) built[ReportIntervalAt] = (byte)(1000 / want.Rate);
         if (want.Buttons != null) CopyButtons(built, want.Buttons, ButtonsAt);
@@ -442,13 +450,16 @@ static class MouseProtocol
         if (stages.Length == 0) throw new RefusedException("The profile on the mouse has no DPI stages, not touching it");
         int i = want.Stage >= 0 && want.Stage < stages.Length ? want.Stage : Array.IndexOf(stages, want.Dpi);
         if (i < 0) i = Math.Min((int)built[WideDefaultStageAt], stages.Length - 1);
-        // The stage is only rewritten when its DPI changed, and a Y set apart from X (in G HUB) keeps its ratio to X.
-        int at = WideStagesAt + WideStageLength * i, x = stages[i], y = built[at + 2] | built[at + 3] << 8;
-        if (want.Dpi != x)
+        // A stage is only rewritten when its DPI changed, and a Y set apart from X (in G HUB) keeps its ratio to X. The picked stage
+        // takes Dpi, the others their edits (MouseSettings.StageDpis).
+        for (int stage = 0; stage < stages.Length; stage++)
         {
-            int newY = y == x || y == 0 || y == 0xFFFF ? want.Dpi : (int)Math.Round((double)y * want.Dpi / x);
-            built[at] = (byte)want.Dpi;
-            built[at + 1] = (byte)(want.Dpi >> 8);
+            int stageDpi = stage == i ? want.Dpi : want.StageDpi(stage, stages[stage]);
+            int at = WideStagesAt + WideStageLength * stage, x = stages[stage], y = built[at + 2] | built[at + 3] << 8;
+            if (stageDpi == x) continue;
+            int newY = y == x || y == 0 || y == 0xFFFF ? stageDpi : (int)Math.Round((double)y * stageDpi / x);
+            built[at] = (byte)stageDpi;
+            built[at + 1] = (byte)(stageDpi >> 8);
             built[at + 2] = (byte)newY;
             built[at + 3] = (byte)(newY >> 8);
         }

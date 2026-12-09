@@ -1308,7 +1308,8 @@ static class Traces
         };
         using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
-            // Dragged, the DPI is sent once, when the slider is let go; the stage picked again then gets its own DPI back.
+            // Dragged, the DPI is sent once, when the slider is let go; the stage picked again keeps it, and a save writes every stage
+            // edited.
             script.Drag("DPI", 10, 30, 50);
             script.Pick("DPI stage", script.Picked("DPI stage"));
             script.Slide("DPI", 20);
@@ -1696,6 +1697,36 @@ static class Traces
             var changed = Enumerable.Range(0, 253).Where(offset => device.Sectors[1][offset] != read[offset])
                 .Select(offset => offset.ToString("X2"));
             return script.Text + "bytes changed by the save: " + string.Join(" ", changed) + "\n";
+        }
+    }
+
+    // A G Pro Wireless (format 3): two stages edited, each keeping its edit when the other is picked and sent when picked; a preset
+    // keeps both and the picked stage, and brings them back after another change; a save writes both.
+    static string Stages()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|stages", Name = "G Pro Wireless Gaming Mouse", Kind = "mouse", Link = "LIGHTSPEED", Index = 1,
+            WirelessId = 0x4079,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1001, 0x2201, 0x8060, 0x8070, 0x8100 }
+        };
+        var device = new FakeMouse();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("DPI stage", "800");
+            script.Slide("DPI", 20);
+            script.Pick("DPI stage", "3200");
+            script.Slide("DPI", 50);
+            script.Pick("DPI stage", "1100");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Stages");
+            script.Press("Save");
+            script.Pick("G-Lite preset", "–");
+            script.Slide("DPI", 30);
+            script.Pick("DPI stage", "400");
+            script.Pick("G-Lite preset", "Stages");
+            script.Press("Save to mouse");
+            return script.Text + "stages after the save: " + string.Join(" ", MouseProtocol.StagesOf(device.Sectors[1])) + "\n";
         }
     }
 
@@ -2213,6 +2244,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g903", G903Hero);
         yield return new KeyValuePair<string, Func<string>>("g903original", G903);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
+        yield return new KeyValuePair<string, Func<string>>("stages", Stages);
         yield return new KeyValuePair<string, Func<string>>("superstrike", Superstrike);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);
         yield return new KeyValuePair<string, Func<string>>("gproslots", ProWirelessSlots);

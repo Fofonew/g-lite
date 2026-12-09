@@ -49,29 +49,27 @@ let go of DPI
   2201 fn3  00 0D AC
   = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3500 DPI=68 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert] [Save to mouse]
 pick DPI stage 3500
-  8100 fnC  02
-  2201 fn3  00 06 40
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 DPI=30 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert] [Save to mouse]
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=3500 DPI=68 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert] [Save to mouse]
 slide DPI 20
   2201 fn3  00 04 4C
   = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=1100 DPI=20 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert] [Save to mouse]
 pick DPI stage 400
   8100 fnC
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert] [Save to mouse]
+  = status "DPI changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Cycle Brightness=100 Speed=63 [Revert] [Save to mouse]
 pick Effect Static
   8070 fn3  00 01 FF FF FF
   8070 fn3  01 01 FF FF FF
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFFFFF> Brightness=100 Speed=63 (off) [Revert] [Save to mouse]
+  = status "DPI changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFFFFF> Brightness=100 Speed=63 (off) [Revert] [Save to mouse]
 press Color FFD000
   8070 fn3  00 01 FF D0
   8070 fn3  01 01 FF D0
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFD000> Brightness=100 Speed=63 (off) [Revert] [Save to mouse]
+  = status "DPI changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFD000> Brightness=100 Speed=63 (off) [Revert] [Save to mouse]
 slide Brightness 60
   8070 fn3  00 01 99 7C
   8070 fn3  01 01 99 7C
-  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFD000> Brightness=60 Speed=63 (off) [Revert] [Save to mouse]
+  = status "DPI changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=1k Effect=Static <Color FFD000> Brightness=60 Speed=63 (off) [Revert] [Save to mouse]
 pick Report rate 500
-  = status "Report rate changes when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=500 Effect=Static <Color FFD000> Brightness=60 Speed=63 (off) [Revert] [Save to mouse]
+  = status "DPI and report rate change when saved to the mouse" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings DPI stage=400 DPI=6 Report rate=500 Effect=Static <Color FFD000> Brightness=60 Speed=63 (off) [Revert] [Save to mouse]
 press Save to mouse
   8100 fn2
   8100 fn5  00 01
@@ -91,7 +89,7 @@ press Save to mouse
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8100 fn6  00 01 00 00 00 FF
-  8100 fn7  02 00 02 90 01 20 03 40 06 80 0C 00 19 FF FF FF
+  8100 fn7  02 00 02 90 01 20 03 4C 04 80 0C 00 19 FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
@@ -106,7 +104,7 @@ press Save to mouse
   8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
   8100 fn7  01 99 7C 00 00 00 00 00 00 00 00 01 99 7C
   8100 fn7  00 00 00 00 00 00 FF FF FF FF FF FF FF FF FF FF
-  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 60 B5
+  8100 fn7  FF FF FF FF FF FF FF FF FF FF FF FF FF 57 F4
   8100 fn8
   8100 fn5  00 01
   8100 fn5  00 01 00 10

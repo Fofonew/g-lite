@@ -331,9 +331,15 @@ static class G9xRegisters
         if (stages.Length == 0) throw new RefusedException("The profile on the mouse has no DPI stages, not touching it");
         int stage = want.Stage >= 0 && want.Stage < stages.Length ? want.Stage : Array.IndexOf(stages, want.Dpi);
         if (stage < 0) stage = Math.Min((int)page[DefaultStageAt], stages.Length - 1);
-        int raw = model.DpiToRaw(want.Dpi), stageAt = StagesAt + StageLength * stage;
-        page[stageAt] = page[stageAt + 2] = (byte)(raw >> 8);
-        page[stageAt + 1] = page[stageAt + 3] = (byte)raw;
+        // The picked stage takes Dpi; the others are rewritten only when edited (MouseSettings.StageDpis).
+        for (int index = 0; index < stages.Length; index++)
+        {
+            int stageDpi = index == stage ? want.Dpi : want.StageDpi(index, stages[index]);
+            if (index != stage && stageDpi == stages[index]) continue;
+            int raw = model.DpiToRaw(stageDpi), stageAt = StagesAt + StageLength * index;
+            page[stageAt] = page[stageAt + 2] = (byte)(raw >> 8);
+            page[stageAt + 1] = page[stageAt + 3] = (byte)raw;
+        }
         page[DefaultStageAt] = (byte)stage;
         if (hz > 0) page[ReportIntervalAt] = (byte)(1000 / hz);
         if (want.Light != null && model.Light)

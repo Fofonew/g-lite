@@ -140,13 +140,16 @@ class G300Mouse : IMouse
     {
         var built = (byte[])old.Clone();
         int stage = want.Stage >= 0 && want.Stage < LevelCount ? want.Stage : DefaultStageOf(built);
-        int units = want.Dpi / DpiUnit;
-        // A level's DPI as read stays, even outside 250 to 2500, so a save that changes something else isn't refused.
-        if (want.Dpi != (old[LevelsAt + stage] & 0x7F) * DpiUnit)
+        // A level's DPI as read stays, even outside 250 to 2500, so a save that changes something else isn't refused. The picked level
+        // takes Dpi, the others their edits (MouseSettings.StageDpis).
+        for (int level = 0; level < LevelCount; level++)
         {
-            if (units < 1 || units > MaxUnits || units * DpiUnit != want.Dpi)
+            int saved = (old[LevelsAt + level] & 0x7F) * DpiUnit, levelDpi = level == stage ? want.Dpi : want.StageDpi(level, saved);
+            if (levelDpi == saved) continue;
+            int units = levelDpi / DpiUnit;
+            if (units < 1 || units > MaxUnits || units * DpiUnit != levelDpi)
                 throw new RefusedException("The G300 takes 250 to 2500 DPI in steps of 250");
-            built[LevelsAt + stage] = (byte)units;
+            built[LevelsAt + level] = (byte)units;
         }
         for (int i = 0; i < LevelCount; i++) built[LevelsAt + i] = (byte)(built[LevelsAt + i] & 0x7F | (i == stage ? DefaultFlag : 0));
         if (want.Rate > 0)

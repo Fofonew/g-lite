@@ -129,13 +129,12 @@ class ProShape : MouseShape
         return path;
     }
 
-    // Both sides: the PRO family is ambidextrous.
+    // The left side only: the G Pro Wireless's right buttons come off and ship covered, and the PRO X SUPERLIGHTs have none.
     protected virtual void SideButtons(Graphics graphics, RectangleF body)
     {
-        foreach (var side in new[] { 0f, 1f })
-            foreach (var buttonTop in new[] { 0.44f, 0.53f })
-                Ui.Fill(graphics, new RectangleF(body.X + side * body.Width - 2.5f * Scale, body.Y + body.Height * buttonTop, 5 * Scale,
-                    body.Height * 0.085f), 2 * Scale, Theme.KeyOff, Theme.Border);
+        foreach (var buttonTop in new[] { 0.44f, 0.53f })
+            Ui.Fill(graphics, new RectangleF(body.X - 2.5f * Scale, body.Y + body.Height * buttonTop, 5 * Scale, body.Height * 0.085f),
+                2 * Scale, Theme.KeyOff, Theme.Border);
     }
 
     public override void Draw(Graphics graphics, RectangleF body)

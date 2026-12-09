@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
@@ -54,6 +55,9 @@ class MouseLight
 class MouseSettings
 {
     public int Dpi = 800, Rate, Stage = -1;
+    // Each stage's DPI as the screen shows it, edits included, in the profile's order (Dpi is the picked stage's); null on a mouse
+    // without stages, and in a preset saved before stages were kept. 0 is the stage as saved (what a save passes for one not edited).
+    public int[] StageDpis;
     // Seconds idle before the mouse sleeps and turns off, as its profile holds them (MouseProtocol.DefaultTimeout for its own);
     // -1 leaves them. Not in presets.
     public int Sleep = -1, PowerOff = -1;
@@ -67,20 +71,30 @@ class MouseSettings
         return new MouseSettings
         {
             Dpi = Dpi, Rate = Rate, Stage = Stage, Sleep = Sleep, PowerOff = PowerOff,
+            StageDpis = StageDpis == null ? null : (int[])StageDpis.Clone(),
             Light = Light == null ? null : Light.Clone(),
             Buttons = Bindings.Copy(Buttons), AnalogButtons = Bindings.Copy(AnalogButtons)
         };
     }
 
-    // Each LED's colours (MouseLight.Leds) after the buttons, which are left empty when there are none.
+    // A stage's DPI as shown: its edit, or as saved.
+    public int StageDpi(int stage, int saved)
+    {
+        return StageDpis != null && stage >= 0 && stage < StageDpis.Length && StageDpis[stage] > 0 ? StageDpis[stage] : saved;
+    }
+
+    // Each LED's colours (MouseLight.Leds) after the buttons, then the stages' DPIs and the picked stage; a field left empty when
+    // there's none, and left out at the end, so older text stays the same.
     public string ToText()
     {
         var light = Light ?? new MouseLight();
-        var text = string.Join(",", Dpi, light.Effect, light.Color.ToString("X6"), light.Period, light.Bright, Rate);
-        if (Buttons != null || light.Leds != null)
-            text += "," + (Buttons == null ? "" : string.Concat(Buttons.Select(binding => BitConverter.ToString(binding).Replace("-", ""))));
-        if (light.Leds != null) text += "," + MouseLight.LedsText(light.Leds);
-        return text;
+        var fields = new List<string> { string.Join(",", Dpi, light.Effect, light.Color.ToString("X6"), light.Period, light.Bright, Rate) };
+        fields.Add(Buttons == null ? "" : string.Concat(Buttons.Select(binding => BitConverter.ToString(binding).Replace("-", ""))));
+        fields.Add(light.Leds == null ? "" : MouseLight.LedsText(light.Leds));
+        fields.Add(StageDpis == null ? "" : string.Join(" ", StageDpis));
+        fields.Add(StageDpis == null ? "" : Stage.ToString());
+        while (fields.Count > 1 && fields[fields.Count - 1] == "") fields.RemoveAt(fields.Count - 1);
+        return string.Join(",", fields);
     }
 
     public static MouseSettings FromText(string text)
@@ -102,6 +116,8 @@ class MouseSettings
                         .ToArray())
                     .ToArray()
                 : null,
+            StageDpis = parts.Length > 8 && parts[8].Length > 0 ? parts[8].Split(' ').Select(int.Parse).ToArray() : null,
+            Stage = parts.Length > 9 && parts[9].Length > 0 ? int.Parse(parts[9]) : -1,
         };
     }
 }
@@ -160,7 +176,12 @@ class HidppMouse : IMouse
                 MouseProtocol.SetDpi(hidpp, want.Dpi);
         }
         else if (Wide && state.Savable) { if (staged && (sent == null || sent.Stage != want.Stage)) MouseProtocol.SetStage(hidpp, want.Stage); }
-        else MouseProtocol.SetDpi(hidpp, want.Dpi);
+        else
+        {
+            // A stage picked with an edited DPI: picked on the mouse first, so its DPI button goes on from there.
+            if (staged && sent != null && sent.Stage != want.Stage) MouseProtocol.SetStage(hidpp, want.Stage);
+            MouseProtocol.SetDpi(hidpp, want.Dpi);
+        }
     }
 
     // Whether G-Lite holds 0x1300's software control: here rather than in the State each load replaces, which forgot it was held.

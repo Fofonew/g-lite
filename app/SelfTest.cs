@@ -1035,6 +1035,44 @@ static class SelfTest
             && g9xSaver.Writes.SequenceEqual(new[] { "erase 2:0", "copy 2:0", "copy 2:128" })
             && g9xSaver.Registers[0x0F][0] == 0x00 && g9xSaver.Registers[0x0F][1] == 0x00,
             "the G9x saves a profile page through RAM, erase and copy, and loads it again");
+        // Every stage edited on the screen is saved, on each kind of profile; the others stay as read.
+        var twoStages = MouseProtocol.Build(real,
+            new MouseSettings { Dpi = 1200, Stage = 2, StageDpis = new[] { 400, 1000, 900, 3200, 6400 } }, 2);
+        var wideStagesProfile = FakeMouse.ProX2().Sectors[0x0001];
+        var wideTwoStages = MouseProtocol.BuildWide(wideStagesProfile,
+            new MouseSettings { Dpi = 800, Stage = 1, StageDpis = new[] { 400, 800, 2000, 3200 } }, false);
+        var g9xStagesPage = new FakeG9x().Pages[2];
+        var g9xTwoStages = G9xRegisters.Build(g9xStagesPage,
+            new MouseSettings { Dpi = 400, Stage = 0, StageDpis = new[] { 400, 800, 2000, 3200 } }, 0, G9xModel.G9x);
+        var g300TwoStages = G300Mouse.Build(g300Report, new MouseSettings
+            {
+                Dpi = 2000, Stage = 1, Rate = g300.Rate, Light = g300.Light, Buttons = g300.Buttons,
+                StageDpis = new[] { 1000, 2000, 1500, 2000 }
+            });
+        bool g300StageRefused = false;
+        try { G300Mouse.Build(g300Report, new MouseSettings { Dpi = 2000, Stage = 1, StageDpis = new[] { 1600, 2000, 2500, 2000 } }); }
+        catch (RefusedException) { g300StageRefused = true; }
+        Check(MouseProtocol.Valid(twoStages) && MouseProtocol.StagesOf(twoStages).SequenceEqual(new[] { 400, 1000, 1200, 3200, 6400 })
+            && twoStages[1] == 2
+            && MouseProtocol.Valid(wideTwoStages)
+            && MouseProtocol.WideStagesOf(wideTwoStages).SequenceEqual(new[] { 400, 800, 2000, 3200 })
+            && wideTwoStages.Take(4 + 5).SequenceEqual(wideStagesProfile.Take(4 + 5)) && wideTwoStages[2] == 1
+            && G9xRegisters.StagesOf(g9xTwoStages, G9xModel.G9x).SequenceEqual(new[] { 400, 800, 2000, 3200 })
+            && g9xTwoStages.Take(0x10).SequenceEqual(g9xStagesPage.Take(0x10))
+            && G300Mouse.Decode(g300TwoStages).Stages.SequenceEqual(new[] { 1000, 2000, 1500, 2000 }) && g300StageRefused,
+            "a save writes every stage edited (MouseSettings.StageDpis), the picked one with Dpi, on formats 2 to 5, 6 to 8, the G9x and "
+                + "the G300 (which refuses a DPI off its 250 steps); the others stay as read");
+        var stagesText = new MouseSettings { Dpi = 1000, Stage = 1, StageDpis = new[] { 400, 1000, 1600 } }.ToText();
+        var stagesRead = MouseSettings.FromText(stagesText);
+        var olderRead = MouseSettings.FromText("1200,10,30D050,3000,70,0");
+        Check(stagesRead.StageDpis.SequenceEqual(new[] { 400, 1000, 1600 }) && stagesRead.Stage == 1 && stagesRead.Dpi == 1000
+            && stagesText == "1000,1,FFFFFF,5000,100,0,,,400 1000 1600,1"
+            && olderRead.StageDpis == null && olderRead.Stage == -1
+            && new MouseSettings { Dpi = 1200 }.ToText() == "1200,1,FFFFFF,5000,100,0"
+            && new MouseSettings { StageDpis = new[] { 0, 900 } }.StageDpi(0, 400) == 400
+            && new MouseSettings { StageDpis = new[] { 0, 900 } }.StageDpi(1, 800) == 900,
+            "a preset keeps every stage's DPI and the picked stage after the other fields; one without them reads as before and writes "
+                + "the same text; a stage at 0 (not edited, as a save passes it) is the saved one");
         var g9xDirectory = G9xRegisters.Read(new FakeG9x(), G9xModel.G9x);
         g9xDirectory.Sector = 1;
         bool g9xRefused = false;
