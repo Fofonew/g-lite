@@ -1925,7 +1925,8 @@ static class Traces
         using (var script = Begin(() => DeviceTable.For(found).Make(found, again))) return first + "with G HUB stopped\n" + script.Text;
     }
 
-    // Read only: feature reports F0 and the active mode's, every control off, 20 buttons in the Bindings view.
+    // Nothing live, as on the G300: the stage, rate, light and DPI shift wait for Save to mouse, which writes mode 1's report in one
+    // go and reads it back; then mode 3 picked on the mouse, and its 20 buttons in the Bindings view.
     static string G600()
     {
         var device = new FakeG600();
@@ -1937,8 +1938,21 @@ static class Traces
         MousePage page = null;
         using (var script = Begin(() => page = (MousePage)DeviceTable.For(found).Make(found, device)))
         {
-            script.Pick("View", "Bindings");
-            script.Pick("View", "Settings");
+            var before = (byte[])device.Modes[0].Clone();
+            script.Pick("DPI stage", "2000");
+            script.Pick("Report rate", "500");
+            script.Pick("Effect", "Static");
+            script.Press("Color FFD000");
+            script.Press("Save to mouse");
+            script.Do("check mode 1 as saved: yellow, 500 Hz, the 2000 DPI level the default, the rest as it was", () =>
+            {
+                var want = (byte[])before.Clone();
+                want[1] = 0xFF; want[2] = 0xD0; want[3] = 0x00; want[4] = 0x00;
+                want[11] = 1;
+                want[13] = 3;
+                if (!device.Modes[0].SequenceEqual(want))
+                    throw new InvalidOperationException("mode 1 holds " + BitConverter.ToString(device.Modes[0]));
+            });
             script.Do("mode 3 picked on the mouse, then the screen loads again", () => { device.Mode = 2; device.Level = 3; page.Load(); });
             script.Pick("View", "Bindings");
             return script.Text;

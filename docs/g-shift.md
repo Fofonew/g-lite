@@ -4,7 +4,7 @@ The G-shift layer: a second set of bindings, used while the button or key set to
 
 ## What's known
 
-- Where it is: mouse formats 1 to 5 and the G815 and G915 at 0x60 (16 × 4 bytes), mouse formats 6 to 8 at 0x70 (12 slots, OMM's builders, [research/omm/](research/omm/README.md)), the G600 in bytes 94–153 (read only, [G600.md](G600.md)).
+- Where it is: mouse formats 1 to 5 and the G815 and G915 at 0x60 (16 × 4 bytes), mouse formats 6 to 8 at 0x70 (12 slots, OMM's builders, [research/omm/](research/omm/README.md)), the G600 in bytes 94–153 (kept as read by its save, [G600.md](G600.md)).
 - Same encoding as the main buttons at 0x20 (or 0x30), so `Bindings`, `ButtonAction` and `ButtonRows` take it as they are.
 - 0x8100 fn 0 byte 9, bits 0–1 = 2: the device has a G-shift layer ([research/more-references.md](research/more-references.md), [research/omm/](research/omm/README.md), libratbag's `hidpp20.c`, MIT: `has_g_shift`).
 - lomm (marco-vrinssen/logitech-onboard-memory, MIT) reads the layer and sets one slot of it at a time on formats 6 and up (0x70, `setButton(…, shift: true)`), without copying the buttons first. Every mouse report that has it reads `0A`, the G203 LIGHTSYNC and G705 too, which have no G-shift button: it says what the profile format holds, not which buttons the mouse has.

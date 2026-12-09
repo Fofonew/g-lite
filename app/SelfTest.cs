@@ -65,6 +65,48 @@ static class SelfTest
             "a save writes the profile, the directory with its CRC32s, keeps the idle times and runs the profile");
     }
 
+    // The G600's save (docs/G600.md): the mode's report built from the screen, unchanged fields as read, written and read back.
+    static void CheckG600Saves(byte[] report, MouseProtocol.State state)
+    {
+        Func<MouseSettings> asRead = () => new MouseSettings
+        {
+            Dpi = state.Dpi, Stage = state.Stage, Rate = state.Rate, Light = state.Light.Clone(), Buttons = Bindings.Copy(state.Buttons),
+            ShiftDpi = state.ShiftDpi
+        };
+        var want = asRead();
+        want.Stage = 2;
+        want.Dpi = 2500;
+        want.Rate = 500;
+        want.Light = new MouseLight { Effect = 0x01, Color = 0xFF0000 };
+        want.Buttons[8] = Hex("90050000");
+        want.ShiftDpi = 800;
+        var built = G600Mouse.Build(report, want);
+        var changed = new[] { 1, 2, 3, 4, 11, 12, 13, 16, 55 };
+        Check(G600Mouse.Build(report, asRead()).SequenceEqual(report)
+            && BitConverter.ToString(built, 1, 4) == "FF-00-00-00" && built[11] == 1 && built[12] == 16 && built[13] == 3
+            && built[16] == 50 && BitConverter.ToString(built, 55, 3) == "13-00-00"
+            && Enumerable.Range(0, report.Length).All(i => changed.Contains(i) || built[i] == report[i])
+            && G600Mouse.Entry(Hex("80010040")).SequenceEqual(Hex("070000")) && G600Mouse.Entry(Hex("900A0000")).SequenceEqual(Hex("140000"))
+            && G600Mouse.Entry(Hex("80010080")) == null,
+            "G600: a save writes the levels, the default level (from 1), the rate, the light, the DPI shift and the buttons, and nothing "
+                + "else; a mode as read builds back to the same bytes");
+
+        Func<Action<MouseSettings>, bool> refused = change =>
+        {
+            var refusedWant = asRead();
+            change(refusedWant);
+            return Refused(() => G600Mouse.Build(report, refusedWant));
+        };
+        Check(refused(settings => { settings.Stage = 0; settings.Dpi = 8250; }) && refused(settings => settings.Rate = 300)
+            && refused(settings => settings.ShiftDpi = 150) && refused(settings => settings.Buttons[3] = Hex("80010080")),
+            "G600: a DPI off 200 to 8200 in 50s, a rate it can't take and a binding it has nothing for are refused");
+
+        var mouse = new FakeG600 { Mode = 2 };
+        new G600Mouse().Save(mouse, state, (byte[])report.Clone(), want);
+        Check(mouse.Modes[2].SequenceEqual(built) && Refused(() => new G600Mouse().Save(new FakeG600 { Mode = 0 }, state, report, want)),
+            "G600: Save writes the mode in use and reads it back, and refuses when the mode switch moved the mouse off the one shown");
+    }
+
     // The DPI shift (docs/dpi-shift.md): a stage index at byte 2 (formats 1 to 5) or 3 (6 to 8), a DPI on the G300 and G600.
     static void CheckDpiShift(byte[] classicProfile, byte[] g300Report, byte[] g600Report)
     {
@@ -121,8 +163,8 @@ static class SelfTest
             "G300: the DPI shift reads from byte 7 (DPI / 250, 0x40 off); off sets 0x40 and keeps the DPI, a DPI clears it; one off "
                 + "its 250 steps is refused");
 
-        var g600 = G600Mouse.Decode(g600Report, 3);
-        Check(g600.ShiftDpi == 400 &&G600Mouse.Decode(new byte[G600Mouse.ReportLength], 0).ShiftDpi == 0
+        var g600 = G600Mouse.Decode(g600Report);
+        Check(g600.ShiftDpi == 400 && G600Mouse.Decode(new byte[G600Mouse.ReportLength]).ShiftDpi == 0
             && g600.ShiftDpis.First() == 200 && g600.ShiftDpis.Last() == 8200,
             "G600: the DPI shift reads from byte 12, × 50, 0 off");
 
@@ -936,18 +978,20 @@ static class SelfTest
         catch (RefusedException) { otherProfileRefused = true; }
         Check(otherProfileRefused, "G300: Save refuses when the mouse's profile button moved it off the profile shown");
         var g600Report = new FakeG600().Modes[2];
-        var g600 = G600Mouse.Decode(g600Report, 3);
-        Check(g600.ReadOnly && !g600.Writable && g600.Stages.SequenceEqual(new[] { 400, 1200, 2000, 3200 }) && g600.Stage == 3
-            && g600.Dpi == 3200 && g600.Rate == 1000 && g600.Light.Effect == 0x0A && g600.Light.Color == 0x00FF00
+        var g600 = G600Mouse.Decode(g600Report);
+        Check(!g600.ReadOnly && g600.SaveOnly && g600.Writable && g600.Stages.SequenceEqual(new[] { 400, 1200, 2000, 3200 })
+            && g600.Stage == 1 && g600.Dpi == 1200 && g600.Rate == 1000 && g600.Light.Effect == 0x0A && g600.Light.Color == 0x00FF00
             && g600.Light.Period == 4000 && g600.Buttons.Length == 20 && new G600Mouse().DefaultStage(g600Report) == 1
             && G600Mouse.Binding(FakeHidpp.Hex("070000"), 0).SequenceEqual(FakeHidpp.Hex("80010040"))
             && G600Mouse.Binding(FakeHidpp.Hex("140000"), 0).SequenceEqual(FakeHidpp.Hex("900A0000"))
             && G600Mouse.Binding(FakeHidpp.Hex("170000"), 0).SequenceEqual(FakeHidpp.Hex("900B0000"))
             && G600Mouse.Binding(FakeHidpp.Hex("000205"), 0).SequenceEqual(FakeHidpp.Hex("80020205"))
             && G600Mouse.Binding(FakeHidpp.Hex("000000"), 0).SequenceEqual(FakeHidpp.Hex("80000000"))
-            && G600Mouse.Decode(new FakeG600().Modes[0], 1).Light.Effect == 0x03
-            && G600Mouse.Decode(new byte[G600Mouse.ReportLength], 0).Light.Effect == 0x00,
-            "a G600 mode report reads as DPI levels, rate, lighting (solid black is off) and its 20 buttons as HID++ bindings");
+            && G600Mouse.Decode(new FakeG600().Modes[0]).Light.Effect == 0x03
+            && G600Mouse.Decode(new byte[G600Mouse.ReportLength]).Light.Effect == 0x00,
+            "a G600 mode report reads as DPI levels (the default one shown, counted from 1), rate, lighting (solid black is off) and its "
+                + "20 buttons as HID++ bindings");
+        CheckG600Saves(g600Report, g600);
         Check(MouseProtocol.WideStages(FakeHidpp.Hex("03030100" + "9001900102" + "FFFF") .Concat(new byte[40]).ToArray(),
                 new[] { 100, 32000 }).SequenceEqual(new[] { 400 })
             && MouseProtocol.WideStages(FakeHidpp.Hex("03030100" + "0A00000002").Concat(new byte[40]).ToArray(),

@@ -18,7 +18,7 @@ The stage a DPI shift button (`90 07`, Sniper on a G502) switches to while held,
 
 **View.** A DPI shift row below the DPI slider in Sensitivity (DPI stage, DPI, DPI shift, then Report rate), a picker of the stages by their DPI. Shown on every mouse that supports it, whatever its buttons do: formats 1 to 8 unless fn 0 byte 9 says no (none does so far). Its hint, Must be saved to take effect, as on Report rate.
 
-On the G600 and G300, which keep a DPI and not a stage, the row is a slider like DPI's, its lowest position Off: the G600 200 to 8200 in steps of 50 (0 Off), shown but greyed since the G600 is read only; the G300 250 to 2500 in steps of 250 (Off sets 0x40 and keeps the DPI nibble, as PeriHub does), written by Save to mouse with the rest of its report.
+On the G600 and G300, which keep a DPI and not a stage, the row is a slider like DPI's, its lowest position Off: the G600 200 to 8200 in steps of 50 (0 Off), saved like the G300's; the G300 250 to 2500 in steps of 250 (Off sets 0x40 and keeps the DPI nibble, as PeriHub does), written by Save to mouse with the rest of its report.
 
 **Saving.** The firmware runs the shift, so nothing is sent live: a change waits for Save to mouse, through the same write, backup and CRC. The screen can't remove a stage, so the shift stage stays one of them. A byte read past the stages isn't shown and stays as read.
 

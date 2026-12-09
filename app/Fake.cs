@@ -658,7 +658,8 @@ class FakeG915 : Hidpp
 }
 
 // A G600 with tulth/g600prog's defaults.json: mode 1 rainbow with the keypad as 1 to =, mode 2 white with the numeric keypad,
-// mode 3 a green pulse with DPI buttons. 400, 1200, 2000 and 3200 DPI, 1000 Hz. Each report is the 154 bytes G600Mouse reads.
+// mode 3 a green pulse with DPI buttons. 400, 1200, 2000 and 3200 DPI, 1000 Hz. Each report is the 154 bytes G600Mouse reads; a
+// mode's write is kept.
 class FakeG600 : Hidpp
 {
     public int Mode, Level = 1;
@@ -703,7 +704,11 @@ class FakeG600 : Hidpp
 
     protected override void WriteFeature(byte[] report)
     {
-        throw new System.IO.IOException("Couldn't set feature report " + report[0].ToString("X2") + " (error 31)");
+        Latency.Pause();
+        if (report.Length != G600Mouse.ReportLength || report[0] < G600Mouse.FirstModeReport
+            || report[0] >= G600Mouse.FirstModeReport + G600Mouse.ModeCount)
+            throw new System.IO.IOException("Couldn't set feature report " + report[0].ToString("X2") + " (error 87)");
+        Modes[report[0] - G600Mouse.FirstModeReport] = (byte[])report.Clone();
     }
 }
 
