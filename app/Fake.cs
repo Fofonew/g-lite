@@ -1534,6 +1534,109 @@ class FakeG9x : Hidpp
     }
 }
 
+// The A50 X's base station, answering Centurion frames (A50XBaseStation.WriteFrame) with LibreHub's feature table for firmware 1.2.18
+// (docs/research/a50x.md): what it was read to hold, and what writes set. Unknown features answer error 05, a function a feature
+// lacks 02, a write is answered by an empty frame.
+class FakeA50X : A50XBaseStation
+{
+    public int Battery = 89, Volume = 15, Mix = 6, Sidetone = 3, NoiseGate = 0, Light = 50, SleepMinutes = 30, Tones = 1;
+    public bool Docked;
+    static readonly int[] Features =
+    {
+        0x0000, 0x0001, 0x010A, 0x0102, 0x0100, 0x0101, 0x0104, 0x0108, 0x0200, 0x0604, 0x0609, 0x0303, 0x0800, 0x020D, 0x0305,
+        0x0110, 0x060B, 0x0103, 0x0004, 0x020E, 0x0806, 0x0805, 0x0801, 0x0807
+    };
+    readonly Queue<byte[]> replies = new Queue<byte[]>();
+
+    public override void Dispose() { }
+
+    protected override void WriteFrame(byte[] frame)
+    {
+        Latency.Pause();
+        byte featureIndex = frame[4], tag = frame[5];
+        int fn = tag >> 4, length = frame[2] - 3;
+        var parameters = frame.Skip(6).Take(length).ToArray();
+        byte[] reply;
+        try { reply = Answer(featureIndex < Features.Length ? Features[featureIndex] : -1, fn, parameters); }
+        catch (HidppError ex)
+        {
+            replies.Enqueue(new byte[] { 0x02, 0x0C, 0x05, 0x00, 0xFF, featureIndex, tag, (byte)ex.Code });
+            return;
+        }
+        replies.Enqueue(Frame(featureIndex, tag, reply));
+    }
+
+    protected override byte[] ReadFrame(DateTime deadline)
+    {
+        if (replies.Count == 0) return null;
+        var reply = replies.Dequeue();
+        return reply.Concat(new byte[ReportLength - reply.Length]).ToArray();
+    }
+
+    static void Need(byte[] parameters, int count) { if (parameters.Length < count) throw new HidppError(3, "too few parameters"); }
+
+    byte[] Answer(int feature, int fn, byte[] parameters)
+    {
+        var none = new byte[0];
+        switch (feature)
+        {
+            case 0x0000:
+                if (fn != 0) break;
+                Need(parameters, 2);
+                int index = Array.IndexOf(Features, parameters[0] << 8 | parameters[1]);
+                if (index < 0) throw new HidppError(5, "unknown feature");
+                return new byte[] { (byte)index, 0, 1 };
+            case 0x0104: if (fn == 0) return new byte[] { (byte)Battery, (byte)Battery, (byte)(Docked ? 1 : 0) }; break;
+            case 0x0108:
+                if (fn == 0) return new byte[] { 0x3C, (byte)SleepMinutes };
+                if (fn == 1) { Need(parameters, 2); SleepMinutes = parameters[1]; return none; }
+                break;
+            case 0x0110:
+                if (fn == 0) return new byte[] { (byte)Light };
+                if (fn == 1) { Need(parameters, 1); if (parameters[0] > 100) throw new HidppError(0x0B, "out of range"); Light = parameters[0]; return none; }
+                break;
+            case 0x0200:
+                if (fn == 0) return new byte[] { (byte)(Volume * 31 / 21), 0, (byte)Volume };
+                if (fn == 1)
+                {
+                    Need(parameters, 2);
+                    if (parameters[0] != 0xFF) throw new HidppError(5, "only the render channel");
+                    if (parameters[1] > 21) throw new HidppError(0x0B, "out of range");
+                    Volume = parameters[1];
+                    return none;
+                }
+                if (fn == 3) return new byte[] { 22 };
+                break;
+            case 0x0604:
+                if (fn == 0) return new byte[] { 0x01, 0x01, 0xFF, (byte)Sidetone };
+                if (fn == 1) { Need(parameters, 3); if (parameters[2] > 6) throw new HidppError(0x0B, "out of range"); Sidetone = parameters[2]; return none; }
+                if (fn == 2) return new byte[] { 0xEE, 0x00, 0x07 };
+                break;
+            case 0x0609:
+                if (fn == 0) return new byte[] { (byte)Mix };
+                if (fn == 1) { Need(parameters, 1); if (parameters[0] > 12) throw new HidppError(0x0B, "out of range"); Mix = parameters[0]; return none; }
+                break;
+            case 0x060B:
+                if (fn == 0) return new byte[] { (byte)Tones };
+                if (fn == 1) { Need(parameters, 1); if (parameters[0] > 2) throw new HidppError(0x0B, "out of range"); Tones = parameters[0]; return none; }
+                break;
+            case 0x0801:
+                if (fn == 0) return new byte[] { 0x40 };
+                if (fn == 1) return new byte[] { (byte)NoiseGate };
+                if (fn == 2)
+                {
+                    Need(parameters, 1);
+                    if (!new byte[] { 0, 1, 2, 4 }.Contains(parameters[0])) throw new HidppError(0x0B, "out of range");
+                    NoiseGate = parameters[0];
+                    return none;
+                }
+                if (fn == 3) return new byte[] { 0x04, 0x00, 0x01, 0x02, 0x04 };
+                break;
+        }
+        throw new HidppError(2, "no such function");
+    }
+}
+
 class FakeHeadset : Hidpp
 {
     public int Sidetone = 30, AutoOffMinutes = 30;
@@ -2128,6 +2231,9 @@ static class DemoDevices
                 Link = "LIGHTSPEED", Index = 0xFF, Battery = 98, BatteryFromVoltage = true, Millivolts = 4089,
                 Path = @"\\?\hid#vid_046d&pid_0ab5&mi_03&col01", Models = "USB 0AB5", Firmware = "U1 37.00, build 0131",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070, 0x8010, 0x8310, 0x8300, 0x1F20 } },
+            // Found as the scan finds it (docs/reports/a50x-0b0b-20261207-2117.txt, #40): its FF32 collection, MI_08.
+            new FoundDevice { Key = "demo|a50x", Name = "A50 X", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0B0B",
+                PlainHid = true, HasVendorCollection = true, Battery = 89, Path = @"\\?\hid#vid_046d&pid_0b0b&mi_08" },
         };
         return Few ? all.Where(device => FewKeys.Contains(device.Key)).ToList() : all;
     }

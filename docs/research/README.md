@@ -11,6 +11,7 @@ Research date: **2026-11-08**. This directory is a reference-backed expansion ma
 | [Mouse protocols](mice.md) | HID++ 1.0, classic HID++, newer DPI/rate features, G300/G600, profile formats and Superstrike |
 | [Keyboard protocols](keyboards.md) | Legacy LCD keyboards, older RGB boards, G915/G915 X/G515 and newer models |
 | [Headsets and ASTRO](headsets.md) | Device/capability declarations, HID++, Centurion and ASTRO transport boundaries |
+| [ASTRO A50 X](a50x.md) | The A50 X's Centurion framing and features, byte by byte (from LibreHub) |
 | [Wheels and other devices](wheels-and-other.md) | G25/G27/G29/G920/G923/PRO/RS50, POWERPLAY, G560 and flight controls |
 | [G HUB, LGS and OMM](vendor-software.md) | Official documentation, device metadata, settings formats and SDK limits |
 | [Additional reference queue](additional-reference-leads.md) | Secondary links from logirgb, explicitly not independently audited |

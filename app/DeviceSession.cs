@@ -52,7 +52,7 @@ class DeviceSession
                 openedNow = connection == null;
                 if (connection == null)
                 {
-                    connection = fake ?? new Hidpp(Found.Path, Found.Index, Found.ShortPath);
+                    connection = fake ?? (Found.IsA50X ? new A50XBaseStation(Found.Path) : new Hidpp(Found.Path, Found.Index, Found.ShortPath));
                     connection.DeviceLabel = Label;
                     isLost = false;
                     opened(connection);

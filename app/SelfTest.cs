@@ -332,6 +332,13 @@ static class SelfTest
         Check(dimmedRead.Color != dimmed.Color && HeadsetSettings.SameLights(new[] { dimmed }, new[] { dimmedRead })
             && !HeadsetSettings.SameLights(new[] { dimmed }, new[] { new MouseLight { Effect = 0x01, Color = 0xFF2020, Bright = 50 } }),
             "a dimmed Static that reads back rounded is the same light as sent");
+        // The A50 X's sidetone set to 5 with software id 0xB, as LibreHub's frames: `02 0C 06 00 09 1B 01 FF 05`, 64 bytes.
+        var sidetoneFrame = A50XBaseStation.Frame(0x09, 0x1B, new byte[] { 0x01, 0xFF, 0x05 });
+        Check(sidetoneFrame.Length == 64 && sidetoneFrame.Take(9).SequenceEqual(new byte[] { 0x02, 0x0C, 0x06, 0x00, 0x09, 0x1B, 0x01, 0xFF, 0x05 })
+            && sidetoneFrame.Skip(9).All(value => value == 0), "an A50 X Centurion frame");
+        var a50xPreset = A50XSettings.FromText(new A50XSettings { Sidetone = 3, NoiseGate = 4, Light = 0, SleepMinutes = 0, Tones = 2 }.ToText());
+        Check(a50xPreset.Sidetone == 3 && a50xPreset.NoiseGate == 4 && a50xPreset.Light == 0 && a50xPreset.SleepMinutes == 0
+            && a50xPreset.Tones == 2 && a50xPreset.Volume == -1 && A50XSettings.FromText("20,15") == null, "A50 X presets");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.SettingsKey == "gprowireless", "profile names for a device");
         var layout = KeyLayout.Load("g515-tkl.json");
         Check(layout.Name == "G515 LIGHTSPEED TKL" && layout.Rows.Length == 9 && layout.Rows[8].EndsWith("→"), "keyboard model loads");

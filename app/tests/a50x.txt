@@ -1,0 +1,84 @@
+open
+  0200 fn0
+  0604 fn0
+  0604 fn2
+  0609 fn0
+  0108 fn0
+  0110 fn0
+  060B fn0
+  0801 fn1
+  0801 fn3
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=15 Game and voice=6 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert (off)] Turn off after=30 min
+press Volume
+  0200 fn1  FF 0C
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=6 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+drag Volume
+  0200 fn1  FF 0A
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=10 Game and voice=6 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+drag Volume
+  0200 fn1  FF 08
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=6 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+let go of Volume
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=6 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+press Game and voice
+  0609 fn1  08
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=8 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+drag Game and voice
+  0609 fn1  0A
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+let go of Game and voice
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=3 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+press Sidetone
+  0604 fn1  01 FF 04
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=4 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+drag Sidetone
+  0604 fn1  01 FF 05
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+let go of Sidetone
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=All Noise gate=Off Light=50 [Revert] Turn off after=30 min
+pick Headset tones Minimal
+  060B fn1  02
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Off Light=50 [Revert] Turn off after=30 min
+pick Noise gate Tournament
+  0801 fn2  04
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=50 [Revert] Turn off after=30 min
+press Light
+  0110 fn1  3C
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=60 [Revert] Turn off after=30 min
+drag Light
+  0110 fn1  1E
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=30 [Revert] Turn off after=30 min
+drag Light
+  0110 fn1
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert] Turn off after=30 min
+let go of Light
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert] Turn off after=30 min
+pick Turn off after Never
+  0108 fn1  3C
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert] Turn off after=Never
+check the base station's settings
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert] Turn off after=Never
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Applied to the headset" [Report] [Save] [Cancel] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert] Turn off after=Never
+type Quiet
+  = status "Applied to the headset" [Report] [Save] [Cancel] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert] Turn off after=Never
+press Save
+  = status "Saved the preset Quiet" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert (off)] Turn off after=Never
+pick Noise gate Off
+  0801 fn2
+  = status "Applied to the headset" [Report] G-Lite preset=Quiet • [Update] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Off Light=0 [Revert] Turn off after=Never
+press Sidetone
+  0604 fn1  01 FF 02
+  = status "Applied to the headset" [Report] G-Lite preset=Quiet • [Update] […] Volume=8 Game and voice=10 Sidetone=2 Headset tones=Minimal Noise gate=Off Light=0 [Revert] Turn off after=Never
+drag Sidetone
+  0604 fn1  01 FF 01
+  = status "Applied to the headset" [Report] G-Lite preset=Quiet • [Update] […] Volume=8 Game and voice=10 Sidetone=1 Headset tones=Minimal Noise gate=Off Light=0 [Revert] Turn off after=Never
+let go of Sidetone
+  = status "Applied to the headset" [Report] G-Lite preset=Quiet • [Update] […] Volume=8 Game and voice=10 Sidetone=1 Headset tones=Minimal Noise gate=Off Light=0 [Revert] Turn off after=Never
+press Revert changes
+  0604 fn1  01 FF 05
+  0801 fn2  04
+  = status "Applied to the headset" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert (off)] Turn off after=Never
+check the preset was sent again
+  = status "Applied to the headset" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=8 Game and voice=10 Sidetone=5 Headset tones=Minimal Noise gate=Tournament Light=0 [Revert (off)] Turn off after=Never

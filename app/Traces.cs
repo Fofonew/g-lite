@@ -2262,6 +2262,47 @@ static class Traces
         }
     }
 
+    // The A50 X (#40) through its base station's Centurion frames: the volume and sidetone dragged, the noise gate, the light, tones
+    // and turn-off time, a preset saved and loaded again after changes.
+    static string A50X()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|a50x", Name = "A50 X", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0B0B",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b0b&mi_08"
+        };
+        var headset = new FakeA50X();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            script.Drag("Volume", 12, 10, 8);
+            script.Drag("Game and voice", 8, 10);
+            script.Drag("Sidetone", 4, 5);
+            script.Pick("Headset tones", "Minimal");
+            script.Pick("Noise gate", "Tournament");
+            script.Drag("Light", 60, 30, 0);
+            script.Pick("Turn off after", "Never");
+            script.Do("check the base station's settings", () =>
+            {
+                if (headset.Volume != 8 || headset.Mix != 10 || headset.Sidetone != 5 || headset.Tones != 2 || headset.NoiseGate != 4
+                    || headset.Light != 0 || headset.SleepMinutes != 0)
+                    throw new InvalidOperationException(string.Format("volume {0}, mix {1}, sidetone {2}, tones {3}, gate {4}, light {5}, sleep {6}",
+                        headset.Volume, headset.Mix, headset.Sidetone, headset.Tones, headset.NoiseGate, headset.Light, headset.SleepMinutes));
+            });
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Quiet");
+            script.Press("Save");
+            script.Pick("Noise gate", "Off");
+            script.Drag("Sidetone", 2, 1);
+            script.Press("Revert changes");
+            script.Do("check the preset was sent again", () =>
+            {
+                if (headset.NoiseGate != 4 || headset.Sidetone != 5 || headset.Volume != 8)
+                    throw new InvalidOperationException("gate " + headset.NoiseGate + ", sidetone " + headset.Sidetone + ", volume " + headset.Volume);
+            });
+            return script.Text;
+        }
+    }
+
     static IEnumerable<KeyValuePair<string, Func<string>>> All()
     {
         yield return new KeyValuePair<string, Func<string>>("g515", G515);
@@ -2310,6 +2351,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g9x", G9x);
         yield return new KeyValuePair<string, Func<string>>("headset", Headset);
         yield return new KeyValuePair<string, Func<string>>("g733", G733);
+        yield return new KeyValuePair<string, Func<string>>("a50x", A50X);
         yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);
         yield return new KeyValuePair<string, Func<string>>("yetigx", YetiGX);
         yield return new KeyValuePair<string, Func<string>>("mxmaster", MxMaster);
@@ -2360,9 +2402,12 @@ static class Traces
             finally { DeleteTestFiles(); }
             if (Script.Timing) Console.WriteLine(trace.Key + " " + (int)(DateTime.UtcNow - began).TotalMilliseconds + " ms");
             var file = Path.Combine(folder, trace.Key + ".txt");
-            if (record) { File.WriteAllText(file, text); continue; }
-            if (!File.Exists(file)) { failures.Add(trace.Key + ": nothing recorded yet, run build\\selftest.exe --record"); continue; }
-            var want = File.ReadAllText(file).Replace("\r\n", "\n").Split('\n');
+            var recorded = File.Exists(file) ? File.ReadAllText(file).Replace("\r\n", "\n") : null;
+            // Written with CRLF, and only when changed: git checks the traces out with CRLF, so one written again with LF showed as
+            // changed.
+            if (record) { if (recorded != text) File.WriteAllText(file, text.Replace("\n", "\r\n")); continue; }
+            if (recorded == null) { failures.Add(trace.Key + ": nothing recorded yet, run build\\selftest.exe --record"); continue; }
+            var want = recorded.Split('\n');
             var have = text.Split('\n');
             for (int i = 0; i < Math.Max(want.Length, have.Length); i++)
             {

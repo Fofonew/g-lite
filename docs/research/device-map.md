@@ -150,7 +150,7 @@ The control endpoint may be the USB DAC or wireless dongle rather than the heads
 | ASTRO A50 Gen 4 implementation | **9886:002C** | ASTRO proprietary FF32, interface 6 | [H]; VID differs from Logitech |
 | ASTRO A50 Gen 5 | 046D:0B1C | Proprietary report 02 / FF32, interface 8 | [H]; not HID++, not Centurion |
 | ASTRO A20 X | 046D:0B34, issue-reported | Unknown in this pass | [HeadsetControl issue search](https://github.com/Sapd/HeadsetControl/issues?q=A20+X), lead |
-| ASTRO A50 X | Unknown here | Centurion mentioned by A50 Gen 5 reference; not verified here | [H], backlog |
+| ASTRO A50 X | 046D:0B0B, #40's report | Centurion over FF32 report 02, interface 8 | [a50x.md](a50x.md) |
 | G435 / G321 / G325 / G335 / G331 / G332 / G230 / G231 / G333 | Unknown here | USB/Bluetooth/analog varies; control unknown | Backlog, not assumed HID++ |
 | ASTRO A10 / A20 / A30 / A40 / MixAmp variants | Unknown here | Analog/USB/base-station routes vary | Backlog; variant + VID/PID first |
 

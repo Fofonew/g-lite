@@ -5,10 +5,13 @@ A lightweight Windows tray app (fast, low CPU and RAM use) that controls Logitec
 ## Build
 
 ```
-app\build.cmd
+app\build-fast.cmd    while developing: no tests
+app\build.cmd         the full build: the self-test, then build-fast.cmd
 ```
 
-The build script runs `build\selftest.exe`, which also writes `build\GLite.ico`, and stops if it fails. The ico is embedded in the exe. It then builds `build\GLite.new.exe`, and only if that compiles kills the running app (which may be running from `build\GLite.exe`), moves the new exe to `build\GLite.exe` and copies it to `%LOCALAPPDATA%\GLite`. It doesn't restart the app. It prints a line per step, and which step failed. Run the app with `--demo` to use a simulated keyboard. The source files are listed in `app\sources.rsp`, in compile order, for both builds; the self-test adds `SelfTest.cs` and `Traces.cs`. A new source file goes in that list.
+**While developing, always build with `build-fast.cmd`.** Run `build.cmd` (several minutes) only when the user asks: before a push or a release, ask whether to run it first. After a change meant to change what's sent, `build\selftest.exe --record` also needs the self-test built, so ask before that too, or leave it for the full run.
+
+`build-fast.cmd` builds `build\GLite.new.exe`, and only if that compiles kills the running app (which may be running from `build\GLite.exe`), moves the new exe to `build\GLite.exe` and copies it to `%LOCALAPPDATA%\GLite`. It doesn't restart the app. `build.cmd` first compiles and runs `build\selftest.exe`, which also writes `build\GLite.ico` (embedded in the exe; `build-fast.cmd` uses the last one written), and stops if it fails. Both print a line per step, and which step failed. Run the app with `--demo` to use a simulated keyboard. The source files are listed in `app\sources.rsp`, in compile order, for both builds; the self-test adds `SelfTest.cs` and `Traces.cs`. A new source file goes in that list.
 
 The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeting .NET Framework 4.8 with WinForms. It supports **C# 5 only**: no `$""` strings, no `?.`, no `=>` members, no `nameof`.
 
@@ -26,7 +29,7 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - `app/StartupEffect.cs`: the startup effect and demo at power-on (0x8070/0x8071 NV settings), on the mouse and zones screens (`docs/startup-effect.md`)
 - Mice: `app/MousePage.cs`, `MouseShapes.cs` (the pictures' shapes), `Mouse.cs` (`IMouse`, `MouseSettings`), `MouseProtocol.cs`, `G9x.cs` (HID++ 1.0 mice), `G600.cs` (the G600's feature reports), `G300.cs` (the G300's)
 - Button bindings, for mice and the G815's G keys: `app/Buttons.cs`
-- Headsets: `app/HeadsetPage.cs`, `HeadsetProtocol.cs`
+- Headsets: `app/HeadsetPage.cs`, `HeadsetProtocol.cs`; the A50 X: `app/A50XPage.cs`, `A50X.cs`, over `A50XBaseStation.cs` (`docs/research/a50x.md`)
 - G510 and G19: `app/G510Page.cs`, `G510.cs`
 - Litra lights: `app/LightPage.cs`, `LitraProtocol.cs`
 - Microphones (Yeti Orb, Yeti GX): `app/MicPage.cs`, `Microphone.cs` (`docs/microphones.md`)
@@ -66,6 +69,7 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
   - Never write 0x0100 and up (the factory profiles). The factory profile at 0x0101 has no checksum.
   - Sector 0x0000 (the profile directory) is written only by `MouseProtocol.Setup`, on a mouse that runs a factory profile and has no directory (fn 5 answers error 02, like the G305), an empty one, or a sector of all `00` or all `FF` (`MouseProtocol.Unwritten`: the G502 HERO reads zeros, per Solaar #2313) (`State.Fresh`). The first Save to mouse then writes the profile, built from the factory one, to 0x0001, then the directory `MouseProtocol.Directory` builds (`00 01 01 00`, `FF FF 00 00`, `FF` to the end, CRC-16), then loads 0x0001 with fn 3. `WriteSector` still refuses 0x0000. Same layout as libratbag's `hidpp20_onboard_profiles_write_dict`. G HUB writes each entry as `00 0N <enabled> FF` instead (seen on a G502 LIGHTSPEED: five profiles, the first enabled); both are read the same, and G-Lite never rewrites a list that exists, except to turn on a profile that's off when it's picked, since a G Pro Wireless refuses to run one (`MouseProtocol.TurnOn`: only its enabled byte and the CRC change, as libratbag sets it).
 - The Yeti Orb (USB 0AD5) and Yeti GX (told by 0x8370, since HeadsetControl gives its USB id 0AFC to a PRO X 2 too) answer at index 0xFF. Their light: 0x8071 fn 1 on every cluster, flags 01, never stored; software control (fn 5 `01 03 04`) only after an error 5. Read only the clusters fn 0 `FF FF 00` byte 2 counts: the Orb answers past its four. The voice effects (Stream) listen to the microphone through `MicrophoneCapture`. The GX's 0x8370: fn 2 `00 <field>` reads, fn 3 writes, field 0 mute, 1 gain, Smart Audio Lock read as 2 and written as 5 (`06`/`07`); a write sends no event. Untried on either (`docs/microphones.md`).
+- The A50 X (USB 0B0B; the A50 Gen 5, 0B1C, the same) isn't HID++: its base station speaks Centurion on its FF32 collection (interface 8), report 02 of 64 bytes, `02 0C <length> 00 <feature index> <fn << 4 | swid> <parameters>` (`A50XBaseStation`, a `Hidpp` with that framing). Feature ids are Centurion's (0x0604 sidetone, 0x0801 noise gate…) and their indexes differ between firmwares (AstroBar's 0x14 for the noise gate, LibreHub's 0x16): always look them up. Reads go unlogged (`CallUnlogged`), as the log's reads are HID++ ids. Never write 0x010A (firmware update) or the features G HUB doesn't touch. Untried on a real one (`docs/research/a50x.md`).
 - The PRO X Wireless dongle (PID 0ABA) answers HID++ itself at index 0xFF. Its sidetone only plays while an app uses the microphone. It stores an equalizer (0x8310: fn 2 reads one signed byte per band, fn 3 writes a persistence byte followed by them) but isn't heard to apply it; the headset screen keeps it, as experimental. Logitech's spec (x8310 v2) explains why: persistence 2 is EEPROM only, 1 is RAM and EEPROM, 0 RAM only; fn 2 takes a location byte, 0 the stored EQ, 1 the active one. Two PRO X (U1 12.01) refuse 0 and 1 (error 02, `docs/reports/proxwireless-0aba-20261207-1429.txt` and tried here on 2026-12-09), as the G733 does (`docs/research/more-references.md`), so a headset that refuses them is written with 2 once a band is let go. The PRO X takes 2, but a curve of ±12 dB wasn't heard, at once or after a power cycle. G HUB applies EQ on the PC.
 
 ## Code conventions

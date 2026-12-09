@@ -1,0 +1,20 @@
+```
+G-Lite device report
+G-Lite 0.1.15-beta, Windows 11 build 26300
+2026-12-07 21:17 UTC
+
+Device    A50 X
+Kind      headset
+Link      USB, USB 046D:0B0B
+Model     USB 0B0B
+Firmware  –
+Battery   –
+Screen    none, not supported yet
+Software  G HUB running
+
+collection MI_08
+usage=FF32:0074 input=64 output=64 feature=0
+input value id=02 page=FF32 usage=0075 bits=8 count=63 logical=0..255
+output value id=02 page=FF32 usage=0076 bits=8 count=63 logical=0..255
+```
+

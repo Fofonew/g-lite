@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- A50 X: a headset screen, through the base station, with the volume, the game and voice mix, sidetone, headset tones, the microphone's noise gate, the base station's light and Turn off after, and its battery in the device list (charging while it sits on the base station), from @JC3901's report (#40) and [LibreHub](https://github.com/CharlExMachina/LibreHub)'s notes. Changes apply at once and the base station keeps them; presets keep all but the volume and the mix. Its report lists the base station's features and settings. Untried on a real one.
+
 ## [0.1.16-beta] - 2026-12-09
 
 ### Added

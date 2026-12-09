@@ -8,6 +8,7 @@ KeyboardPage.cs
 MousePage.cs
 MouseShapes.cs
 HeadsetPage.cs
+A50XPage.cs
 ZoneLighting.cs
 StartupEffect.cs
 ZonesPage.cs
@@ -38,6 +39,8 @@ G9x.cs
 G600.cs
 G300.cs
 HeadsetProtocol.cs
+A50X.cs
+A50XBaseStation.cs
 Report.cs
 Log.cs
 KeyLayout.cs

@@ -132,8 +132,9 @@ static class Devices
             string kind = known != null ? known[1] : name.ToUpper().Contains("SPEAKER") ? "device" : "headset";
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
             // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
-            // files; the G300's from PeriHub, which was used on Windows).
-            int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80 : 0;
+            // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md).
+            int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
+                : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : 0;
             var vendor = vendorPage != 0
                 ? paths.FirstOrDefault(path =>
                 {
@@ -142,11 +143,13 @@ static class Devices
                     return page == vendorPage;
                 })
                 : null;
-            plain.Add(new FoundDevice
+            var device = new FoundDevice
             {
                 Key = "plain|" + pid, Path = vendor ?? paths[0], HasVendorCollection = vendor != null,
                 Name = name, Kind = kind, Link = "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
-            });
+            };
+            if (device.IsA50X) CenturionBattery(device);
+            plain.Add(device);
         }
         return plain;
     }
@@ -477,6 +480,12 @@ static class Devices
 
     public static FoundDevice ReadBattery(FoundDevice device)
     {
+        if (device.IsA50X)
+        {
+            var reading = new FoundDevice { Name = device.Name, Path = device.Path };
+            CenturionBattery(reading);
+            return reading.Battery >= 0 ? reading : null;
+        }
         if (device.BatteryFeature == 0) return null;
         var copy = new FoundDevice
         {
@@ -493,6 +502,23 @@ static class Devices
         Decode(copy, reply);
         if (copy.BatteryFromVoltage) Remember(copy, DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute);
         return copy;
+    }
+
+    // The A50 X's 0x0104 fn 0: `<percent> <percent>`, and a third byte set while the headset is on the base station, which charges
+    // it (AstroBar, dockcue; docs/research/a50x.md).
+    static void CenturionBattery(FoundDevice device)
+    {
+        try
+        {
+            using (var baseStation = new A50XBaseStation(device.Path))
+            {
+                var reply = baseStation.CallUnlogged(baseStation.FeatureIndex(A50XProtocol.Battery), 0);
+                if (reply == null || reply[0] > 100) return;
+                device.Battery = reply[0];
+                device.Charging = (reply[2] & 1) != 0;
+            }
+        }
+        catch (Exception) { }
     }
 
     static void Battery(ScanProbe probe, FoundDevice device, Func<int, byte> featureIndexOf)

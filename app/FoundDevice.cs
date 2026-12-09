@@ -66,6 +66,12 @@ class FoundDevice
     {
         get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C24A", RegexOptions.IgnoreCase); }
     }
+    // The A50 X's base station (0B0B), Centurion on its FF32 collection (A50XBaseStation.cs, docs/research/a50x.md); the A50 Gen 5 (0B1C)
+    // has the same collection and frames (HeadsetControl, AstroBar).
+    public bool IsA50X
+    {
+        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_0B(0B|1C)", RegexOptions.IgnoreCase); }
+    }
     // The G300 too, on the same FF80 collection (G300.cs).
     public bool IsG300
     {

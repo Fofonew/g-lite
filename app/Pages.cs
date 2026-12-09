@@ -476,6 +476,15 @@ abstract class DevicePage : Control, IPage
 
     void Collect(Action<string, string> done)
     {
+        if (found.IsA50X)
+        {
+            var device = found;
+            var screen = GetType().Name;
+            string centurionText = null;
+            RunOnDevice(hidpp => centurionText = Report.PlainHidReport(device, screen) + A50XProtocol.Report(hidpp),
+                () => done(centurionText, null), message => done(null, message));
+            return;
+        }
         if (found.PlainHid)
         {
             var device = found;
