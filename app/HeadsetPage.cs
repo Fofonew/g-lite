@@ -62,7 +62,8 @@ class HeadsetPage : DevicePage
     readonly int sideRow, testRow;
     readonly RowText sideText, testText, offText;
     const int PictureHeight = 168, NotePadding = 14, MaxBands = 15;
-    // The bands last written to the EEPROM too (persistence 1); a drag writes RAM only, then these once let go. Device queue only.
+    // The bands last written to the EEPROM too (persistence 1, or 2 on a StoredOnly headset); a drag writes RAM only, or nothing,
+    // then these once let go. Device queue only.
     int[] keptBands;
     readonly int[] bandRows = new int[MaxBands];
     readonly RowText[] bandTexts = new RowText[MaxBands];
@@ -308,9 +309,12 @@ class HeadsetPage : DevicePage
         HeadsetProtocol.State read = null;
         int startedAt = sequence;
         bool autoOff = Demo || found.HasAutoOff;
+        var previous = state;
         RunOnDevice(hidpp =>
         {
             read = HeadsetProtocol.Read(hidpp, autoOff);
+            // What the equalizer refused stays known after a reload, sparing a refused write each time.
+            if (previous != null) { read.StoredOnly = previous.StoredOnly; read.RefusedDrag = previous.RefusedDrag; }
             keptBands = read.Set.Bands == null ? null : (int[])read.Set.Bands.Clone();
         }, () =>
         {

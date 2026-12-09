@@ -171,9 +171,9 @@ static class HeadsetProtocol
         // The equalizer (0x8310), when the headset has one: each band's frequency in Hz, and the most dB a band goes up or down.
         public int[] Frequencies;
         public int Range;
-        // The equalizer refused persistence 0 and 1 (error 02), as the G733's does (oma-logitech): it's written with 2 only. Set by
-        // SetEqualizer on the device queue.
-        public bool StoredOnly;
+        // The equalizer refused persistence 1 (error 02) and took 2, as the G733's does (oma-logitech): it's written with 2 only.
+        // RefusedDrag: it refused 0, so nothing is written while a band is dragged. Set by SetEqualizer on the device queue.
+        public bool StoredOnly, RefusedDrag;
     }
 
     public static State Read(Hidpp hidpp, bool autoOff)
@@ -228,16 +228,19 @@ static class HeadsetProtocol
     // nothing while it's dragged.
     public static void SetEqualizer(Hidpp hidpp, State state, int[] bands, bool keep)
     {
-        if (!state.StoredOnly)
+        // Error 02 is also any invalid argument: StoredOnly only once 2 worked, so a headset that plays 1 isn't left on 2.
+        if (keep ? !state.StoredOnly : !state.StoredOnly && !state.RefusedDrag)
         {
             try { WriteBands(hidpp, keep ? 1 : 0, bands); return; }
             catch (HidppError ex)
             {
                 if (ex.Code != 2) throw;
-                state.StoredOnly = true;
+                if (!keep) { state.RefusedDrag = true; return; }
             }
         }
-        if (keep) WriteBands(hidpp, 2, bands);
+        if (!keep) return;
+        WriteBands(hidpp, 2, bands);
+        state.StoredOnly = true;
     }
 
     static void WriteBands(Hidpp hidpp, int persistence, int[] bands)
