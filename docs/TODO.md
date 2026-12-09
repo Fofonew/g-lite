@@ -4,6 +4,7 @@ The larger pieces have their own plans:
 
 - [G502-plan.md](G502-plan.md): what each G502 still lacks (button names, the G-shift layer, the G502 X PLUS's lighting, format 10, macros).
 - [G815-plan.md](G815-plan.md): the G815's onboard profiles, following M1 to M3, G1 to G5 bindings and macros (most of it for the G915 too).
+- [g-shift.md](g-shift.md): the G-shift layer on mice, the G815 and G915, and in software on the G510 and G19.
 - [readability-plan.md](readability-plan.md): the code's readability.
 
 ## Devices that would add the most
@@ -40,7 +41,7 @@ Items 3 and 4 need reports more than code: ask for them in [#11](https://github.
 ## Mice and keyboards
 
 - Game mode on the G915 X (#33): its numpad, G keys and media keys can be picked since 0.1.14, from the control list in its second report ([G915X.md](G915X.md), "Game mode"). To try: G5, a numpad key and a media key, each alone, in Game mode; whether G1 to G9 are in that order; Up alone (its id's place in the list looks like Down's). The G915 X TKL's and G512 X 75's lists are still unknown.
-- G-shift: the second layer of bindings, used while the device's G-shift button or key is held. A second set of rows in the Bindings view (or a switch between the two), G-shift as an action, saved like the buttons. Mouse formats 1 to 5 and the G815 and G915 keep it at 0x60 (16 × 4 bytes), mouse formats 6 to 8 at 0x70 (12), the G600 in bytes 94–153; fn 0 byte 9 says whether a device has one. Kept as read today. A G502 profile to try it on in [G502-plan.md](G502-plan.md), step 2; the G815's layer in [G815-G915.md](G815-G915.md).
+- G-shift ([g-shift.md](g-shift.md)): the second layer of bindings, used while the device's G-shift button or key is held. A second set of rows in the Bindings view (or a switch between the two), G-shift as an action, saved like the buttons. Mouse formats 1 to 5 and the G815 and G915 keep it at 0x60 (16 × 4 bytes), mouse formats 6 to 8 at 0x70 (12), the G600 in bytes 94–153; fn 0 byte 9 says whether a device has one. Kept as read today. A G502 profile to try it on in [G502-plan.md](G502-plan.md), step 2; the G815's layer in [G815-G915.md](G815-G915.md).
 - Macros: record them and save them to a button or a G key. Today a macro a device already holds shows as Macro and is kept, and none can be made. On the 0x8100 devices a macro lives in its own sector and the binding points to it (`00 <sector> <offset> 00`); on the G9x and G500 an entry below 0x80 is its address. The G502 and G815 plans list it too.
 
 ## G Pro Wireless settings
