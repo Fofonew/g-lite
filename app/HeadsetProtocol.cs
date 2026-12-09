@@ -225,8 +225,8 @@ static class HeadsetProtocol
     }
 
     // 0x8310, from Logitech's spec (x8310) and the PRO X's report: fn 0 gives the band count and the dB range, fn 1 the frequencies
-    // from a band (7 per call, big endian), fn 2 one signed byte per band (location 0, the stored equalizer). The PRO X stored bands
-    // written with persistence 2 without applying them (CLAUDE.md); this writes persistence 1, RAM and EEPROM, and 0 while a band is
+    // from a band (7 per call, big endian), fn 2 one signed byte per band (location 0, the stored equalizer). The PRO X refuses 0
+    // and 1 and takes 2, but isn't heard to play the bands, even after a power cycle (CLAUDE.md); this writes persistence 1, RAM and EEPROM, and 0 while a band is
     // dragged, or 2 on a headset that refuses those (SetEqualizer). Experimental.
     static void ReadEqualizer(Hidpp hidpp, State state)
     {

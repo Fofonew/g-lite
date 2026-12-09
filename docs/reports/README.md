@@ -1,6 +1,6 @@
 # Device reports
 
-Reports from G-Lite's Report button, kept as they were sent, so the facts in the other docs can be checked against the bytes. A report leaves out the unit ID (the serial), the friendly name and the device path. Only the latest report of each device is kept. Reports from before 0.0.31 separate values with a middle dot, as G-Lite did then.
+Reports from G-Lite's Report button, kept as they were sent, so the facts in the other docs can be checked against the bytes. A report leaves out the unit ID (the serial), the friendly name and the device path. A device can have several reports, named `<model>-<id>-<timestamp>.txt` (older ones `<model>-<id>.txt`), each with its row. Reports from before 0.0.31 separate values with a middle dot, as G-Lite did then.
 
 | File | Device | Firmware | Date | Used in |
 |---|---|---|---|---|
@@ -24,6 +24,7 @@ Reports from G-Lite's Report button, kept as they were sent, so the facts in the
 | [g502lightspeed-407f.txt](g502lightspeed-407f.txt) | G502 LIGHTSPEED (407F, USB C08D), through its receiver | MPM 17.00, build 0008 | 2026-11-10 | `Bindings` and `ButtonSpy` in `app/Buttons.cs` |
 | [g203lightsync-c092.txt](g203lightsync-c092.txt) | G203 LIGHTSYNC (USB C092), a user's | U1 52.00, build 0010 | 2026-12-01 | [G203.md](../G203.md), `FakeMouse.G203Lightsync` in `app/Fake.cs` |
 | [g305-4074.txt](g305-4074.txt) | G305 (4074), through its receiver | RQM 68.02, build 0021 | 2026-11-19 | `FakeMouse.G305` in `app/Fake.cs`, [adding-a-device.md](../adding-a-device.md), [G305.md](../G305.md) |
+| [proxwireless-0aba-20261207-1429.txt](proxwireless-0aba-20261207-1429.txt) | PRO X Wireless headset, @blindmodz's (#39), through its dongle (USB 0ABA), with its log: every 0x8310 fn 3 with persistence 0 and 1 refused with error 02, G HUB running and stopped | U1 12.01, build 0203 | 2026-12-07 | `HeadsetProtocol.SetEqualizer` in `app/HeadsetProtocol.cs` |
 | [proxwireless-0aba.txt](proxwireless-0aba.txt) | PRO X Wireless headset, through its dongle (USB 0ABA) | U1 12.01, build 0203 | 2026-11-18 | `HeadsetProtocol` in `app/HeadsetProtocol.cs` |
 | [g560-0a78.txt](g560-0a78.txt) | G560 speakers (USB 0A78) | U1 22.03, build 0023 | 2026-11-11 | [G560.md](../G560.md) |
 | [k295-4023.txt](k295-4023.txt) | K270/K295 "Wireless Keyboard" (4023), through its receiver | RQK 49.00, build 0029 | 2026-11-19 | [K295.md](../K295.md) |

@@ -1,0 +1,129 @@
+```
+G-Lite device report
+G-Lite 0.1.15-beta, Windows 11 build 26300
+2026-12-07 14:29 UTC
+
+Device    PRO X Wireless Gaming Headset
+Kind      headset
+Link      LIGHTSPEED, USB 046D:0ABA
+Model     0ABA
+Firmware  U1 12.01, build 0203
+Battery   89%, 4303 mV, charging
+Screen    HeadsetPage
+Software  no Logitech software running
+
+Features
+01 0001 v0  feature set
+02 0003 v0  firmware
+03 0005 v0  name
+04 8310 v0  equalizer
+05 8300 v0  sidetone
+06 1F20 v0  battery and auto-off
+
+0003 firmware
+entity 0=00 55 31 20 12 01 02 03 01 0A BA 00 00 00 00 00
+
+8310 equalizer
+info=0A 0C 01 00 00 00 00 00 00 00 00 00 00 00 00 00
+frequencies 0=00 00 20 00 40 00 7D 00 FA 01 F4 03 E8 07 D0 00
+frequencies 7=07 0F A0 1F 40 3E 80 00 00 00 00 00 00 00 00 00
+bands=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+8300 sidetone
+sidetone=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+1F20 battery and auto-off
+battery=10 CF 03 00 00 00 00 00 00 00 00 00 00 00 00 00
+auto-off=1E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+```
+
+```2026-12-05 00:26:49                 start   G-Lite 0.1.8-beta, Windows 11 build 26300
+2026-12-05 00:26:52  PRO X SUPERLI… found   LIGHTSPEED, slot 1, ID 4093
+2026-12-05 00:26:52  PRO X Wireless found   LIGHTSPEED
+2026-12-05 00:26:52                 update  Checked for updates: 0.1.8-beta is the latest
+2026-12-05 00:26:52  PRO X SUPERLI… found   in host mode, run by G HUB
+2026-12-05 00:27:14                 update  Checked for updates: 0.1.8-beta is the latest
+2026-12-05 00:27:16                 update  Checked for updates: 0.1.8-beta is the latest
+2026-12-05 00:32:58  PRO X SUPERLI… lost    link lost
+2026-12-05 00:37:41  PRO X SUPERLI… found   link up
+2026-12-07 11:07:52                 start   G-Lite 0.1.8-beta, Windows 11 build 26300
+2026-12-07 11:07:53  PRO X SUPERLI… found   LIGHTSPEED, slot 1, ID 4093
+2026-12-07 11:07:53  PRO X Wireless found   LIGHTSPEED
+2026-12-07 11:07:53                 update  Version 0.1.15-beta is available
+2026-12-07 11:07:53                 update  Downloading 0.1.15-beta
+2026-12-07 11:07:54  PRO X SUPERLI… found   in host mode, run by G HUB
+2026-12-07 11:07:54                 update  Downloaded 0.1.15-beta, 845 KB, checksum ok
+2026-12-07 11:07:54                 update  Replaced GLite.exe with 0.1.15-beta, the old one is GLite.exe.old until the next start
+2026-12-07 11:08:16                 you     Restart G-Lite to use 0.1.15-beta
+2026-12-07 11:08:17                 start   G-Lite 0.1.15-beta, Windows 11 build 26300
+2026-12-07 11:08:17                 update  Removed the previous version, GLite.exe.old
+2026-12-07 11:08:18                 update  Checked for updates: 0.1.15-beta is the latest
+2026-12-07 11:08:18  PRO X SUPERLI… found   LIGHTSPEED, slot 1, ID 4093
+2026-12-07 11:08:18  PRO X Wireless found   LIGHTSPEED
+2026-12-07 11:08:18  PRO X SUPERLI… found   in host mode, run by G HUB
+2026-12-07 11:08:23                 update  Checked for updates: 0.1.15-beta is the latest
+2026-12-07 11:08:38  PRO X SUPERLI… found   in host mode, run by G HUB
+2026-12-07 11:27:36  PRO X Wireless sent    8310 fn3  error 02    00 FF 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:36  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:36  PRO X Wireless sent    8310 fn3  error 02    00 FE 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:36  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:36  PRO X Wireless sent    8310 fn3  error 02    00 FC 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:36  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:37  PRO X Wireless sent    8310 fn3  error 02    00 FC 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:37  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:38  PRO X Wireless sent    8310 fn3  error 02    00 FB 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:38  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:39  PRO X Wireless sent    8310 fn3  error 02    00 FB 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:39  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:51  PRO X Wireless sent    8310 fn3  error 02    00 02 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:51  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:52  PRO X Wireless sent    8310 fn3  error 02    00 01 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:52  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:27:52  PRO X Wireless sent    8310 fn3  error 02    00 01 00 00 00 00 00 00 00 00 00
+2026-12-07 11:27:52  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:32  PRO X Wireless sent    8310 fn3  error 02    00 FC 00 00 00 00 00 00 00 00 00
+2026-12-07 11:28:32  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:32  PRO X Wireless sent    8310 fn3  error 02    00 FB 00 00 00 00 00 00 00 00 00
+2026-12-07 11:28:32  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:33  PRO X Wireless sent    8310 fn3  error 02    00 FA 00 00 00 00 00 00 00 00 00
+2026-12-07 11:28:33  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:34  PRO X Wireless sent    8310 fn3  error 02    00 FA 00 00 00 00 00 00 00 00 00
+2026-12-07 11:28:34  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:35  PRO X Wireless sent    8310 fn3  error 02    00 FA FE 00 00 00 00 00 00 00 00
+2026-12-07 11:28:35  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:35  PRO X Wireless sent    8310 fn3  error 02    00 FA FD 00 00 00 00 00 00 00 00
+2026-12-07 11:28:35  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:36  PRO X Wireless sent    8310 fn3  error 02    00 FA FD 00 00 00 00 00 00 00 00
+2026-12-07 11:28:36  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:37  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 00 00
+2026-12-07 11:28:37  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:38  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 00 00
+2026-12-07 11:28:38  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:42  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 FC 00
+2026-12-07 11:28:42  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:42  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 FC 00
+2026-12-07 11:28:42  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:43  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 05 00
+2026-12-07 11:28:43  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:44  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 04 00
+2026-12-07 11:28:44  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:44  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 04 00
+2026-12-07 11:28:44  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:45  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 04 09
+2026-12-07 11:28:45  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:46  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 04 08
+2026-12-07 11:28:46  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:28:46  PRO X Wireless sent    8310 fn3  error 02    00 FA FD FE 00 00 00 00 00 04 08
+2026-12-07 11:28:46  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:29:12  PRO X Wireless sent    8310 fn3  error 02    01 FA FD FE 00 00 00 00 00 04 08
+2026-12-07 11:29:12  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:29:50                 you     Stop G HUB
+2026-12-07 11:29:53                 servicesStopped G HUB
+2026-12-07 11:30:37                 you     Stop Logitech LampArray Service
+2026-12-07 11:30:39                 servicesStopped Logitech LampArray Service
+2026-12-07 11:30:54  PRO X Wireless sent    8310 fn3  error 02    01 FA FD FE 00 00 00 00 00 04 08
+2026-12-07 11:30:54  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+2026-12-07 11:31:57  PRO X Wireless sent    8310 fn3  error 02    01 FA FD FE 00 00 00 00 00 04 08
+2026-12-07 11:31:57  PRO X Wireless error   HID++ error 0x02 (feature 4, fn 3)
+```
+
