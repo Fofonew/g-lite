@@ -12,12 +12,14 @@
 
 ### Changed
 
+- Mice: the DPI slider sends the DPI when it's let go, not while it's dragged, so the pointer's speed no longer changes under the hand moving it. Arrow keys and the mouse wheel still apply each step, and the drag no longer redraws the whole screen on each move, which made it stutter.
 - Each LED: id 0, which lit nothing on a G705, is left out, so the G705 and G203 LIGHTSYNC show three LEDs (Left, Middle, Right) and the G502 X PLUS eight.
 - Mice with lighting: Sleep after and Turn off after are named Dim lights after and Lights off after, which is what they do (G HUB's Inactivity lighting on the G705).
 - The tray menu opens centred above G-Lite's icon, against the taskbar, as Windows' own tray menus do, instead of at the pointer. A menu taller than the screen opens scrolled to its end, so Quit G-Lite is in view, and scrolls with the mouse wheel.
 
 ### Fixed
 
+- Mice: picking the DPI stage the mouse is on, after the DPI slider changed it, showed the stage's DPI while the mouse kept the slider's. The stage's DPI is now sent too.
 - G502 X PLUS: Save to mouse wrote the light only where the mouse doesn't light it from, so it would go dark. It's now written in both slots, as found on a G705, which lights the same way (libratbag's G502X_PLUS quirk).
 
 ## [0.1.15-beta] - 2026-12-07

@@ -624,6 +624,10 @@ class Slider : DrawnControl
     // Off, drawn at 0, for a row whose setting doesn't apply and whose value is blank (Rows.Slider); a read-only slider shows its value.
     public bool ZeroWhenOff;
     public event EventHandler Changed;
+    // The left button let go after a drag (or the drag cut off): a setting the device feels while it's dragged, as a mouse's DPI under
+    // the hand that moves it, is sent then (Dragging says Changed came from a drag).
+    public event EventHandler Released;
+    public bool Dragging { get; private set; }
     int wheel, grab;
 
     protected override bool Clicks { get { return false; } }
@@ -728,10 +732,30 @@ class Slider : DrawnControl
         if (e.Button != MouseButtons.Left) return;
         float at = X(Value);
         grab = Math.Abs(e.X - at) <= 9 * DpiScale ? (int)(e.X - at) : 0;
+        Dragging = true;
         Set(e.X - grab);
     }
 
     protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (e.Button == MouseButtons.Left) Set(e.X - grab); }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        base.OnMouseUp(e);
+        if (e.Button == MouseButtons.Left) Release();
+    }
+
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        Release();
+    }
+
+    void Release()
+    {
+        if (!Dragging) return;
+        Dragging = false;
+        if (Released != null) Released(this, EventArgs.Empty);
+    }
 
     void Set(int pixelX)
     {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -88,6 +89,13 @@ class Script : IDisposable
         });
     }
 
+    // The item a picker shows picked.
+    public string Picked(string name)
+    {
+        var picker = All<SegmentedPicker>().First(control => control.Visible && control.AccessibleName == name);
+        return picker.Items[picker.Index];
+    }
+
     public void Slide(string name, int value)
     {
         Do("slide " + name + " " + value, () =>
@@ -96,6 +104,23 @@ class Script : IDisposable
             if (!slider.Enabled) throw new InvalidOperationException(name + " can't be changed now");
             slider.SetValue(value);
         });
+    }
+
+    // A drag with the left button: pressed where the first value is, moved to the others, then let go, each a step. The values land
+    // on the nearest pixel, so the state recorded says where.
+    public void Drag(string name, params int[] values)
+    {
+        var slider = Find<Slider>(name);
+        var mouse = new Func<string, int, Action>((handler, value) => () =>
+        {
+            var at = (float)typeof(Slider).GetMethod("X", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(slider, new object[] { value });
+            typeof(Slider).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(slider, new object[] { new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(at), slider.Height / 2, 0) });
+        });
+        for (int i = 0; i < values.Length; i++)
+            Do((i == 0 ? "press " : "drag ") + name, mouse(i == 0 ? "OnMouseDown" : "OnMouseMove", values[i]));
+        Do("let go of " + name, mouse("OnMouseUp", values[values.Length - 1]));
     }
 
     // Whether a key of the visible picking picture can be picked, without picking it.
@@ -1283,6 +1308,9 @@ static class Traces
         };
         using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
         {
+            // Dragged, the DPI is sent once, when the slider is let go; the stage picked again then gets its own DPI back.
+            script.Drag("DPI", 10, 30, 50);
+            script.Pick("DPI stage", script.Picked("DPI stage"));
             script.Slide("DPI", 20);
             script.Pick("DPI stage", "400");
             script.Pick("Effect", "Static");

@@ -120,6 +120,8 @@ class MousePage : DevicePage
     MouseSettings current = new MouseSettings(), stored, sent;
     MouseProtocol.State state;
     bool loading, dirty, lightSet;
+    // The DPI slider moved in a drag not yet let go (dpi.Released).
+    bool dpiDragged;
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 }, watch = new Timer { Interval = 5000 },
         ledRelease = new Timer { Interval = 1000 };
@@ -195,7 +197,23 @@ class MousePage : DevicePage
         dpi.Step = 1;
         // DPI always applies: off only on a read-only mouse, which shows its value.
         dpi.ZeroWhenOff = false;
-        dpi.Changed += (s, e) => { if (state != null && state.Dpis.Length > 0) { current.Dpi = state.Dpis[dpi.Value]; Changed(false); } };
+        // Sent when the slider is let go, not while it's dragged: the pointer's speed would change under the hand moving it. Only the
+        // value beside it follows the drag; the rest of the screen, which made the drag stutter when redrawn on each move, then.
+        dpi.Changed += (s, e) =>
+        {
+            if (loading || state == null || state.Dpis.Length == 0) return;
+            current.Dpi = state.Dpis[dpi.Value];
+            if (!dpi.Dragging) { Changed(false); return; }
+            dpiDragged = true;
+            debounce.Stop();
+            dpiValue.Text = current.Dpi.ToString();
+        };
+        dpi.Released += (s, e) =>
+        {
+            if (!dpiDragged) return;
+            dpiDragged = false;
+            Changed(true);
+        };
         rateRow = layout.Row(sensitivity);
         rateText = Rows.Row(sensitivity, rateRow, "Report rate (Hz)", "");
         rates = Rows.Picker(sensitivity, rateRow, "Report rate", new string[0], PickerWidth);
