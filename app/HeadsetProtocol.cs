@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 
@@ -129,11 +130,15 @@ class HeadsetSettings
     public int Sidetone, AutoOffMinutes = -1;
     // The equalizer's bands in dB, null without one. In a preset after a second comma, space-separated (older presets have none).
     public int[] Bands;
+    // Each 0x8070 zone's light, null without lighting, a zone null while its effect isn't known. In a preset after a `|`
+    // (ZoneLighting.ToText; older presets have none).
+    public MouseLight[] Lights;
 
     public HeadsetSettings Clone()
     {
         var copy = (HeadsetSettings)MemberwiseClone();
         if (Bands != null) copy.Bands = (int[])Bands.Clone();
+        if (Lights != null) copy.Lights = Lights.Select(light => light == null ? null : light.Clone()).ToArray();
         return copy;
     }
 
@@ -144,17 +149,20 @@ class HeadsetSettings
 
     public string ToText()
     {
-        return Sidetone + "," + AutoOffMinutes + (Bands == null ? "" : "," + string.Join(" ", Bands));
+        return Sidetone + "," + AutoOffMinutes + (Bands == null ? "" : "," + string.Join(" ", Bands))
+            + (Lights == null ? "" : "|" + ZoneLighting.ToText(Lights));
     }
 
     public static HeadsetSettings FromText(string text)
     {
-        var parts = text.Split(',');
+        var pieces = text.Split(new[] { '|' }, 2);
+        var parts = pieces[0].Split(',');
         if (parts.Length != 2 && parts.Length != 3) throw new FormatException();
         return new HeadsetSettings
         {
             Sidetone = int.Parse(parts[0]), AutoOffMinutes = int.Parse(parts[1]),
-            Bands = parts.Length == 3 ? parts[2].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray() : null
+            Bands = parts.Length == 3 ? parts[2].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray() : null,
+            Lights = pieces.Length == 2 ? ZoneLighting.FromText(pieces[1], pieces[1].Split(';').Length) : null
         };
     }
 }
@@ -174,11 +182,19 @@ static class HeadsetProtocol
         // The equalizer refused persistence 1 (error 02) and took 2, as the G733's does (oma-logitech): it's written with 2 only.
         // RefusedDrag: it refused 0, so nothing is written while a band is dragged. Set by SetEqualizer on the device queue.
         public bool StoredOnly, RefusedDrag;
+        // The lights (0x8070), when the headset has them: each zone's effect ids and their indexes, with its location at
+        // ZoneLighting.Place; and the power-on settings it advertises (StartupEffect), null when it has none.
+        public List<Dictionary<int, int>> Zones;
+        public Dictionary<int, bool?> PowerOn;
     }
 
-    public static State Read(Hidpp hidpp, bool autoOff)
+    public static State Read(Hidpp hidpp, FoundDevice found, bool autoOff)
     {
         var state = new State();
+        if (found.Has(0x8070))
+            try { ReadLights(hidpp, found, state); }
+            catch (NotSupportedException) { }
+            catch (HidppError) { }
         try { state.Set.Sidetone = hidpp.Call(hidpp.FeatureIndex(0x8300), 0)[0]; state.HasSidetone = true; }
         catch (NotSupportedException) { }
         catch (HidppError) { }
@@ -246,6 +262,45 @@ static class HeadsetProtocol
     static void WriteBands(Hidpp hidpp, int persistence, int[] bands)
     {
         hidpp.Call(hidpp.FeatureIndex(0x8310), 3, new[] { (byte)persistence }.Concat(bands.Select(band => (byte)(sbyte)band)).ToArray());
+    }
+
+    // 0x8070 (docs/lighting-control.md; the G733's from its report, docs/reports/g733-0ab5.txt, and g733-control): fn 14
+    // `<zone> 00 00` reads what a zone runs (source 0), its effect index at 1 and the parameters at 2–11, when fn 0's extended
+    // capabilities have bit 0. A zone that won't say stays null: the headset's own lighting until one is picked.
+    static void ReadLights(Hidpp hidpp, FoundDevice found, State state)
+    {
+        bool monochrome;
+        var zones = ZoneLighting.Zones(hidpp, out monochrome);
+        if (zones.Count == 0) return;
+        byte feature = hidpp.FeatureIndex(0x8070);
+        bool readable = (hidpp.Call(feature, 0)[4] & 0x01) != 0;
+        var lights = new MouseLight[zones.Count];
+        for (int zone = 0; readable && zone < zones.Count; zone++)
+            try
+            {
+                var reply = hidpp.Call(feature, 0x0E, (byte)zone, 0, 0);
+                var listed = zones[zone].Where(effect => effect.Key != ZoneLighting.Place && effect.Value == reply[1]).ToList();
+                if (listed.Count == 0) continue;
+                var record = new byte[11];
+                record[0] = (byte)listed[0].Key;
+                Array.Copy(reply, 2, record, 1, 10);
+                lights[zone] = MouseProtocol.Decode(record);
+            }
+            catch (HidppError) { }
+        state.Zones = zones;
+        state.Set.Lights = lights;
+        try { state.PowerOn = StartupEffect.Read(hidpp, found); }
+        catch (HidppError) { }
+    }
+
+    // fn 3 `<zone> <effect index> <10 parameters> <persistence>`: 1 keeps it over a power cycle (g733-control sends it on a real
+    // G733), 0 is live only, sent while a slider is dragged, sparing the EEPROM.
+    public static void SetLight(Hidpp hidpp, State state, int zone, MouseLight light, bool keep)
+    {
+        int index;
+        if (!state.Zones[zone].TryGetValue(light.Effect, out index)) return;
+        hidpp.Call(hidpp.FeatureIndex(0x8070), 3,
+            new[] { (byte)zone, (byte)index }.Concat(ZoneLighting.Encode(light)).Concat(new[] { (byte)(keep ? 1 : 0) }).ToArray());
     }
 
     public static void SetSidetone(Hidpp hidpp, int level)

@@ -2217,16 +2217,17 @@ static class Traces
         }
     }
 
-    // The G733 (#31): its idle turn-off, and an equalizer that takes persistence 2 only, written once a band is let go.
+    // The G733 (#31): its idle turn-off, an equalizer that takes persistence 2 only, written once a band is let go, and its lights:
+    // every zone, a brightness dragged (persistence 0, then 1 once let go), the startup effect and a preset.
     static string G733()
     {
         var found = new FoundDevice
         {
             Key = "trace|g733", Name = "G733 Gaming Headset", Kind = "headset",
             Link = "LIGHTSPEED", Index = 0xFF, Path = @"\\?\hid#vid_046d&pid_0ab5&mi_03&col01",
-            Features = new[] { 0x0001, 0x0003, 0x0005, 0x8310, 0x8300, 0x1F20 }
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070, 0x8010, 0x8310, 0x8300, 0x1F20 }
         };
-        var headset = new FakeHeadset { StoredOnly = true };
+        var headset = new FakeHeadset { StoredOnly = true, Lights = true };
         using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
         {
             script.Pick("Turn off after", "60 min");
@@ -2234,6 +2235,29 @@ static class Traces
             script.Do("check the headset's bands", () => CheckWritten(headset, 2, 0, 0, 0, 0, 0, 1, 3, 4, 6, 6));
             script.Press("Flat");
             script.Do("check the bands are flat", () => CheckWritten(headset, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            script.Pick("Effect", "Static");
+            script.Press("Color FF2020");
+            script.Pick("Effect", "Breathe");
+            script.Press("Color 3080FF");
+            script.Drag("Brightness", 80, 60, 40);
+            script.Do("check the light is kept", () =>
+            {
+                if (headset.Slots[0] != 2 || headset.Slots[1] != 2 || headset.LightPersistence != 1 || headset.Parameters[1][6] != 40)
+                    throw new InvalidOperationException("the headset runs slots " + headset.Slots[0] + " and " + headset.Slots[1]
+                        + ", brightness " + headset.Parameters[0][6] + ", persistence " + headset.LightPersistence);
+            });
+            script.Press("Startup effect");
+            script.Do("check the startup effect is off", () => { if (headset.Startup) throw new InvalidOperationException("still on"); });
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Blue");
+            script.Press("Save");
+            script.Pick("Effect", "Off");
+            script.Press("Revert changes");
+            script.Do("check the preset lit the strips again", () =>
+            {
+                if (headset.Slots[1] != 2 || headset.Parameters[1][0] != 0x30 || headset.Parameters[1][1] != 0x80)
+                    throw new InvalidOperationException("the strips run slot " + headset.Slots[1]);
+            });
             return script.Text;
         }
     }

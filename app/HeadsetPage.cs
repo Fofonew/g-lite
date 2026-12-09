@@ -1,13 +1,19 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 
-// The headset, centred. Its battery shows under the device's name, so the picture doesn't repeat it.
+// The headset from the side, centred: the headband, its slider and the yoke over a round cup with a ring on it. Its battery shows
+// under the device's name, so the picture doesn't repeat it. On a headset with lights, the ring shows what they run (Breathe at its
+// brightest, Cycle at red), else it's unlit.
 class HeadsetPicture : DrawnControl
 {
+    public bool HasLights;
+    public MouseLight Light;
+
     public HeadsetPicture()
     {
         Cursor = Cursors.Default;
@@ -19,21 +25,40 @@ class HeadsetPicture : DrawnControl
     protected override void OnPaint(PaintEventArgs e)
     {
         var graphics = Begin(e);
-        float height = Height - 16 * DpiScale, width = height * 0.9f, y = 8 * DpiScale, x = (Width - width) / 2;
-        float cupW = width * 0.26f, cupH = height * 0.42f, cupY = y + height * 0.5f;
-        using (var band = new Pen(Theme.KeyOff, 9 * DpiScale) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            graphics.DrawArc(band, x + cupW / 2, y + 4 * DpiScale, width - cupW, height * 1.05f, 180, 180);
-        using (var boom = new Pen(Theme.KeyOff, 5 * DpiScale) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            graphics.DrawBezier(boom, x + cupW * 0.6f, cupY + cupH * 0.8f, x + cupW * 0.4f, y + height * 1.02f,
-                x + width * 0.28f, y + height * 0.98f, x + width * 0.4f, y + height * 0.96f);
-        foreach (var cupX in new[] { x, x + width - cupW })
+        float height = Height - 16 * DpiScale, top = 8 * DpiScale, middle = Width / 2f;
+        float radius = height * 0.26f, cupY = top + height - radius;
+        float bandW = height * 0.3f, sliderW = height * 0.36f, stemW = height * 0.05f;
+        Ui.Fill(graphics, new RectangleF(middle - bandW / 2, top, bandW, height * 0.42f), bandW * 0.25f, Theme.KeyOff, Theme.Border);
+        Ui.Fill(graphics, new RectangleF(middle - stemW / 2, top + height * 0.45f, stemW, height * 0.05f), 0, Theme.KeyOff, Theme.Border);
+        Ui.Fill(graphics, new RectangleF(middle - sliderW / 2, top + height * 0.38f, sliderW, height * 0.09f), height * 0.02f,
+            Theme.KeyOff, Theme.Border);
+        float yoke = radius * 1.14f;
+        using (var pen = new Pen(Theme.KeyOff, height * 0.035f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
         {
-            Ui.Fill(graphics, new RectangleF(cupX, cupY, cupW, cupH), cupW * 0.42f, Theme.KeyOff, Theme.Border);
-            Ui.Fill(graphics, new RectangleF(cupX + cupW * 0.22f, cupY + cupH * 0.16f, cupW * 0.56f, cupH * 0.68f),
-                cupW * 0.26f, Theme.PictureBackground, Theme.PictureBackground);
+            graphics.DrawArc(pen, middle - yoke, cupY - yoke, 2 * yoke, 2 * yoke, 180, 180);
+            // Down the sides, then in to the cup's pivots.
+            float pivotY = cupY + radius * 0.12f;
+            foreach (int side in new[] { -1, 1 })
+                graphics.DrawLines(pen, new[]
+                {
+                    new PointF(middle + side * yoke, cupY), new PointF(middle + side * yoke, pivotY), new PointF(middle + side * radius * 0.9f, pivotY)
+                });
         }
-        using (var brush = new SolidBrush(Theme.Accent))
-            graphics.FillEllipse(brush, x + width * 0.4f - 4 * DpiScale, y + height * 0.96f - 4 * DpiScale, 8 * DpiScale, 8 * DpiScale);
+        Ui.Fill(graphics, new RectangleF(middle - radius, cupY - radius, 2 * radius, 2 * radius), radius, Theme.KeyOff, Theme.Border);
+        float ring = radius * 0.5f;
+        var lit = HasLights ? Shown(Light) : Theme.KeyOff;
+        using (var pen = new Pen(lit == Theme.KeyOff ? Theme.Border : lit, height * 0.025f))
+            graphics.DrawEllipse(pen, middle - ring, cupY - ring, 2 * ring, 2 * ring);
+    }
+
+    // At its level over an unlit cup, as ZonesPage draws a zone.
+    static Color Shown(MouseLight light)
+    {
+        if (light == null) return Theme.KeyOff;
+        var color = ZoneLighting.ColorAt(light, 0, light.Effect == 0x0A ? light.Period / 2000.0 : 0);
+        int max = Math.Max(color.R, Math.Max(color.G, color.B));
+        return max == 0 ? Theme.KeyOff
+            : Ui.Mix(Theme.KeyOff, Color.FromArgb(color.R * 255 / max, color.G * 255 / max, color.B * 255 / max), max / 255.0);
     }
 }
 
@@ -54,13 +79,23 @@ class HeadsetPage : DevicePage
     readonly Slider sidetone;
     readonly Label sideValue;
     readonly FlatButton testButton, flatButton;
-    readonly Dropdown offBox;
-    // Sound, Power and the equalizer (experimental), in design units; rows the headset doesn't have go once it's read. The equalizer
-    // has a row for each band up to MaxBands, those past the headset's count left out, and shows only once read.
+    readonly Dropdown offBox, effects;
+    // Sound, Lighting, Power and the equalizer (experimental), in design units; rows the headset doesn't have go once it's read.
+    // Lighting and the equalizer show only once read; the equalizer has a row for each band up to MaxBands, those past the headset's
+    // count left out.
     readonly RowLayout rows;
-    readonly RoundedBox sound, power, equalizer;
-    readonly int sideRow, testRow;
-    readonly RowText sideText, testText, offText;
+    readonly RoundedBox sound, lighting, power, equalizer;
+    readonly int sideRow, testRow, colorRow, startupRow;
+    readonly RowText sideText, testText, offText, effectText, colorText, brightText, speedText;
+    readonly ColorRow colors;
+    readonly Slider bright, speed;
+    readonly Label brightValue, speedValue;
+    readonly Toggle startupToggle;
+    // The lights apply to every zone, as one: the effects listed are those every zone lists.
+    readonly List<byte> shownEffects = new List<byte>();
+    // Each zone's light last sent with persistence 1, kept over a power cycle; a slider dragged sends 0 (live only), then these once
+    // let go. Device queue only.
+    MouseLight[] keptLights;
     const int PictureHeight = 168, NotePadding = 14, MaxBands = 15;
     // The bands last written to the EEPROM too (persistence 1, or 2 on a StoredOnly headset); a drag writes RAM only, or nothing,
     // then these once let go. Device queue only.
@@ -83,7 +118,7 @@ class HeadsetPage : DevicePage
         Label heading;
         sound = rows.Section("Sound", out heading);
         sideRow = rows.Row(sound);
-        sideText = Rows.Row(sound, sideRow, "Sidetone", "While an app uses the microphone");
+        sideText = Rows.Row(sound, sideRow, "Sidetone", "");
         sidetone = Rows.Slider(sound, sideRow, "Sidetone", out sideValue);
         sidetone.Changed += (s, e) => { current.Sidetone = sidetone.Value; Changed(false); };
         testRow = rows.Row(sound);
@@ -96,6 +131,46 @@ class HeadsetPage : DevicePage
             if (DateTime.UtcNow > testEnd) { StopTest(); return; }
             microphone.RequeueBuffers();
         };
+
+        lighting = rows.Section("Lighting", out heading);
+        int effectRow = rows.Row(lighting);
+        effectText = Rows.Row(lighting, effectRow, "Effect", "");
+        effects = Rows.Dropdown(lighting, effectRow, "Effect");
+        effects.Picked += index =>
+        {
+            byte id = shownEffects[index];
+            var info = MouseProtocol.EffectById(id);
+            EditLight(edited =>
+            {
+                edited.Effect = id;
+                if (info.Speed && (edited.Period < info.MinPeriod || edited.Period > info.MaxPeriod)) edited.Period = info.DefaultPeriod;
+            }, true);
+        };
+        colorRow = rows.Row(lighting);
+        colorText = Rows.Row(lighting, colorRow, "Color", "");
+        colors = new ColorRow(lighting, Rows.Width - Rows.Inset - ColorRow.Widest, colorRow + (Ui.RowHeight - ColorRow.Size) / 2, true);
+        colors.Picked += color => EditLight(edited => edited.Color = color, true);
+        int brightRow = rows.Row(lighting);
+        brightText = Rows.Row(lighting, brightRow, "Brightness", "");
+        bright = Rows.Slider(lighting, brightRow, "Brightness", out brightValue);
+        bright.Changed += (s, e) => { int level = Math.Max(1, bright.Value); EditLight(edited => edited.Bright = level, false); };
+        bright.Released += (s, e) => { if (state != null) { debounce.Stop(); Send(); } };
+        int speedRow = rows.Row(lighting);
+        speedText = Rows.Row(lighting, speedRow, "Speed", "");
+        speed = Rows.Slider(lighting, speedRow, "Speed", out speedValue);
+        speed.Changed += (s, e) =>
+        {
+            var shown = Displayed();
+            var info = shown == null ? null : MouseProtocol.EffectById(shown.Effect);
+            if (info == null || !info.Speed) return;
+            int period = SpeedScale.Period(speed.Value, info.MinPeriod, info.MaxPeriod);
+            EditLight(edited => edited.Period = period, false);
+        };
+        speed.Released += (s, e) => { if (state != null) { debounce.Stop(); Send(); } };
+        startupRow = rows.Row(lighting);
+        Rows.Row(lighting, startupRow, "Startup effect", "");
+        startupToggle = Rows.Toggle(lighting, startupRow, "Startup effect");
+        startupToggle.Changed += () => SetStartup(startupToggle.Checked);
 
         power = rows.Section("Power", out heading);
         int offRow = rows.Row(power);
@@ -134,6 +209,46 @@ class HeadsetPage : DevicePage
         };
 
         RefreshControls();
+    }
+
+    MouseLight LightOf(int zone)
+    {
+        return zone < 0 || current.Lights == null || zone >= current.Lights.Length ? null : current.Lights[zone];
+    }
+
+    // The first zone's light, which an edit gives every zone.
+    MouseLight Displayed() { return LightOf(0); }
+
+    // A zone that doesn't list the effect keeps its light.
+    void EditLight(Action<MouseLight> change, bool now)
+    {
+        if (loading || state == null || state.Zones == null) return;
+        if (current.Lights == null) current.Lights = new MouseLight[state.Zones.Count];
+        var edited = (Displayed() ?? new MouseLight()).Clone();
+        change(edited);
+        for (int zone = 0; zone < state.Zones.Count; zone++)
+            if (state.Zones[zone].ContainsKey(edited.Effect)) current.Lights[zone] = edited.Clone();
+        Changed(now);
+    }
+
+    // Written to the headset at once, like the zones screen's.
+    void SetStartup(bool on)
+    {
+        var read = state;
+        if (loading || read == null || read.PowerOn == null || !read.PowerOn.ContainsKey(StartupEffect.Effect)
+            || StartupEffect.Shown(read.PowerOn, StartupEffect.Effect, found) == on) return;
+        LogUserAction("Startup effect " + (on ? "on" : "off"));
+        bool readable = read.PowerOn[StartupEffect.Effect] != null;
+        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, StartupEffect.Effect, on, readable), () =>
+        {
+            StartupEffect.Remember(StartupEffect.Effect, found, on);
+            if (read.PowerOn[StartupEffect.Effect] != null) read.PowerOn[StartupEffect.Effect] = on;
+            RefreshControls();
+        }, message =>
+        {
+            ShowStatus("The headset didn't take Startup effect: " + message, true);
+            RefreshControls();
+        });
     }
 
     static string OffText(int minutes) { return minutes == 0 ? "Never" : minutes + " min"; }
@@ -187,6 +302,14 @@ class HeadsetPage : DevicePage
 
     protected override string Current() { return current.ToText(); }
 
+    // A preset saved without lights matches whatever they run.
+    protected override bool Matches(string text)
+    {
+        var shown = current.Clone();
+        if (text.IndexOf('|') < 0) shown.Lights = null;
+        return shown.ToText() == text;
+    }
+
     // A preset's bands count only on a headset with as many; otherwise the bands stay as they are.
     protected override void ApplyPreset(string text)
     {
@@ -196,6 +319,13 @@ class HeadsetPage : DevicePage
         if (settings.Bands == null || current.Bands == null || settings.Bands.Length != current.Bands.Length)
             settings.Bands = current.Bands == null ? null : (int[])current.Bands.Clone();
         else settings.Bands = settings.Bands.Select(band => Math.Max(-range, Math.Min(range, band))).ToArray();
+        // Lights count the same way, each zone's only with an effect it lists.
+        if (settings.Lights == null || current.Lights == null || settings.Lights.Length != current.Lights.Length)
+            settings.Lights = current.Clone().Lights;
+        else
+            for (int zone = 0; zone < settings.Lights.Length; zone++)
+                if (settings.Lights[zone] == null || !state.Zones[zone].ContainsKey(settings.Lights[zone].Effect))
+                    settings.Lights[zone] = current.Lights[zone] == null ? null : current.Lights[zone].Clone();
         current = settings;
         Changed(true);
     }
@@ -218,6 +348,10 @@ class HeadsetPage : DevicePage
         // Before the headset is read every row shows but the equalizer's, whose bands it says.
         rows.ShowRow(sound, sideRow, !ready || hasSide);
         rows.ShowRow(sound, testRow, !ready || hasSide);
+        bool hasLights = ready && state.Zones != null;
+        rows.ShowSection(lighting, hasLights);
+        bool hasStartup = hasLights && state.PowerOn != null && state.PowerOn.ContainsKey(StartupEffect.Effect);
+        rows.ShowRow(lighting, startupRow, hasStartup);
         rows.ShowSection(power, !ready || hasOff);
         rows.ShowSection(equalizer, hasBands);
         for (int i = 0; i < MaxBands; i++) rows.ShowRow(equalizer, bandRows[i], i < bandCount);
@@ -251,7 +385,41 @@ class HeadsetPage : DevicePage
             bandSliders[i].Invalidate();
         }
         flatButton.Enabled = hasBands && current.Bands.Any(band => band != 0);
+        if (hasLights) RefreshLights(hasStartup);
+        picture.HasLights = hasLights;
+        picture.Light = Displayed();
+        picture.Invalidate();
         loading = false;
+    }
+
+    void RefreshLights(bool hasStartup)
+    {
+        var offered = state.Zones;
+        shownEffects.Clear();
+        shownEffects.AddRange(MouseProtocol.Effects.Select(info => info.Id).Where(id => offered.All(zone => zone.ContainsKey(id))));
+        var displayed = Displayed();
+        var effect = displayed == null ? null : MouseProtocol.EffectById(displayed.Effect);
+        effects.Items.Clear();
+        effects.Items.AddRange(shownEffects.Select(id => MouseProtocol.EffectById(id).Name));
+        effects.Index = displayed == null ? -1 : shownEffects.IndexOf(displayed.Effect);
+        effects.Invalidate();
+        effectText.Hint.Text = displayed == null ? "The headset's own lighting, until you pick one" : "";
+        bool known = effect != null, hasColor = known && effect.Color, hasSpeed = known && effect.Speed,
+            hasBrightness = known && displayed.Effect != 0x00;
+        colorText.Enable(hasColor);
+        colors.RefreshControls(known ? displayed.Color : 0xFFFFFF, hasColor);
+        brightText.Enable(hasBrightness);
+        bright.Enabled = hasBrightness;
+        if (!bright.Dragging) bright.Value = known ? displayed.Bright : 100;
+        brightValue.Text = hasBrightness ? Math.Max(1, bright.Value) + "%" : "";
+        bright.Invalidate();
+        speedText.Enable(hasSpeed);
+        speed.Enabled = hasSpeed;
+        if (hasSpeed && !speed.Dragging) speed.Value = SpeedScale.Percent(displayed.Period, effect.MinPeriod, effect.MaxPeriod);
+        speedValue.Text = hasSpeed ? speed.Value + "%" : "";
+        speed.Invalidate();
+        startupToggle.Checked = hasStartup && StartupEffect.Shown(state.PowerOn, StartupEffect.Effect, found);
+        startupToggle.Invalidate();
     }
 
     void Changed(bool now)
@@ -283,7 +451,7 @@ class HeadsetPage : DevicePage
     {
         var want = current.Clone();
         var deviceState = state;
-        bool held = bandSliders.Any(slider => slider.Dragging);
+        bool held = bandSliders.Any(slider => slider.Dragging), lightHeld = bright.Dragging || speed.Dragging;
         int startedAt = ++sequence;
         RunOnDevice(hidpp =>
         {
@@ -298,6 +466,17 @@ class HeadsetPage : DevicePage
                 HeadsetProtocol.SetEqualizer(hidpp, deviceState, want.Bands, !held);
                 if (!held) keptBands = (int[])want.Bands.Clone();
             }
+            if (deviceState.Zones != null && want.Lights != null)
+                for (int zone = 0; zone < want.Lights.Length && zone < deviceState.Zones.Count; zone++)
+                {
+                    var light = want.Lights[zone];
+                    if (light == null) continue;
+                    bool changed = sent == null || sent.Lights == null || !light.Same(sent.Lights[zone]);
+                    bool unkept = !lightHeld && (keptLights == null || !light.Same(keptLights[zone]));
+                    if (!changed && !unkept) continue;
+                    HeadsetProtocol.SetLight(hidpp, deviceState, zone, light, !lightHeld);
+                    if (!lightHeld && keptLights != null) keptLights[zone] = light.Clone();
+                }
             sent = want;
         }, () => { if (startedAt == sequence) ClearStatus(); });
     }
@@ -312,10 +491,11 @@ class HeadsetPage : DevicePage
         var previous = state;
         RunOnDevice(hidpp =>
         {
-            read = HeadsetProtocol.Read(hidpp, autoOff);
+            read = HeadsetProtocol.Read(hidpp, found, autoOff);
             // What the equalizer refused stays known after a reload, sparing a refused write each time.
             if (previous != null) { read.StoredOnly = previous.StoredOnly; read.RefusedDrag = previous.RefusedDrag; }
             keptBands = read.Set.Bands == null ? null : (int[])read.Set.Bands.Clone();
+            keptLights = read.Set.Lights == null ? null : read.Set.Clone().Lights;
         }, () =>
         {
             state = read;

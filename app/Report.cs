@@ -51,7 +51,7 @@ static class Report
         { 0x8040, new[] { 0, 1 } },
         { 0x8060, new[] { 0, 1 } },
         { 0x8061, new[] { 0, 1, 2 } },
-        { 0x8070, new[] { 0, 1, 2, 4 } },
+        { 0x8070, new[] { 0, 1, 2, 4, 14 } },
         { 0x8071, new[] { 0 } },
         { 0x8081, new[] { 0 } },
         { 0x8100, new[] { 0, 2, 4, 5, 0xB } },
@@ -527,6 +527,8 @@ static class Report
                         var zone = reader.Show("zone " + zoneIndex, id, 1, (byte)zoneIndex, 0xFF, 0);
                         for (int effect = 0; zone != null && effect < Math.Min((int)zone[3], 32); effect++)
                             reader.Show("zone " + zoneIndex + " effect " + effect, id, 2, (byte)zoneIndex, (byte)effect, 0xFF, 0);
+                        // fn 14 reads what the zone runs (source 0) when the extended capabilities have bit 0 (docs/lighting-control.md).
+                        if (zone != null && (info[4] & 0x01) != 0) reader.Show("zone " + zoneIndex + " now", id, 14, (byte)zoneIndex, 0, 0);
                     }
                     if (info != null)
                         foreach (int setting in Advertised(info[1] << 8 | info[2]))

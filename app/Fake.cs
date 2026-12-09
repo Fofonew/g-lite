@@ -1543,13 +1543,27 @@ class FakeHeadset : Hidpp
     // The G733's equalizer, which refuses persistence 0 and 1 (oma-logitech).
     public bool StoredOnly;
     static readonly int[] Frequencies = { 32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
+    // The G733's lights (0x8070 at index 4, with Lights), from its report: zone 0 the logo (location FF 02), 1 the strips (FF 01),
+    // each with Off, Static, Breathe and Cycle as these fn 2 replies, fn 14 readable, the startup effect on. Each zone runs Cycle at
+    // first; Slots and Parameters are what fn 3 set, LightPersistence its last byte.
+    public bool Lights;
+    public int[] Slots = { 3, 3 };
+    public byte[][] Parameters = { new byte[] { 0, 0, 0, 0, 0, 0x27, 0x10, 100, 0, 0 }, new byte[] { 0, 0, 0, 0, 0, 0x27, 0x10, 100, 0, 0 } };
+    public int LightPersistence = -1;
+    public bool Startup = true;
+    static readonly byte[][] Effects =
+    {
+        new byte[] { 0x00, 0x00, 0x00, 0x00 }, new byte[] { 0x00, 0x01, 0x00, 0x01 },
+        new byte[] { 0x00, 0x0A, 0xC1, 0x15, 0x00, 0x04 }, new byte[] { 0x00, 0x03, 0xC0, 0x05, 0x00, 0x06 }
+    };
 
     public FakeHeadset() : base(false) { }
 
-    // The demo's G733 by its USB id: an equalizer that refuses persistence 0 and 1.
+    // The demo's G733 by its USB id: an equalizer that refuses persistence 0 and 1, and lights.
     public static FakeHeadset For(FoundDevice found)
     {
-        return new FakeHeadset { StoredOnly = found.Path != null && found.Path.IndexOf("pid_0ab5", StringComparison.OrdinalIgnoreCase) >= 0 };
+        bool g733 = found.Path != null && found.Path.IndexOf("pid_0ab5", StringComparison.OrdinalIgnoreCase) >= 0;
+        return new FakeHeadset { StoredOnly = g733, Lights = g733 };
     }
 
     public override void Dispose() { }
@@ -1561,7 +1575,31 @@ class FakeHeadset : Hidpp
         if (featureIndex == 0)
         {
             int id = parameters[0] << 8 | parameters[1];
-            reply[0] = (byte)(id == 0x8300 ? 1 : id == 0x1F20 ? 2 : id == 0x8310 ? 3 : 0);
+            reply[0] = (byte)(id == 0x8300 ? 1 : id == 0x1F20 ? 2 : id == 0x8310 ? 3 : id == 0x8070 && Lights ? 4 : 0);
+        }
+        else if (featureIndex == 4)
+        {
+            int zone = parameters.Length > 0 ? parameters[0] : 0;
+            if (fn != 0 && fn != 4 && fn != 5 && zone > 1) throw new HidppError(2, "invalid argument");
+            if (fn == 0) { reply[0] = 2; reply[2] = 0x01; reply[4] = 0x03; }
+            if (fn == 1) { reply[0] = (byte)zone; reply[1] = 0xFF; reply[2] = (byte)(zone == 0 ? 2 : 1); reply[3] = 4; }
+            if (fn == 2)
+            {
+                if (parameters[1] > 3) throw new HidppError(2, "invalid argument");
+                reply[0] = (byte)zone;
+                reply[1] = parameters[1];
+                Array.Copy(Effects[parameters[1]], 0, reply, 2, Effects[parameters[1]].Length);
+            }
+            if (fn == 3)
+            {
+                if (parameters[1] > 3) throw new HidppError(2, "invalid argument");
+                Slots[zone] = parameters[1];
+                Parameters[zone] = parameters.Skip(2).Take(10).ToArray();
+                LightPersistence = parameters[12];
+            }
+            if (fn == 14) { reply[0] = (byte)zone; reply[1] = (byte)Slots[zone]; Array.Copy(Parameters[zone], 0, reply, 2, 10); }
+            if (fn == 4) { reply[0] = parameters[0]; reply[1] = parameters[1]; reply[2] = (byte)(Startup ? 1 : 2); }
+            if (fn == 5) Startup = parameters[2] == 1;
         }
         else if (featureIndex == 3)
         {
@@ -2089,7 +2127,7 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g733", Name = "G733 Gaming Headset", Kind = "headset",
                 Link = "LIGHTSPEED", Index = 0xFF, Battery = 98, BatteryFromVoltage = true, Millivolts = 4089,
                 Path = @"\\?\hid#vid_046d&pid_0ab5&mi_03&col01", Models = "USB 0AB5", Firmware = "U1 37.00, build 0131",
-                Features = new[] { 0x0001, 0x0003, 0x0005, 0x8310, 0x8300, 0x1F20 } },
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x8070, 0x8010, 0x8310, 0x8300, 0x1F20 } },
         };
         return Few ? all.Where(device => FewKeys.Contains(device.Key)).ToList() : all;
     }

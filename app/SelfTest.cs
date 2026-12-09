@@ -303,7 +303,7 @@ static class SelfTest
             "a format 7 mouse (the DEX) lists its profiles, but none when the one running reads as off, the byte meaning something else");
 
         var headset = new FakeHeadset();
-        var headsetState = HeadsetProtocol.Read(headset, true);
+        var headsetState = HeadsetProtocol.Read(headset, new FoundDevice { Name = "PRO X Wireless Gaming Headset" }, true);
         Check(headsetState.HasSidetone && headsetState.HasOff && headsetState.Set.Sidetone == 30 && headsetState.Set.AutoOffMinutes == 30
             && headsetState.Millivolts == 3926 && !headsetState.Charging, "headset sidetone, auto-off and battery are read");
         HeadsetProtocol.SetSidetone(headset, 55);
@@ -311,6 +311,22 @@ static class SelfTest
         Check(headset.Sidetone == 55 && headset.AutoOffMinutes == 10, "headset sidetone and auto-off are set");
         var headsetRoundTrip = HeadsetSettings.FromText(new HeadsetSettings { Sidetone = 20, AutoOffMinutes = 15 }.ToText());
         Check(headsetRoundTrip.Sidetone == 20 && headsetRoundTrip.AutoOffMinutes == 15, "a headset profile round-trips through text");
+        var g733 = new FakeHeadset { Lights = true };
+        var g733State = HeadsetProtocol.Read(g733, new FoundDevice { Name = "G733 Gaming Headset", Features = new[] { 0x8070 } }, false);
+        Check(g733State.Zones.Count == 2 && (g733State.Zones[0][ZoneLighting.Place] & 0xFF) == 2 && g733State.Set.Lights.Length == 2
+            && g733State.Set.Lights.All(light => light.Effect == 0x03 && light.Period == 10000 && light.Bright == 100)
+            && g733State.PowerOn[StartupEffect.Effect] == true, "a G733's zones, what they run (fn 14) and its startup effect are read");
+        HeadsetProtocol.SetLight(g733, g733State, 1, new MouseLight { Effect = 0x0A, Color = 0x3080FF, Period = 4000, Bright = 50 }, true);
+        Check(g733.Slots[1] == 2 && g733.LightPersistence == 1
+            && g733.Parameters[1].SequenceEqual(new byte[] { 0x30, 0x80, 0xFF, 0x0F, 0xA0, 0, 50, 0, 0, 0 }),
+            "a headset zone's Breathe goes as g733-control encodes it, with persistence 1");
+        var lightsRoundTrip = HeadsetSettings.FromText(new HeadsetSettings
+        {
+            Sidetone = 20, AutoOffMinutes = 15, Lights = new[] { new MouseLight { Effect = 0x01, Color = 0xFF2020 }, null }
+        }.ToText());
+        Check(lightsRoundTrip.Bands == null && lightsRoundTrip.Lights.Length == 2 && lightsRoundTrip.Lights[0].Color == 0xFF2020
+            && lightsRoundTrip.Lights[1] == null && HeadsetSettings.FromText("20,15,0 1").Lights == null,
+            "a headset profile's lights round-trip through text, and older ones have none");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.SettingsKey == "gprowireless", "profile names for a device");
         var layout = KeyLayout.Load("g515-tkl.json");
         Check(layout.Name == "G515 LIGHTSPEED TKL" && layout.Rows.Length == 9 && layout.Rows[8].EndsWith("→"), "keyboard model loads");

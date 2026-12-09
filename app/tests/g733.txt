@@ -1,4 +1,20 @@
 open
+  8070 fn0
+  8070 fn1  00 FF
+  8070 fn2  00 00 FF
+  8070 fn2  00 01 FF
+  8070 fn2  00 02 FF
+  8070 fn2  00 03 FF
+  8070 fn1  01 FF
+  8070 fn2  01 00 FF
+  8070 fn2  01 01 FF
+  8070 fn2  01 02 FF
+  8070 fn2  01 03 FF
+  8070 fn0
+  8070 fnE
+  8070 fnE  01
+  8070 fn0
+  8070 fn4  00 01
   8300 fn0
   1F20 fn0
   8310 fn0
@@ -6,25 +22,82 @@ open
   8310 fn1  07
   8310 fn2
   1F20 fn1
-  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=30 min 32 Hz=12 [Revert (off)] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=17 8 kHz=18 16 kHz=18 [Flat]
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert (off)] Turn off after=30 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=17 8 kHz=18 16 kHz=18 [Flat]
 pick Turn off after 60 min
   1F20 fn2  3C
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=17 8 kHz=18 16 kHz=18 [Flat]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=17 8 kHz=18 16 kHz=18 [Flat]
 press 4 kHz
   8310 fn3  00 00 00 00 00 00 01 03 00 06 06
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=12 8 kHz=18 16 kHz=18 [Flat]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=12 8 kHz=18 16 kHz=18 [Flat]
 drag 4 kHz
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=14 8 kHz=18 16 kHz=18 [Flat]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=14 8 kHz=18 16 kHz=18 [Flat]
 drag 4 kHz
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=16 8 kHz=18 16 kHz=18 [Flat]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=16 8 kHz=18 16 kHz=18 [Flat]
 let go of 4 kHz
   8310 fn3  01 00 00 00 00 00 01 03 04 06 06
   8310 fn3  02 00 00 00 00 00 01 03 04 06 06
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=16 8 kHz=18 16 kHz=18 [Flat]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=16 8 kHz=18 16 kHz=18 [Flat]
 check the headset's bands
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=16 8 kHz=18 16 kHz=18 [Flat]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=13 2 kHz=15 4 kHz=16 8 kHz=18 16 kHz=18 [Flat]
 press Flat
   8310 fn3  02
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
 check the bands are flat
-  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Turn off after=60 min 32 Hz=12 [Revert] 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Cycle Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+pick Effect Static
+  8070 fn3  00 01 FF FF FF 00 00 00 00 00 00 00 01
+  8070 fn3  01 01 FF FF FF 00 00 00 00 00 00 00 01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Static <Color FFFFFF> Brightness=100 Speed=53 (off) Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+press Color FF2020
+  8070 fn3  00 01 FF 20 20 00 00 00 00 00 00 00 01
+  8070 fn3  01 01 FF 20 20 00 00 00 00 00 00 00 01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Static <Color FF2020> Brightness=100 Speed=53 (off) Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+pick Effect Breathe
+  8070 fn3  00 02 FF 20 20 27 10 00 64 00 00 00 01
+  8070 fn3  01 02 FF 20 20 27 10 00 64 00 00 00 01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color FF2020> Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+press Color 3080FF
+  8070 fn3  00 02 30 80 FF 27 10 00 64 00 00 00 01
+  8070 fn3  01 02 30 80 FF 27 10 00 64 00 00 00 01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=100 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+press Brightness
+  8070 fn3  00 02 30 80 FF 27 10 00 50
+  8070 fn3  01 02 30 80 FF 27 10 00 50
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=80 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+drag Brightness
+  8070 fn3  00 02 30 80 FF 27 10 00 3C
+  8070 fn3  01 02 30 80 FF 27 10 00 3C
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=60 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+drag Brightness
+  8070 fn3  00 02 30 80 FF 27 10 00 28
+  8070 fn3  01 02 30 80 FF 27 10 00 28
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+let go of Brightness
+  8070 fn3  00 02 30 80 FF 27 10 00 28 00 00 00 01
+  8070 fn3  01 02 30 80 FF 27 10 00 28 00 00 00 01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+check the light is kept
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=on [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+press Startup effect
+  8070 fn0
+  8070 fn5  00 01 02
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=off [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+check the startup effect is off
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=off [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Applied to the headset" [Report] [Save] [Cancel] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=off [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+type Blue
+  = status "Applied to the headset" [Report] [Save] [Cancel] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=off [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+press Save
+  = status "Saved the preset Blue" [Report] G-Lite preset=Blue [Update (off)] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=off [Revert (off)] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+pick Effect Off
+  8070 fn3  00 00 00 00 00 00 00 00 00 00 00 00 01
+  8070 fn3  01 00 00 00 00 00 00 00 00 00 00 00 01
+  = status "Applied to the headset" [Report] G-Lite preset=Blue • [Update] […] Sidetone=30 [Test] Effect=Off Brightness=40 (off) Speed=53 (off) Startup effect=off [Revert] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+press Revert changes
+  8070 fn3  00 02 30 80 FF 27 10 00 28 00 00 00 01
+  8070 fn3  01 02 30 80 FF 27 10 00 28 00 00 00 01
+  = status "Applied to the headset" [Report] G-Lite preset=Blue [Update (off)] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=off [Revert (off)] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
+check the preset lit the strips again
+  = status "Applied to the headset" [Report] G-Lite preset=Blue [Update (off)] […] Sidetone=30 [Test] Effect=Breathe <Color 3080FF> Brightness=40 Speed=53 Startup effect=off [Revert (off)] Turn off after=60 min 32 Hz=12 64 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12 1 kHz=12 2 kHz=12 4 kHz=12 8 kHz=12 16 kHz=12 [Flat (off)]
