@@ -61,6 +61,9 @@ class MouseSettings
     // Seconds idle before the mouse sleeps and turns off, as its profile holds them (MouseProtocol.DefaultTimeout for its own);
     // -1 leaves them. Not in presets.
     public int Sleep = -1, PowerOff = -1;
+    // The stage a DPI shift button switches to while held (MouseProtocol.State.ShiftStage), or on the G300 and G600 the DPI it
+    // switches to, 0 off (State.ShiftDpi); -1 on a mouse without it.
+    public int ShiftStage = -1, ShiftDpi = -1;
     public MouseLight Light;
     public byte[][] Buttons;
     // The SUPERSTRIKE's left and right click, as MouseProtocol.State.AnalogButtons; null on other mice. Not in presets.
@@ -70,7 +73,7 @@ class MouseSettings
     {
         return new MouseSettings
         {
-            Dpi = Dpi, Rate = Rate, Stage = Stage, Sleep = Sleep, PowerOff = PowerOff,
+            Dpi = Dpi, Rate = Rate, Stage = Stage, Sleep = Sleep, PowerOff = PowerOff, ShiftStage = ShiftStage, ShiftDpi = ShiftDpi,
             StageDpis = StageDpis == null ? null : (int[])StageDpis.Clone(),
             Light = Light == null ? null : Light.Clone(),
             Buttons = Bindings.Copy(Buttons), AnalogButtons = Bindings.Copy(AnalogButtons)
@@ -83,8 +86,8 @@ class MouseSettings
         return StageDpis != null && stage >= 0 && stage < StageDpis.Length && StageDpis[stage] > 0 ? StageDpis[stage] : saved;
     }
 
-    // Each LED's colours (MouseLight.Leds) after the buttons, then the stages' DPIs and the picked stage; a field left empty when
-    // there's none, and left out at the end, so older text stays the same.
+    // Each LED's colours (MouseLight.Leds) after the buttons, then the stages' DPIs, the picked stage, the DPI shift stage and the
+    // DPI shift's DPI; a field left empty when there's none, and left out at the end, so older text stays the same.
     public string ToText()
     {
         var light = Light ?? new MouseLight();
@@ -93,6 +96,8 @@ class MouseSettings
         fields.Add(light.Leds == null ? "" : MouseLight.LedsText(light.Leds));
         fields.Add(StageDpis == null ? "" : string.Join(" ", StageDpis));
         fields.Add(StageDpis == null ? "" : Stage.ToString());
+        fields.Add(ShiftStage < 0 ? "" : ShiftStage.ToString());
+        fields.Add(ShiftDpi < 0 ? "" : ShiftDpi.ToString());
         while (fields.Count > 1 && fields[fields.Count - 1] == "") fields.RemoveAt(fields.Count - 1);
         return string.Join(",", fields);
     }
@@ -118,6 +123,8 @@ class MouseSettings
                 : null,
             StageDpis = parts.Length > 8 && parts[8].Length > 0 ? parts[8].Split(' ').Select(int.Parse).ToArray() : null,
             Stage = parts.Length > 9 && parts[9].Length > 0 ? int.Parse(parts[9]) : -1,
+            ShiftStage = parts.Length > 10 && parts[10].Length > 0 ? int.Parse(parts[10]) : -1,
+            ShiftDpi = parts.Length > 11 && parts[11].Length > 0 ? int.Parse(parts[11]) : -1,
         };
     }
 }

@@ -4,7 +4,7 @@ The larger pieces have their own plans:
 
 - [G502-plan.md](G502-plan.md): what each G502 still lacks (button names, the G-shift layer, the G502 X PLUS's lighting, format 10, macros).
 - [G815-plan.md](G815-plan.md): the G815's onboard profiles, following M1 to M3, G1 to G5 bindings and macros (most of it for the G915 too).
-- [dpi-shift.md](dpi-shift.md): the stage a DPI shift button switches to, in the profile.
+- [dpi-shift.md](dpi-shift.md): the stage a DPI shift button switches to, in the profile. Built and tried on a G Pro Wireless; a trace and formats 6 to 8 left.
 - [g-shift.md](g-shift.md): the G-shift layer on mice, the G815 and G915, and in software on the G510 and G19.
 - [readability-plan.md](readability-plan.md): the code's readability.
 
@@ -37,7 +37,6 @@ Items 3 and 4 need reports more than code: ask for them in [#11](https://github.
 - Dim lights after and Lights off after (0x1C and 0x1E) are shown only on a mouse with a battery whose factory profile sets them: a wired mouse with lighting may have them too. On a G705 the lights dimmed and went off at the times saved, and the mouse slept as they went off.
 - The G705's Color wave in G HUB isn't in its 0x8071 list (00, 01, 0A, 15): G-Lite could draw it over the four 0x8081 LEDs, live only, if that's how G HUB does it.
 - Two-colour lighting on the 0x8071 mice that list effect 0x18 (the G305 X SUPERLIGHT): its factory light, `18 3F E1 FF FE AB FD 1B 58 64`, colour 1 at 0–2, colour 2 at 3–5, period at 6–7, intensity at 8 (OMM's smooth star breathing; OpenGMice's Dual colour). Its power-save copy is 0x19 (OMM's smooth wave, OpenGMice's Glow): one colour, the period and intensity at the same place. Today the screen shows no effect for these, and keeps them unless another is picked. Needs a second colour row.
-- DPI shift ([dpi-shift.md](dpi-shift.md)): pick which stage a DPI shift button switches to while held, as G HUB's Assign DPI Shift does (a mark beside the stage, as for the default one). On formats 1 to 5 it's byte 2 of the profile, the shift stage (docs/G502.md); the button action, `90 07`, is in the Bindings list already. Formats 6 to 8 keep it at byte 3 (lomm-web and OpenGMice, which wrote format 7 on a G305 X), and the G600 and G300 have theirs elsewhere (G600 byte 12, the DPI × 50; G300 byte 7).
 
 ## Mice and keyboards
 

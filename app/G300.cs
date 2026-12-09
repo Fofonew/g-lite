@@ -14,6 +14,8 @@ class G300Mouse : IMouse
     public const int ProfileCount = 3, ReportLength = 35, ButtonCount = 9;
     const int LightAt = 1, RateAt = 2, LevelsAt = 3, LevelCount = 4, ButtonsAt = 8, ButtonLength = 3, DpiUnit = 250, MaxUnits = 10,
         DefaultFlag = 0x80;
+    // The DPI shift: its DPI / 250 in the low nibble, off when 0x40 is set or the nibble is 0 (PeriHub's g300.rs, MIT).
+    const int ShiftAt = 7, ShiftOff = 0x40;
     // By rate code: 00 is 1000 Hz.
     static readonly int[] RateByCode = { 1000, 125, 250, 500 };
 
@@ -57,7 +59,10 @@ class G300Mouse : IMouse
             Buttons = Enumerable.Range(0, ButtonCount).Select(i => Binding(report, ButtonsAt + ButtonLength * i)).ToArray(),
             Light = Light(report[LightAt]),
             Effects = OffAndStatic,
+            ShiftDpi = ShiftDpiOf(report),
         };
+        state.ShiftDpis = Enumerable.Range(1, MaxUnits).Select(i => i * DpiUnit).Concat(new[] { state.ShiftDpi })
+            .Where(dpi => dpi > 0).Distinct().OrderBy(dpi => dpi).ToArray();
         state.Zones[0] = new Dictionary<int, int>();
         return state;
     }
@@ -66,6 +71,12 @@ class G300Mouse : IMouse
     {
         for (int i = 0; i < LevelCount; i++) if ((report[LevelsAt + i] & DefaultFlag) != 0) return i;
         return 0;
+    }
+
+    static int ShiftDpiOf(byte[] report)
+    {
+        int shift = report[ShiftAt];
+        return (shift & ShiftOff) != 0 ? 0 : (shift & 0x0F) * DpiUnit;
     }
 
     static MouseLight Light(byte bits)
@@ -134,8 +145,8 @@ class G300Mouse : IMouse
     };
 
     // The profile with what's wanted: the stage's DPI, that stage as the default (the one used after a profile change), the rate,
-    // the colour and buttons 3 to 9. The left and right buttons keep theirs, as in LGS and PeriHub. The light byte's other bits and
-    // the DPI shift stay as read, and so does a button whose binding didn't change.
+    // the colour, the DPI shift and buttons 3 to 9. The left and right buttons keep theirs, as in LGS and PeriHub. The light byte's
+    // other bits stay as read, and so does a button whose binding didn't change.
     public static byte[] Build(byte[] old, MouseSettings want)
     {
         var built = (byte[])old.Clone();
@@ -159,6 +170,15 @@ class G300Mouse : IMouse
             built[RateAt] = (byte)code;
         }
         if (want.Light != null) built[LightAt] = (byte)(built[LightAt] & ~7 | ColorBits(want.Light));
+        // Off keeps the DPI, as LGS and PeriHub do; the byte's other bits stay as read.
+        if (want.ShiftDpi >= 0 && want.ShiftDpi != ShiftDpiOf(old))
+        {
+            int units = want.ShiftDpi / DpiUnit;
+            if (want.ShiftDpi == 0) built[ShiftAt] = (byte)(old[ShiftAt] | ShiftOff);
+            else if (units < 1 || units > MaxUnits || units * DpiUnit != want.ShiftDpi)
+                throw new RefusedException("The G300's DPI shift takes 250 to 2500 DPI in steps of 250");
+            else built[ShiftAt] = (byte)(old[ShiftAt] & ~(ShiftOff | 0x0F) | units);
+        }
         if (want.Buttons != null)
             for (int i = 0; i < Math.Min(ButtonCount, want.Buttons.Length); i++)
             {

@@ -65,6 +65,76 @@ static class SelfTest
             "a save writes the profile, the directory with its CRC32s, keeps the idle times and runs the profile");
     }
 
+    // The DPI shift (docs/dpi-shift.md): a stage index at byte 2 (formats 1 to 5) or 3 (6 to 8), a DPI on the G300 and G600.
+    static void CheckDpiShift(byte[] classicProfile, byte[] g300Report, byte[] g600Report)
+    {
+        Func<FakeMouse, int, byte, int> shiftRead = (mouse, at, stage) =>
+        {
+            mouse.Sectors[1][at] = stage;
+            MouseProtocol.WriteChecksum(mouse.Sectors[1]);
+            return MouseProtocol.Read(mouse).ShiftStage;
+        };
+        var noShift = FakeMouse.G502XPlus();
+        noShift.Info = "01050105020B1000FF0604";
+        Check(shiftRead(FakeMouse.G502XPlus(), MouseProtocol.ShiftStageAt, 1) == 1
+            && shiftRead(FakeMouse.ProX2(), MouseProtocol.WideShiftStageAt, 2) == 2
+            && shiftRead(FakeMouse.G502XPlus(), MouseProtocol.ShiftStageAt, 7) == -1
+            && shiftRead(noShift, MouseProtocol.ShiftStageAt, 1) == -1,
+            "the DPI shift stage reads from byte 2 on formats 1 to 5 and 3 on 6 to 8; not when it isn't a stage or fn 0 byte 9 says "
+                + "the mouse has no DPI shift");
+
+        int defaultStage = classicProfile[MouseProtocol.DefaultStageAt];
+        Func<int, MouseSettings> classicWant = shiftStage => new MouseSettings
+        {
+            Dpi = MouseProtocol.StagesOf(classicProfile)[defaultStage], Stage = defaultStage, ShiftStage = shiftStage
+        };
+        // A stage other than the one the profile holds, so the save changes the byte.
+        int classicShift = classicProfile[MouseProtocol.ShiftStageAt] == 3 ? 2 : 3;
+        var wideProfile = FakeMouse.ProX2().Sectors[1];
+        int wideShift = wideProfile[MouseProtocol.WideShiftStageAt] == 3 ? 2 : 3;
+        var classicShifted = MouseProtocol.Build(classicProfile, classicWant(classicShift), 0);
+        var classicKept = MouseProtocol.Build(classicProfile, classicWant(-1), 0);
+        var wideShifted = MouseProtocol.BuildWide(wideProfile, new MouseSettings { Dpi = 800, Stage = 1, ShiftStage = wideShift }, false);
+        var wideKept = MouseProtocol.BuildWide(wideProfile, new MouseSettings { Dpi = 800, Stage = 1 }, false);
+        Func<byte[], byte[], int, bool> onlyAt = (built, kept, at) => built[at] != kept[at] && MouseProtocol.Valid(built)
+            && Enumerable.Range(0, built.Length - 2).All(i => i == at || built[i] == kept[i]);
+        Check(classicShifted[MouseProtocol.ShiftStageAt] == classicShift && onlyAt(classicShifted, classicKept, MouseProtocol.ShiftStageAt)
+            && classicKept[MouseProtocol.ShiftStageAt] == classicProfile[MouseProtocol.ShiftStageAt]
+            && wideShifted[MouseProtocol.WideShiftStageAt] == wideShift && onlyAt(wideShifted, wideKept, MouseProtocol.WideShiftStageAt)
+            && wideKept[MouseProtocol.WideShiftStageAt] == wideProfile[MouseProtocol.WideShiftStageAt],
+            "a save writes the DPI shift stage at byte 2 (formats 1 to 5) or 3 (6 to 8) and nothing else for it; none leaves it");
+
+        var g300 = G300Mouse.Decode(g300Report);
+        Func<int, MouseSettings> g300Want = shiftDpi => new MouseSettings
+        {
+            Dpi = g300.Dpi, Stage = g300.Stage, Rate = g300.Rate, Light = g300.Light, Buttons = g300.Buttons, ShiftDpi = shiftDpi
+        };
+        var g300Off = G300Mouse.Build(g300Report, g300Want(0));
+        var g300Changed = G300Mouse.Build(g300Report, g300Want(2500));
+        var g300Back = G300Mouse.Build(g300Off, g300Want(1000));
+        Check(g300.ShiftDpi == 1000 && g300.ShiftDpis.First() == 250 && g300.ShiftDpis.Last() == 2500
+            && G300Mouse.Decode(new FakeG300().Profiles[0]).ShiftDpi == 0
+            && g300Off[7] == 0x44 && g300Changed[7] == 0x0A && g300Back[7] == 0x04
+            && G300Mouse.Build(g300Report, g300Want(1000)).SequenceEqual(g300Report)
+            && g300Off.Where((value, i) => i != 7).SequenceEqual(g300Report.Where((value, i) => i != 7))
+            && Refused(() => G300Mouse.Build(g300Report, g300Want(1100))),
+            "G300: the DPI shift reads from byte 7 (DPI / 250, 0x40 off); off sets 0x40 and keeps the DPI, a DPI clears it; one off "
+                + "its 250 steps is refused");
+
+        var g600 = G600Mouse.Decode(g600Report, 3);
+        Check(g600.ShiftDpi == g600Report[12] * 50 && G600Mouse.Decode(new byte[G600Mouse.ReportLength], 0).ShiftDpi == 0
+            && g600.ShiftDpis.First() == 200 && g600.ShiftDpis.Last() == 8200,
+            "G600: the DPI shift reads from byte 12, × 50, 0 off");
+
+        var stageText = new MouseSettings { Dpi = 1000, ShiftStage = 2 }.ToText();
+        var dpiText = new MouseSettings { Dpi = 1000, ShiftDpi = 0 }.ToText();
+        Check(stageText == "1000,1,FFFFFF,5000,100,0,,,,,2" && MouseSettings.FromText(stageText).ShiftStage == 2
+            && MouseSettings.FromText(stageText).ShiftDpi == -1
+            && dpiText == "1000,1,FFFFFF,5000,100,0,,,,,,0" && MouseSettings.FromText(dpiText).ShiftDpi == 0
+            && MouseSettings.FromText("1200,10,30D050,3000,70,0").ShiftStage == -1,
+            "a preset keeps the DPI shift stage and DPI after the picked stage; one without them reads none");
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -1131,6 +1201,7 @@ static class SelfTest
             && new MouseSettings { StageDpis = new[] { 0, 900 } }.StageDpi(1, 800) == 900,
             "a preset keeps every stage's DPI and the picked stage after the other fields; one without them reads as before and writes "
                 + "the same text; a stage at 0 (not edited, as a save passes it) is the saved one");
+        CheckDpiShift(superlightBefore, g300Report, g600Report);
         var g9xDirectory = G9xRegisters.Read(new FakeG9x(), G9xModel.G9x);
         g9xDirectory.Sector = 1;
         bool g9xRefused = false;

@@ -133,8 +133,8 @@ class MousePage : DevicePage
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
     readonly RoundedBox sensitivity, clicks, lighting, power, buttonsBox;
-    readonly int stageRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow, shutdownRow;
-    readonly RowText stageText, rateText, effectText, colorText, brightText, speedText, sleepText, powerOffText;
+    readonly int stageRow, shiftRow, shiftDpiRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow, shutdownRow;
+    readonly RowText stageText, shiftText, shiftDpiText, rateText, effectText, colorText, brightText, speedText, sleepText, powerOffText;
     // The SUPERSTRIKE's left and right click (State.AnalogButtons): which the rows set, 0 both, 1 left, 2 right, and a row per setting.
     int clickTarget;
     readonly SegmentedPicker clickButtons, actuations, rapidTriggers, haptics;
@@ -153,8 +153,8 @@ class MousePage : DevicePage
     // The profile whose edits a save found the mouse taken for (TakenSinceRead), else -1.
     int editsSector = -1;
 
-    readonly Label speedValue, brightValue, dpiValue;
-    readonly SegmentedPicker stages, rates, profilePicker, ledPicker;
+    readonly Label speedValue, brightValue, dpiValue, shiftDpiValue;
+    readonly SegmentedPicker stages, shiftStages, rates, profilePicker, ledPicker;
     // Each LED: the LED the colour row edits, by its place in the state's Leds.
     int pickedLed;
     readonly Dropdown effects, sleeps, powerOffs;
@@ -163,7 +163,7 @@ class MousePage : DevicePage
     static readonly int[] SleepTimes = { MouseProtocol.DefaultTimeout, 30, 60, 120, 300, 600, 900, 1800 },
         PowerOffTimes = { MouseProtocol.DefaultTimeout, 300, 600, 1800, 3600, 7200, 14400 };
     readonly ColorRow colors;
-    readonly Slider speed, bright, dpi;
+    readonly Slider speed, bright, dpi, shiftDpi;
     readonly MousePicture picture;
     readonly FlatButton saveButton, backupsButton;
     Backups.Entry fix;
@@ -188,7 +188,7 @@ class MousePage : DevicePage
         Label heading;
         sensitivity = layout.Section("Sensitivity", out heading);
         stageRow = layout.Row(sensitivity);
-        stageText = Rows.Row(sensitivity, stageRow, "DPI stage", "Switched by the DPI buttons");
+        stageText = Rows.Row(sensitivity, stageRow, "DPI stage", "");
         stages = Rows.Picker(sensitivity, stageRow, "DPI stage", new string[0], PickerWidth);
         // A stage keeps its edit when another is picked (MouseSettings.StageDpis), until it's saved or reverted.
         stages.Picked += index =>
@@ -224,6 +224,25 @@ class MousePage : DevicePage
             dpiDragged = false;
             Changed(true);
         };
+        // DPI shift: a stage on HID++ mice; a DPI on the G300 and G600 (State.ShiftDpi), its lowest position Off. Not live: the mouse
+        // runs it from its profile.
+        shiftRow = layout.Row(sensitivity);
+        shiftText = Rows.Row(sensitivity, shiftRow, "DPI shift", "");
+        shiftStages = Rows.Picker(sensitivity, shiftRow, "DPI shift", new string[0], PickerWidth);
+        shiftStages.Picked += index => { current.ShiftStage = index; Changed(true); };
+        shiftDpiRow = layout.Row(sensitivity);
+        shiftDpiText = Rows.Row(sensitivity, shiftDpiRow, "DPI shift", "");
+        shiftDpi = Rows.Slider(sensitivity, shiftDpiRow, "DPI shift", out shiftDpiValue);
+        shiftDpi.Step = 1;
+        shiftDpi.ZeroWhenOff = false;
+        shiftDpi.Changed += (s, e) =>
+        {
+            if (loading || state == null || state.ShiftDpi < 0) return;
+            current.ShiftDpi = shiftDpi.Value == 0 ? 0 : state.ShiftDpis[Math.Min(shiftDpi.Value, state.ShiftDpis.Length) - 1];
+            if (shiftDpi.Dragging) { shiftDpiValue.Text = ShiftDpiText(current.ShiftDpi); return; }
+            Changed(true);
+        };
+        shiftDpi.Released += (s, e) => { if (!loading && state != null && state.ShiftDpi >= 0) Changed(true); };
         rateRow = layout.Row(sensitivity);
         rateText = Rows.Row(sensitivity, rateRow, "Report rate (Hz)", "");
         rates = Rows.Picker(sensitivity, rateRow, "Report rate", new string[0], PickerWidth);
@@ -384,11 +403,14 @@ class MousePage : DevicePage
 
     protected override string Current() { return current.ToText(); }
 
-    // A preset saved before stages were kept, or with an empty buttons field, matches without them.
+    // A preset saved before stages or the DPI shift were kept, or with an empty buttons field, matches without them.
     protected override bool Matches(string text)
     {
         var shown = current.Clone();
-        if (MouseSettings.FromText(text).StageDpis == null) { shown.StageDpis = null; shown.Stage = -1; }
+        var preset = MouseSettings.FromText(text);
+        if (preset.StageDpis == null) { shown.StageDpis = null; shown.Stage = -1; }
+        if (preset.ShiftStage < 0) shown.ShiftStage = -1;
+        if (preset.ShiftDpi < 0) shown.ShiftDpi = -1;
         return shown.ToText().TrimEnd(',') == text.TrimEnd(',');
     }
 
@@ -430,6 +452,11 @@ class MousePage : DevicePage
         settings.StageDpis = stageDpis == null ? null : (int[])stageDpis.Clone();
         settings.Sleep = current.Sleep;
         settings.PowerOff = current.PowerOff;
+        // A preset's DPI shift on a mouse that has one where it can go; else the one shown stays.
+        bool stageFits = current.ShiftStage >= 0 && settings.ShiftStage >= 0 && settings.ShiftStage < state.Stages.Length;
+        settings.ShiftStage = stageFits ? settings.ShiftStage : current.ShiftStage;
+        bool dpiFits = current.ShiftDpi >= 0 && (settings.ShiftDpi == 0 || state.ShiftDpis.Contains(settings.ShiftDpi));
+        settings.ShiftDpi = dpiFits ? settings.ShiftDpi : current.ShiftDpi;
         settings.AnalogButtons = Bindings.Copy(current.AnalogButtons);
         current = settings;
         Changed(true);
@@ -467,6 +494,8 @@ class MousePage : DevicePage
         // Before the mouse is read every row it may have shows, but Invert scrolling, which few have.
         bool unsupported = ready && !lit && found.Has(0x8071), lightRows = !ready || lit;
         layout.ShowRow(sensitivity, stageRow, !ready || hasStages);
+        layout.ShowRow(sensitivity, shiftRow, !ready || (hasStages && state.ShiftStage >= 0 && current.ShiftStage >= 0));
+        layout.ShowRow(sensitivity, shiftDpiRow, ready && state.ShiftDpi >= 0 && current.ShiftDpi >= 0);
         layout.ShowRow(sensitivity, rateRow, !ready || state.Rates.Length > 0);
         layout.ShowRow(sensitivity, invertRow, ready && state.CanInvert);
         bool hasClicks = ready && state.AnalogButtons != null && current.AnalogButtons != null;
@@ -551,6 +580,7 @@ class MousePage : DevicePage
         dpi.Value = ready && state.Dpis.Length > 0 ? Nearest(state.Dpis, current.Dpi) : 0;
         dpi.Invalidate();
         dpiValue.Text = ready ? current.Dpi.ToString() : "";
+        ShowShift(ready, live, view);
         bool rateOn = live && state.Rates.Length > 0 && (!state.Onboard || state.Savable);
         int rate = ready ? (current.Rate > 0 ? current.Rate : state.Rate) : 0;
         rates.Items = ready && state.Rates.Length > 0
@@ -593,6 +623,30 @@ class MousePage : DevicePage
             rate > 0 ? rate + " Hz report rate" + (ready && rate != state.Rate ? " after saving" : "") : "");
         loading = false;
     }
+
+    // Only saved: changed only where Save to mouse can write it, as the hint says. Shown whatever the buttons do.
+    void ShowShift(bool ready, bool live, int[] stageDpis)
+    {
+        bool hasStage = ready && state.ShiftStage >= 0 && current.ShiftStage >= 0 && stageDpis.Length > 0;
+        bool hasDpi = ready && state.ShiftDpi >= 0 && current.ShiftDpi >= 0;
+        bool editable = live && state.Savable;
+        string hint = editable ? "Must be saved to take effect" : "";
+        shiftStages.Items = hasStage ? stageDpis.Select(stageDpi => stageDpi.ToString()).ToArray() : new[] { "–" };
+        shiftStages.Index = hasStage && current.ShiftStage < stageDpis.Length ? current.ShiftStage : -1;
+        shiftStages.Enabled = hasStage && editable;
+        shiftStages.Invalidate();
+        shiftText.Enable(hasStage);
+        shiftText.Hint.Text = hasStage ? hint : "";
+        if (!hasDpi) return;
+        shiftDpi.Max = state.ShiftDpis.Length;
+        shiftDpi.Value = current.ShiftDpi == 0 ? 0 : Nearest(state.ShiftDpis, current.ShiftDpi) + 1;
+        shiftDpi.Enabled = editable;
+        shiftDpi.Invalidate();
+        shiftDpiValue.Text = ShiftDpiText(current.ShiftDpi);
+        shiftDpiText.Hint.Text = hint;
+    }
+
+    static string ShiftDpiText(int shiftDpi) { return shiftDpi == 0 ? "Off" : shiftDpi.ToString(); }
 
     // A setting's level on a click: actuation (0) from 1, rapid trigger (1) 0 when off, haptics (2) 0 when off.
     static int ClickLevel(byte[] record, int setting)
@@ -705,8 +759,10 @@ class MousePage : DevicePage
         bool lightingWaits = (state.SaveOnly || (current.Light != null && MouseProtocol.IsFactoryEffect(current.Light.Effect)))
             && stored != null && current.Light != null && !current.Light.Same(stored.Light);
         bool timing = stored != null && (current.Sleep != stored.Sleep || current.PowerOff != stored.PowerOff);
+        bool shift = stored != null && (current.ShiftStage != stored.ShiftStage || current.ShiftDpi != stored.ShiftDpi);
         var waiting = new List<string>();
         if (dpiWaits) waiting.Add("DPI");
+        if (shift) waiting.Add("DPI shift");
         if (lightingWaits) waiting.Add("lighting");
         if (timing) waiting.Add("sleep timing");
         if (buttons) waiting.Add("buttons");
@@ -1234,7 +1290,8 @@ class MousePage : DevicePage
                 && (current.StageDpis == null
                     ? stored.StageDpis == null
                     : stored.StageDpis != null && current.StageDpis.SequenceEqual(stored.StageDpis))
-                && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff && Bindings.Same(current.Buttons, stored.Buttons)
+                && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff
+                && current.ShiftStage == stored.ShiftStage && current.ShiftDpi == stored.ShiftDpi && Bindings.Same(current.Buttons, stored.Buttons)
                 && Bindings.Same(current.AnalogButtons, stored.AnalogButtons);
         }
     }
@@ -1301,6 +1358,7 @@ class MousePage : DevicePage
             stored = new MouseSettings
             {
                 Dpi = read.Dpi, Rate = read.Rate, Light = read.Light, Stage = start, Sleep = read.Sleep, PowerOff = read.PowerOff,
+                ShiftStage = read.ShiftStage, ShiftDpi = read.ShiftDpi,
                 StageDpis = read.Stages.Length > 0 ? (int[])read.Stages.Clone() : null,
                 Buttons = Bindings.Copy(read.Buttons), AnalogButtons = MouseProtocol.SavedAnalogButtons(read)
             };
@@ -1315,6 +1373,8 @@ class MousePage : DevicePage
                 current.StageDpis = read.Stages.Length > 0 ? (int[])read.Stages.Clone() : null;
                 current.Sleep = read.Sleep;
                 current.PowerOff = read.PowerOff;
+                current.ShiftStage = read.ShiftStage;
+                current.ShiftDpi = read.ShiftDpi;
                 current.Buttons = Bindings.Copy(read.Buttons);
                 current.AnalogButtons = Bindings.Copy(read.AnalogButtons);
                 buttonRows.Recording = -1;

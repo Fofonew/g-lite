@@ -61,6 +61,11 @@ static class MouseProtocol
         public int Dpi, Stage = -1, Rate;
         // The profile's sleep and power-off timeouts (TimeoutsAt), formats 1 to 5 only; -1 otherwise.
         public int Sleep = -1, PowerOff = -1;
+        // The stage a DPI shift button switches to while held, formats 1 to 8 (ShiftStageAt, WideShiftStageAt); -1 otherwise.
+        public int ShiftStage = -1;
+        // The G300's and G600's DPI shift, a DPI (0 off), and what it can be set to; -1 and empty on the others.
+        public int ShiftDpi = -1;
+        public int[] ShiftDpis = new int[0];
         public int[] Dpis = new int[0], Stages = new int[0], Rates = new int[0];
         public bool Onboard, ProfileOk = true, Flash, Fresh, CanInvert, Inverted, Wired;
         // 0x8100 fn 2 answered other than 1: run from the PC, its onboard profiles ignored (DevicePage.LeaveHostMode).
@@ -284,6 +289,11 @@ static class MouseProtocol
     // (OMM's builders write them big-endian); FFFF, as on a G Pro Wireless and a PRO X SUPERLIGHT, leaves the mouse's own.
     public const int TimeoutsAt = 0x1C, DefaultTimeout = 0xFFFF;
 
+    // The DPI shift stage, an index into the stages: byte 2 on formats 1 to 5, 3 on 6 to 8 (OMM, omm.py, lomm-web, OpenGMice). Every
+    // report's profiles hold one, 0 on the factory ones (docs/dpi-shift.md). 0x8100 fn 0 byte 9 bits 2-3 at 1: no DPI shift
+    // (libratbag's has_dpi_shift).
+    public const int ShiftStageAt = 0x02, WideShiftStageAt = 0x03;
+
     // Formats 6 to 8: the rate as a 0x8061 index, the receiver's at 0 and the cable's at 1 (Featherweight changed byte 0 on a
     // SUPERLIGHT 2 and its live rate over the receiver followed), the default stage at 2, five 5-byte stage records from 4 (X and Y
     // little-endian, lift-off), the buttons from 0x30 (docs/newer-mice.md).
@@ -342,6 +352,13 @@ static class MouseProtocol
         return Enumerable.Range(0, count).Select(i => profile.Skip(at + ButtonLength * i).Take(ButtonLength).ToArray()).ToArray();
     }
 
+    // The shift stage read, or -1 when fn 0 says the mouse has no DPI shift or the byte isn't one of its stages.
+    static int ShiftStageOf(byte[] info, byte stage, int stages)
+    {
+        bool none = info.Length > 9 && (info[9] >> 2 & 3) == 1;
+        return none || stage >= stages ? -1 : stage;
+    }
+
     public static int[] WideRates(byte bits)
     {
         return Enumerable.Range(0, 7).Where(i => (bits >> i & 1) != 0).Select(i => 125 << i).ToArray();
@@ -395,6 +412,7 @@ static class MouseProtocol
             built[StagesAt + 1 + 2 * stage] = (byte)(stageDpi >> 8);
         }
         built[DefaultStageAt] = (byte)i;
+        if (want.ShiftStage >= 0 && want.ShiftStage < stages.Length) built[ShiftStageAt] = (byte)want.ShiftStage;
         if (want.Rate > 0 && want.Rate <= 1000) built[ReportIntervalAt] = (byte)(1000 / want.Rate);
         if (want.Buttons != null) CopyButtons(built, want.Buttons, ButtonsAt);
         int[] timeouts = { want.Sleep, want.PowerOff };
@@ -464,6 +482,7 @@ static class MouseProtocol
             built[at + 3] = (byte)(newY >> 8);
         }
         built[WideDefaultStageAt] = (byte)i;
+        if (want.ShiftStage >= 0 && want.ShiftStage < stages.Length) built[WideShiftStageAt] = (byte)want.ShiftStage;
         int rate = Array.IndexOf(WideRateValues, want.Rate);
         if (rate >= 0) built[wired ? WideWiredRateAt : WideRateAt] = (byte)rate;
         if (want.Buttons != null) CopyButtons(built, want.Buttons, WideButtonsAt);
@@ -927,6 +946,7 @@ static class MouseProtocol
                         {
                             state.Stages = WideStages(state.Profile, state.Dpis);
                             state.Buttons = ButtonsOf(state.Profile, WideButtonsAt, state.ButtonCount);
+                            state.ShiftStage = ShiftStageOf(info, state.Profile[WideShiftStageAt], state.Stages.Length);
                             if (state.Format == 8) state.ProfileAnalogButtons = AnalogButtonsOf(state.Profile);
                             if (state.Clusters.Count > 0)
                                 state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
@@ -939,6 +959,8 @@ static class MouseProtocol
                     {
                         state.Stages = StagesOf(state.Profile);
                         state.Buttons = ButtonsOf(state.Profile, ButtonsAt, state.ButtonCount);
+                        if (State.ClassicFormat(state.Format) && state.ProfileOk)
+                            state.ShiftStage = ShiftStageOf(info, state.Profile[ShiftStageAt], state.Stages.Length);
                         if (State.ClassicFormat(state.Format) && state.ProfileOk && UsesTimeouts(hidpp, profilesFeature, state))
                         {
                             state.Sleep = state.Profile[TimeoutsAt] | state.Profile[TimeoutsAt + 1] << 8;

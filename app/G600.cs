@@ -10,7 +10,8 @@ class G600Mouse : IMouse
 {
     public const byte ActiveReport = 0xF0, FirstModeReport = 0xF3;
     public const int ModeCount = 3, ReportLength = 154, ButtonCount = 20;
-    const int ColorAt = 1, EffectAt = 4, DurationAt = 5, FrequencyAt = 11, DefaultLevelAt = 13, DpisAt = 14, LevelCount = 4,
+    // ShiftAt: the DPI shift's DPI / 50, 0 off.
+    const int ColorAt = 1, EffectAt = 4, DurationAt = 5, FrequencyAt = 11, ShiftAt = 12, DefaultLevelAt = 13, DpisAt = 14, LevelCount = 4,
         ButtonsAt = 31, ButtonLength = 3, DpiUnit = 50, MinDpi = 200, MaxDpi = 8200;
     static readonly int[] ShownRates = { 125, 250, 500, 1000 };
 
@@ -44,7 +45,9 @@ class G600Mouse : IMouse
             ButtonCount = ButtonCount,
             Buttons = Enumerable.Range(0, ButtonCount).Select(i => Binding(report, ButtonsAt + ButtonLength * i)).ToArray(),
             Light = Light(report),
+            ShiftDpi = report[ShiftAt] * DpiUnit,
         };
+        state.ShiftDpis = state.Dpis.Concat(new[] { state.ShiftDpi }).Where(dpi => dpi > 0).Distinct().OrderBy(dpi => dpi).ToArray();
         state.Zones[0] = new Dictionary<int, int>();
         return state;
     }

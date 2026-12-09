@@ -1,11 +1,11 @@
 # DPI shift plan
 
-The stage a DPI shift button (`90 07`, Sniper on a G502) switches to while held, as G HUB's Assign DPI Shift sets it. Written on 2026-12-09. Kept as read today: a save leaves the byte as it was ([newer-mice.md](newer-mice.md)).
+The stage a DPI shift button (`90 07`, Sniper on a G502) switches to while held, as G HUB's Assign DPI Shift sets it. Written and built on 2026-12-09. Tried on a G Pro Wireless (format 3) the same day: a new shift stage works once saved.
 
 ## What's known
 
 - The shift stage is an index into the five stages, like the default stage before it: byte 2 on formats 1 to 5 ([G502.md](G502.md), OMM, omm.py in [research/more-references.md](research/more-references.md)), byte 3 on formats 6 to 8 (lomm-web, OpenGMice, OMM, [newer-mice.md](newer-mice.md)).
-- The G600 and G300 keep a DPI instead: G600 byte 12, × 50, 0 off ([G600.md](G600.md)); G300 byte 7, / 250 in the low nibble, 0x40 none ([G300.md](G300.md)). Both stay as read today.
+- The G600 and G300 keep a DPI instead: G600 byte 12, × 50, 0 off ([G600.md](G600.md)); G300 byte 7, / 250 in the low nibble, 0x40 none ([G300.md](G300.md)).
 - The G300's byte 7, from PeriHub's `g300.rs` (MIT): the shift is off when 0x40 is set or the low nibble is 0. Turning it off sets 0x40 and keeps the DPI nibble, as Logitech Gaming Software does; turning it on clears 0x40 and writes the nibble; the other bits stay as read. A G300 profile with DPI shift on G9 reads `04` (1000).
 - libratbag reads the shift stage (`switched_dpi`) and writes it back as read; it doesn't offer it. lomm (MIT) doesn't edit it either.
 - The button action, `90 07`, is in the Bindings list already. The G502 HERO and the original G502 have it on Sniper from the factory ([G502.md](G502.md)).
@@ -16,20 +16,18 @@ The stage a DPI shift button (`90 07`, Sniper on a G502) switches to while held,
 
 **Data.** `State.ShiftStage`, read from byte 2 or 3, and `MouseSettings.ShiftStage`, written by `Build` and `BuildWide`. Presets carry it like the default stage.
 
-**View.** A DPI shift row below the DPI slider in Sensitivity (DPI stage, DPI, DPI shift, then Report rate), a picker of the stages by their DPI. Shown on every mouse that supports it, whatever its buttons do: formats 1 to 8 unless fn 0 byte 9 says no (none does so far). When no button is DPI shift, its hint says to set one in Bindings.
+**View.** A DPI shift row below the DPI slider in Sensitivity (DPI stage, DPI, DPI shift, then Report rate), a picker of the stages by their DPI. Shown on every mouse that supports it, whatever its buttons do: formats 1 to 8 unless fn 0 byte 9 says no (none does so far). Its hint, Must be saved to take effect, as on Report rate.
 
 On the G600 and G300, which keep a DPI and not a stage, the row is a slider like DPI's, its lowest position Off: the G600 200 to 8200 in steps of 50 (0 Off), shown but greyed since the G600 is read only; the G300 250 to 2500 in steps of 250 (Off sets 0x40 and keeps the DPI nibble, as PeriHub does), written by Save to mouse with the rest of its report.
 
-**Saving.** The firmware runs the shift, so nothing is sent live: a change waits for Save to mouse, through the same write, backup and CRC. When stages are removed and the shift stage is past the last one, it goes to the last one, as the default stage does.
+**Saving.** The firmware runs the shift, so nothing is sent live: a change waits for Save to mouse, through the same write, backup and CRC. The screen can't remove a stage, so the shift stage stays one of them. A byte read past the stages isn't shown and stays as read.
 
 ## Steps
 
-1. Read and show the shift stage, with a self-test check of both offsets against the reports' sectors.
-2. Edit and save on formats 1 to 5, golden bytes for `Build`, a trace on a fake G502.
-3. Try it on the original G502 (Sniper is DPI shift on its profile 1).
-4. Formats 6 to 8, untried, behind the same checks.
-5. The G300's slider (save only, a self-test check of byte 7), and the G600's, shown only.
+1. Done: read and shown, edited and saved on formats 1 to 8 (`MouseProtocol.ShiftStageAt`, `WideShiftStageAt`), the G300's slider and the G600's, shown only, in presets; self-test checks (`SelfTest.CheckDpiShift`).
+2. A trace of a save with a new shift stage on a fake mouse.
+3. Try it on a format 6 to 8 mouse, and on the G300.
 
-## Open questions
+## Tried
 
-- Whether the mouse needs the reload (0x8100 fn 3) to take a new shift stage. No project found changes it, so only a try will tell; the save already reloads.
+- G Pro Wireless, 2026-12-09: the stage picked runs while the DPI shift button is held once Save to mouse wrote it and reloaded the profile (0x8100 fn 3); nothing changes before the save, as intended (the firmware reads it only from the profile).
