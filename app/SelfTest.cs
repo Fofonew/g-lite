@@ -122,7 +122,7 @@ static class SelfTest
                 + "its 250 steps is refused");
 
         var g600 = G600Mouse.Decode(g600Report, 3);
-        Check(g600.ShiftDpi == g600Report[12] * 50 && G600Mouse.Decode(new byte[G600Mouse.ReportLength], 0).ShiftDpi == 0
+        Check(g600.ShiftDpi == 400 &&G600Mouse.Decode(new byte[G600Mouse.ReportLength], 0).ShiftDpi == 0
             && g600.ShiftDpis.First() == 200 && g600.ShiftDpis.Last() == 8200,
             "G600: the DPI shift reads from byte 12, × 50, 0 off");
 

@@ -122,6 +122,8 @@ class MousePage : DevicePage
     bool loading, dirty, lightSet;
     // The DPI slider moved in a drag not yet let go (dpi.Released).
     bool dpiDragged;
+    // The DPI shift slider (the G300's) moved in a drag not yet let go.
+    bool shiftDragged;
     int sequence;
     readonly Timer debounce = new Timer { Interval = 120 }, watch = new Timer { Interval = 5000 },
         ledRelease = new Timer { Interval = 1000 };
@@ -239,10 +241,19 @@ class MousePage : DevicePage
         {
             if (loading || state == null || state.ShiftDpi < 0) return;
             current.ShiftDpi = shiftDpi.Value == 0 ? 0 : state.ShiftDpis[Math.Min(shiftDpi.Value, state.ShiftDpis.Length) - 1];
-            if (shiftDpi.Dragging) { shiftDpiValue.Text = ShiftDpiText(current.ShiftDpi); return; }
+            if (!shiftDpi.Dragging) { Changed(true); return; }
+            // A read landing mid-drag (the G300's 5 s watch) is dropped, as for the DPI slider.
+            if (!shiftDragged) sequence++;
+            shiftDragged = true;
+            shiftDpiValue.Text = ShiftDpiText(current.ShiftDpi);
+        };
+        // A click on the thumb is a drag that moved nothing: only a drag that changed the value counts.
+        shiftDpi.Released += (s, e) =>
+        {
+            if (!shiftDragged) return;
+            shiftDragged = false;
             Changed(true);
         };
-        shiftDpi.Released += (s, e) => { if (!loading && state != null && state.ShiftDpi >= 0) Changed(true); };
         rateRow = layout.Row(sensitivity);
         rateText = Rows.Row(sensitivity, rateRow, "Report rate (Hz)", "");
         rates = Rows.Picker(sensitivity, rateRow, "Report rate", new string[0], PickerWidth);
@@ -452,10 +463,11 @@ class MousePage : DevicePage
         settings.StageDpis = stageDpis == null ? null : (int[])stageDpis.Clone();
         settings.Sleep = current.Sleep;
         settings.PowerOff = current.PowerOff;
-        // A preset's DPI shift on a mouse that has one where it can go; else the one shown stays.
-        bool stageFits = current.ShiftStage >= 0 && settings.ShiftStage >= 0 && settings.ShiftStage < state.Stages.Length;
+        // A preset's DPI shift on a mouse that has one where it can go and be saved; else the one shown stays.
+        bool stageFits = current.ShiftStage >= 0 && state.Savable && settings.ShiftStage >= 0 && settings.ShiftStage < state.Stages.Length;
         settings.ShiftStage = stageFits ? settings.ShiftStage : current.ShiftStage;
-        bool dpiFits = current.ShiftDpi >= 0 && (settings.ShiftDpi == 0 || state.ShiftDpis.Contains(settings.ShiftDpi));
+        bool dpiFits = current.ShiftDpi >= 0 && state.Savable
+            && (settings.ShiftDpi == 0 || state.ShiftDpis.Contains(settings.ShiftDpi));
         settings.ShiftDpi = dpiFits ? settings.ShiftDpi : current.ShiftDpi;
         settings.AnalogButtons = Bindings.Copy(current.AnalogButtons);
         current = settings;
@@ -1364,7 +1376,11 @@ class MousePage : DevicePage
             };
             // Stage edits made while another profile's read was on its way were for that profile's stages.
             if (!keepEdits && previous != null && (previous.Sector != read.Sector || previous.Stages.Length != read.Stages.Length))
+            {
                 current.StageDpis = stored.StageDpis == null ? null : (int[])stored.StageDpis.Clone();
+                current.ShiftStage = stored.ShiftStage;
+                current.ShiftDpi = stored.ShiftDpi;
+            }
             if (startedAt == sequence && !keepEdits)
             {
                 current.Dpi = read.Dpi;
