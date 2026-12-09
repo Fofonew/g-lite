@@ -130,9 +130,12 @@ class MousePage : DevicePage
     readonly SegmentedPicker viewPick;
     // Settings' sections and the rows a mouse may not have, in design units; the Bindings view's buttons, one row each.
     readonly RowLayout layout;
-    readonly RoundedBox sensitivity, lighting, power, buttonsBox;
+    readonly RoundedBox sensitivity, clicks, lighting, power, buttonsBox;
     readonly int stageRow, rateRow, invertRow, noteRow, effectRowY, ledRow, colorRow, brightRow, speedRow, startupRow, demoRow, shutdownRow;
     readonly RowText stageText, rateText, effectText, colorText, brightText, speedText, sleepText, powerOffText;
+    // The SUPERSTRIKE's left and right click (State.AnalogButtons): which the rows set, 0 both, 1 left, 2 right, and a row per setting.
+    int clickTarget;
+    readonly SegmentedPicker clickButtons, actuations, rapidTriggers, haptics;
     readonly Label buttonsHeading;
     const int PictureHeight = 168, PickerWidth = 336, NotePadding = 14;
     const string UnsupportedLight = "G-Lite can't set this mouse's lighting yet.";
@@ -206,6 +209,24 @@ class MousePage : DevicePage
         Rows.Row(sensitivity, invertRow, "Invert scrolling", "");
         invert = Rows.Toggle(sensitivity, invertRow, "Invert scrolling");
         invert.Changed += () => SetInvert(invert.Checked);
+
+        clicks = layout.Section("Clicks", out heading);
+        int clickRow = layout.Row(clicks);
+        Rows.Row(clicks, clickRow, "Button", "");
+        clickButtons = Rows.Picker(clicks, clickRow, "Button", new[] { "Both", "Left", "Right" }, PickerWidth);
+        clickButtons.Picked += index => { clickTarget = Math.Max(0, index); RefreshControls(); };
+        int actuationRow = layout.Row(clicks);
+        Rows.Row(clicks, actuationRow, "Actuation point", "1 is the shortest press");
+        actuations = Rows.Picker(clicks, actuationRow, "Actuation point", new[] { "–" }, PickerWidth);
+        actuations.Picked += index => SetClick(0, index + 1);
+        int rapidRow = layout.Row(clicks);
+        Rows.Row(clicks, rapidRow, "Rapid trigger", "1 is the most sensitive");
+        rapidTriggers = Rows.Picker(clicks, rapidRow, "Rapid trigger", new[] { "–" }, PickerWidth);
+        rapidTriggers.Picked += index => SetClick(1, index);
+        int hapticsRow = layout.Row(clicks);
+        Rows.Row(clicks, hapticsRow, "Click haptics", "");
+        haptics = Rows.Picker(clicks, hapticsRow, "Click haptics", new[] { "–" }, PickerWidth);
+        haptics.Picked += index => SetClick(2, index);
 
         lighting = layout.Section("Lighting", out heading);
         noteRow = layout.Row(lighting, Rows.NoteHeight(UnsupportedLight) + 2 * NotePadding);
@@ -353,6 +374,7 @@ class MousePage : DevicePage
             : current.Stage;
         settings.Sleep = current.Sleep;
         settings.PowerOff = current.PowerOff;
+        settings.AnalogButtons = Bindings.Copy(current.AnalogButtons);
         current = settings;
         Changed(true);
     }
@@ -391,6 +413,9 @@ class MousePage : DevicePage
         layout.ShowRow(sensitivity, stageRow, !ready || hasStages);
         layout.ShowRow(sensitivity, rateRow, !ready || state.Rates.Length > 0);
         layout.ShowRow(sensitivity, invertRow, ready && state.CanInvert);
+        bool hasClicks = ready && state.AnalogButtons != null && current.AnalogButtons != null;
+        layout.ShowSection(clicks, hasClicks);
+        if (hasClicks) ShowClicks(live);
         layout.ShowSection(lighting, lightRows || unsupported || (ready && powerOn != null && powerOn.Count > 0));
         layout.ShowRow(lighting, noteRow, unsupported);
         foreach (int row in new[] { effectRowY, speedRow }) layout.ShowRow(lighting, row, lightRows);
@@ -510,6 +535,53 @@ class MousePage : DevicePage
                 : "",
             rate > 0 ? rate + " Hz report rate" + (ready && rate != state.Rate ? " after saving" : "") : "");
         loading = false;
+    }
+
+    // A setting's level on a click: actuation (0) from 1, rapid trigger (1) 0 when off, haptics (2) 0 when off.
+    static int ClickLevel(byte[] record, int setting)
+    {
+        if (setting == 1 && (record[1] & 0x01) == 0) return 0;
+        return record[setting] >> 2;
+    }
+
+    int[] ClickTargets { get { return clickTarget == 0 ? new[] { 0, 1 } : new[] { clickTarget - 1 }; } }
+
+    void ShowClicks(bool live)
+    {
+        var limits = state.AnalogLimits;
+        var targets = ClickTargets;
+        clickButtons.Index = clickTarget;
+        clickButtons.Enabled = live;
+        clickButtons.Invalidate();
+        var pickers = new[] { actuations, rapidTriggers, haptics };
+        for (int setting = 0; setting < 3; setting++)
+        {
+            // Actuation starts at 1; rapid trigger and haptics start with Off.
+            int first = setting == 0 ? 1 : 0;
+            var names = Enumerable.Range(first, Math.Max(0, limits[setting] - first + 1))
+                .Select(level => level == 0 ? "Off" : level.ToString()).ToArray();
+            var picker = pickers[setting];
+            if (!names.SequenceEqual(picker.Items)) picker.Items = names;
+            var levels = targets.Select(button => ClickLevel(current.AnalogButtons[button], setting)).Distinct().ToArray();
+            // Both buttons set apart show no level.
+            picker.Index = levels.Length == 1 && levels[0] >= first && levels[0] - first < names.Length ? levels[0] - first : -1;
+            picker.Enabled = live;
+            picker.Invalidate();
+        }
+    }
+
+    // Changes one setting on the buttons the rows set, the record's other bits as read; rapid trigger off keeps its level.
+    void SetClick(int setting, int level)
+    {
+        if (loading || state == null || current.AnalogButtons == null) return;
+        foreach (int button in ClickTargets)
+        {
+            var record = current.AnalogButtons[button];
+            if (setting == 1 && level == 0) record[1] &= 0xFE;
+            else if (setting == 1) record[1] = (byte)(level << 2 | record[1] & 0x02 | 0x01);
+            else record[setting] = (byte)(level << 2 | record[setting] & 0x03);
+        }
+        Changed(true);
     }
 
     // A mouse with a battery: one only on a cable (the original G502) has nothing to sleep for.
@@ -749,6 +821,7 @@ class MousePage : DevicePage
         var want = current.Clone();
         var deviceState = state;
         int startedAt = ++sequence;
+        string refused = null;
         RunOnDevice(hidpp =>
         {
             if (startedAt != sequence) return;
@@ -761,11 +834,29 @@ class MousePage : DevicePage
                 mouse.SetLight(hidpp, deviceState, want.Light);
                 lightSet = !LiveOnly && !want.Light.Same(deviceState.Light);
             }
+            if (want.AnalogButtons != null && deviceState.AnalogButtons != null)
+                for (int button = 0; button < want.AnalogButtons.Length; button++)
+                {
+                    var before = sent != null && sent.AnalogButtons != null
+                        ? sent.AnalogButtons[button]
+                        : deviceState.AnalogButtons[button];
+                    if (want.AnalogButtons[button].SequenceEqual(before)) continue;
+                    // A refused setting goes back to what the mouse has, so a save can't write it.
+                    try { MouseProtocol.SetAnalogButton(hidpp, button, want.AnalogButtons[button]); }
+                    catch (HidppError ex) { want.AnalogButtons[button] = (byte[])before.Clone(); refused = ex.Message; }
+                }
             sent = want;
         }, () =>
         {
             ReleaseSoon(deviceState);
             if (startedAt != sequence) return;
+            if (refused != null)
+            {
+                current.AnalogButtons = Bindings.Copy(want.AnalogButtons);
+                RefreshControls();
+                ShowStatus("The mouse refused that click setting (" + refused + ")", true);
+                return;
+            }
             if (LiveOnly && want.Light != null) Keep(want.Light);
             if (!again) ClearStatus();
         }, message =>
@@ -1069,7 +1160,8 @@ class MousePage : DevicePage
         get
         {
             return stored != null && current.Dpi == stored.Dpi && current.Stage == stored.Stage && current.Rate == stored.Rate
-                && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff && Bindings.Same(current.Buttons, stored.Buttons);
+                && current.Sleep == stored.Sleep && current.PowerOff == stored.PowerOff && Bindings.Same(current.Buttons, stored.Buttons)
+                && Bindings.Same(current.AnalogButtons, stored.AnalogButtons);
         }
     }
 
@@ -1134,7 +1226,7 @@ class MousePage : DevicePage
             stored = new MouseSettings
             {
                 Dpi = read.Dpi, Rate = read.Rate, Light = read.Light, Stage = start, Sleep = read.Sleep, PowerOff = read.PowerOff,
-                Buttons = Bindings.Copy(read.Buttons)
+                Buttons = Bindings.Copy(read.Buttons), AnalogButtons = MouseProtocol.SavedAnalogButtons(read)
             };
             if (startedAt == sequence && !keepEdits)
             {
@@ -1144,9 +1236,12 @@ class MousePage : DevicePage
                 current.Sleep = read.Sleep;
                 current.PowerOff = read.PowerOff;
                 current.Buttons = Bindings.Copy(read.Buttons);
+                current.AnalogButtons = Bindings.Copy(read.AnalogButtons);
                 buttonRows.Recording = -1;
                 if (!lightSet || current.Light == null) current.Light = read.Light == null ? null : read.Light.Clone();
                 if (!lightSet) dirty = false;
+                // Clicks set live but not saved (by G-Lite before a reconnect, or by G HUB) show as a change to save.
+                if (!Bindings.Same(current.AnalogButtons, stored.AnalogButtons)) dirty = true;
                 var kept = LiveOnly && read.HasLight ? KeptLight() : null;
                 if (kept != null)
                 {
@@ -1167,7 +1262,8 @@ class MousePage : DevicePage
                 sent = new MouseSettings
                 {
                     Dpi = read.Dpi, Stage = start,
-                    Light = lightSet && current.Light != null ? current.Light.Clone() : read.Light
+                    Light = lightSet && current.Light != null ? current.Light.Clone() : read.Light,
+                    AnalogButtons = Bindings.Copy(read.AnalogButtons)
                 };
                 if (kept != null || unsaved != null) Send(unsaved == null);
             }

@@ -59,6 +59,8 @@ class MouseSettings
     public int Sleep = -1, PowerOff = -1;
     public MouseLight Light;
     public byte[][] Buttons;
+    // The SUPERSTRIKE's left and right click, as MouseProtocol.State.AnalogButtons; null on other mice. Not in presets.
+    public byte[][] AnalogButtons;
 
     public MouseSettings Clone()
     {
@@ -66,7 +68,7 @@ class MouseSettings
         {
             Dpi = Dpi, Rate = Rate, Stage = Stage, Sleep = Sleep, PowerOff = PowerOff,
             Light = Light == null ? null : Light.Clone(),
-            Buttons = Bindings.Copy(Buttons)
+            Buttons = Bindings.Copy(Buttons), AnalogButtons = Bindings.Copy(AnalogButtons)
         };
     }
 
@@ -183,7 +185,9 @@ class HidppMouse : IMouse
     byte[] Build(byte[] now, MouseSettings want, MouseProtocol.State state)
     {
         bool lightChanged = want.Light != null && !want.Light.Same(state.Light);
-        if (Wide) return MouseProtocol.BuildWide(now, want, state.Wired, state.SavesRgbLight && lightChanged ? state.Clusters : null);
+        if (Wide)
+            return MouseProtocol.BuildWide(now, want, state.Wired, state.SavesRgbLight && lightChanged ? state.Clusters : null,
+                state.SavesAnalogButtons);
         return MouseProtocol.Build(now, want, MouseProtocol.State.KnownFormat(format) ? state.Zones.Count : 0,
             state.SavesRgbLight && lightChanged ? state.Clusters : null, format == 5, state.FactoryLight);
     }
@@ -195,7 +199,9 @@ class HidppMouse : IMouse
     }
     public void Save(Hidpp hidpp, MouseProtocol.State state, byte[] now, MouseSettings want)
     {
-        MouseProtocol.Store(hidpp, state, Build(now, want, state));
+        var built = Build(now, want, state);
+        MouseProtocol.Store(hidpp, state, built);
+        if (state.SavesAnalogButtons) MouseProtocol.SendProfileAnalogButtons(hidpp, MouseProtocol.AnalogButtonsOf(built));
     }
     // Reloading the active profile (fn 3) leaves a G305's DPI as it was set live, so the restored default stage is set too. Live
     // changes the restored profile doesn't hold (a light, a DPI) stay too: leaving onboard mode and coming back drops them (fn 1
@@ -204,6 +210,7 @@ class HidppMouse : IMouse
     {
         var restored = data ?? MouseProtocol.Factory(MouseProtocol.ReadSector(hidpp, MouseProtocol.FactorySector(state), state.SectorSize), now, state);
         MouseProtocol.Store(hidpp, state, restored);
+        if (state.SavesAnalogButtons) MouseProtocol.SendProfileAnalogButtons(hidpp, MouseProtocol.AnalogButtonsOf(restored));
         if (state.Onboard)
         {
             byte profiles = hidpp.FeatureIndex(0x8100);

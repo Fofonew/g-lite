@@ -705,6 +705,27 @@ static class SelfTest
                 Zones = { { 0, new Dictionary<int, int>() } } }.SavesRgbLight,
             "a format 7 save on a 0x8071 mouse writes the light's records and half copy, and the flags at 0xFC to 0 (OMM), only when "
                 + "given the clusters; the light reads from 0xD0; a mouse with 0x8070 zones doesn't");
+        var superstrike = FakeMouse.Superstrike();
+        var superstrikeRead = MouseProtocol.Read(superstrike);
+        var superstrikeProfile = (byte[])superstrike.Sectors[0x0001].Clone();
+        superstrikeProfile[MouseProtocol.AnalogButtonsAt] |= 0x03;
+        MouseProtocol.WriteChecksum(superstrikeProfile);
+        var superstrikeClicks = new[] { FakeHidpp.Hex("1C0814"), FakeHidpp.Hex("041700") };
+        var superstrikeSaved = MouseProtocol.BuildWide(superstrikeProfile,
+            new MouseSettings { Dpi = 800, Stage = 1, AnalogButtons = superstrikeClicks }, false, null, true);
+        var superstrikeLeft = MouseProtocol.BuildWide(superstrikeProfile,
+            new MouseSettings { Dpi = 800, Stage = 1, AnalogButtons = superstrikeClicks }, false);
+        Check(superstrikeRead.AnalogLimits.SequenceEqual(new[] { 10, 5, 5 }) && superstrikeRead.SavesAnalogButtons
+            && BitConverter.ToString(superstrikeRead.AnalogButtons[0]) == "0C-09-0C" && MouseProtocol.Valid(superstrikeSaved)
+            && BitConverter.ToString(superstrikeSaved, MouseProtocol.AnalogButtonsAt, 6) == "1F-08-14-04-15-00"
+            && superstrikeSaved.Take(0x26).SequenceEqual(superstrikeProfile.Take(0x26))
+            && superstrikeSaved.Skip(0x2C).Take(0xFD - 0x2C).SequenceEqual(superstrikeProfile.Skip(0x2C).Take(0xFD - 0x2C))
+            && superstrikeLeft.Take(0xFD).SequenceEqual(superstrikeProfile.Take(0xFD))
+            && !new MouseProtocol.State { Onboard = true, Format = 7, SectorSize = 255, Sector = 1, AnalogButtons = superstrikeClicks }
+                .SavesAnalogButtons,
+            "a SUPERSTRIKE (format 8) reads 0x1B0C's limits and both clicks; a save writes their levels and rapid trigger's on bit at "
+                + "0x26, bits 0 and 1 kept from the profile (and bit 1 of rapid trigger), nothing else; only when told to; format 7 "
+                + "doesn't");
         var millisecondRateMouse = FakeMouse.ProX2();
         millisecondRateMouse.Info = "0104010501051000ff0a04";
         Check(MouseProtocol.Read(millisecondRateMouse).Rates.SequenceEqual(new[] { 125, 250, 500, 1000 })

@@ -8,6 +8,7 @@
 - Mice with a shutdown effect (the G705): a Shutdown effect row next to Startup effect, as in G HUB.
 - G705: Immerse, its factory light, in the Effect list, badged Factory. The mouse runs it on its own, so it shows once saved.
 - G502 X PLUS: its factory effects, Pulsar Point and Neutron Null, in the Effect list, badged Factory, named as LibreHub names them. Untried on a real one.
+- PRO X2 and PRO X3 SUPERSTRIKE: a Clicks section with the actuation point, rapid trigger and click haptics, for both buttons or each one, asked for by OwnAbbreviations3615. Changes apply at once, and Save to mouse keeps them in the onboard profile. From [kazehana99k's work](https://github.com/kazehana99k/Logitech-PRO-X2-SUPERSTRIKE-Linux-haptics-actuation-control-), [superstrike-studio](https://github.com/Adhamura/superstrike-studio) and other projects (`docs/superstrike.md`). Untried on a real one.
 
 ### Changed
 

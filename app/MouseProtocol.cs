@@ -94,6 +94,14 @@ static class MouseProtocol
         public bool HasLight { get { return Zones.Count > 0 || LedLogo >= 0 || Clusters.Count > 0; } }
         public byte[][] Buttons;
         public byte[] Current, Profile;
+        // The SUPERSTRIKE's left and right click (0x1B0C), as fn 2 reads them: actuation, rapid trigger and haptics, each a level
+        // shifted left by 2 (docs/superstrike.md); null without the feature. AnalogLimits: fn 0's top levels, in that order.
+        public byte[][] AnalogButtons;
+        public int[] AnalogLimits;
+        // The records at 0x26 of the running profile, read from a format 8 one; null otherwise. They can differ from the live ones.
+        public byte[][] ProfileAnalogButtons;
+        // Format 8 keeps them in the profile: Save to mouse writes them there.
+        public bool SavesAnalogButtons { get { return AnalogButtons != null && Format == 8 && Writable; } }
 
         public bool Writable
         {
@@ -255,7 +263,14 @@ static class MouseProtocol
     {
         if (Array.IndexOf(state.Profiles, sector) < 0) throw new RefusedException("That profile isn't on the mouse");
         if (Array.IndexOf(state.OffProfiles, sector) >= 0) TurnOn(hidpp, state, sector);
-        hidpp.Call(hidpp.FeatureIndex(0x8100), 3, (byte)(sector >> 8), (byte)sector);
+        byte profilesFeature = hidpp.FeatureIndex(0x8100);
+        hidpp.Call(profilesFeature, 3, (byte)(sector >> 8), (byte)sector);
+        if (state.SavesAnalogButtons)
+        {
+            var chunk = Memory(hidpp, profilesFeature, sector, AnalogButtonsAt & 0xF0);
+            int at = AnalogButtonsAt & 0x0F;
+            SendProfileAnalogButtons(hidpp, new[] { chunk.Skip(at).Take(3).ToArray(), chunk.Skip(at + 3).Take(3).ToArray() });
+        }
     }
 
     // Where things are in an onboard profile, formats 2 and 3 (libratbag, Solaar and cvuchener's hidpp agree): the report interval in ms,
@@ -276,6 +291,9 @@ static class MouseProtocol
     const int WideStagesAt = 4, WideStageLength = 5, WideButtonsAt = 0x30;
     // Formats 5 to 8: the lighting flags after the 0x8071 records (OMM's builders; format 4 has none).
     const int LightFlagsAt = 0xFC;
+    // Format 8 (the SUPERSTRIKE): left and right click's analog settings at 0x26, 3 bytes each as 0x1B0C fn 2 reads them, which the
+    // mouse loads at power-on (docs/superstrike.md).
+    public const int AnalogButtonsAt = 0x26;
     static readonly int[] WideRateValues = { 125, 250, 500, 1000, 2000, 4000, 8000 };
 
     public static ushort Crc(byte[] data, int length)
@@ -417,7 +435,7 @@ static class MouseProtocol
     // Formats 6 to 8: only the DPI stages, the default stage, the rate for the link in use, the buttons and, on a 0x8071 mouse
     // (SavesRgbLight), the light records change; the rest stays as read. The lighting flags at 0xFC go to 0 with the records, as
     // OMM writes them for an effect per cluster (3 is one effect across both clusters, docs/research/omm).
-    public static byte[] BuildWide(byte[] old, MouseSettings want, bool wired, List<byte[]> clusters = null)
+    public static byte[] BuildWide(byte[] old, MouseSettings want, bool wired, List<byte[]> clusters = null, bool analogButtons = false)
     {
         var built = (byte[])old.Clone();
         var stages = WideStagesOf(built);
@@ -443,8 +461,53 @@ static class MouseProtocol
             WriteRgbLight(built, clusters, want.Light);
             built[LightFlagsAt] = 0;
         }
+        if (analogButtons && want.AnalogButtons != null) WriteAnalogButtons(built, want.AnalogButtons);
         WriteChecksum(built);
         return built;
+    }
+
+    public static byte[][] AnalogButtonsOf(byte[] profile)
+    {
+        return Enumerable.Range(0, 2).Select(button => profile.Skip(AnalogButtonsAt + 3 * button).Take(3).ToArray()).ToArray();
+    }
+
+    // The live records with the bits a save writes (WriteAnalogButtons) as the profile holds them: what the mouse keeps, to compare
+    // with what's live. The live records on a mouse that doesn't save them.
+    public static byte[][] SavedAnalogButtons(State state)
+    {
+        if (state.AnalogButtons == null) return null;
+        if (!state.SavesAnalogButtons || state.ProfileAnalogButtons == null)
+            return state.AnalogButtons.Select(record => (byte[])record.Clone()).ToArray();
+        return state.AnalogButtons.Select((live, button) =>
+        {
+            var saved = state.ProfileAnalogButtons[button];
+            return new[]
+            {
+                (byte)(saved[0] & 0xFC | live[0] & 0x03), (byte)(saved[1] & 0xFD | live[1] & 0x02), (byte)(saved[2] & 0xFC | live[2] & 0x03)
+            };
+        }).ToArray();
+    }
+
+    // Sends a profile's records with fn 1 after it's run, saved or restored: whether the mouse loads them itself (0x8100 fn 3) isn't
+    // known, and superstrike-studio sends them after a save. A refusal is left: the profile holds them.
+    public static void SendProfileAnalogButtons(Hidpp hidpp, byte[][] records)
+    {
+        for (int button = 0; button < records.Length; button++)
+            try { SetAnalogButton(hidpp, button, records[button]); }
+            catch (HidppError) { }
+    }
+
+    // The levels only: bits 0 and 1 stay as the profile has them, but for rapid trigger's on bit (0), as superstrike-studio saves them.
+    static void WriteAnalogButtons(byte[] built, byte[][] records)
+    {
+        for (int button = 0; button < Math.Min(2, records.Length); button++)
+        {
+            int at = AnalogButtonsAt + 3 * button;
+            var record = records[button];
+            built[at] = (byte)(record[0] & 0xFC | built[at] & 0x03);
+            built[at + 1] = (byte)(record[1] & 0xFD | built[at + 1] & 0x02);
+            built[at + 2] = (byte)(record[2] & 0xFC | built[at + 2] & 0x03);
+        }
     }
 
     public static string DescribeWide(byte[] profile)
@@ -810,6 +873,7 @@ static class MouseProtocol
         }
         catch (NotSupportedException) { }
         catch (HidppError) { state.CanInvert = false; }
+        ReadAnalogButtons(hidpp, state);
         try
         {
             byte profilesFeature = hidpp.FeatureIndex(0x8100);
@@ -852,6 +916,7 @@ static class MouseProtocol
                         {
                             state.Stages = WideStages(state.Profile, state.Dpis);
                             state.Buttons = ButtonsOf(state.Profile, WideButtonsAt, state.ButtonCount);
+                            if (state.Format == 8) state.ProfileAnalogButtons = AnalogButtonsOf(state.Profile);
                             if (state.Clusters.Count > 0)
                                 state.Light = DecodeRgb(state.Profile.Skip(LightRecordsAt).Take(LightRecordLength).ToArray());
                         }
@@ -934,6 +999,30 @@ static class MouseProtocol
     }
 
     public static void SetStage(Hidpp hidpp, int stage) { hidpp.Call(hidpp.FeatureIndex(0x8100), 0xC, (byte)stage); }
+
+    // 0x1B0C fn 0: flags, the button count, then the top actuation, rapid trigger and haptics levels, each shifted left by 2. fn 2
+    // `<button>` reads a button's record after its number. Only left (0) and right (1): the third button counted answers nothing
+    // (docs/superstrike.md).
+    static void ReadAnalogButtons(Hidpp hidpp, State state)
+    {
+        try
+        {
+            byte feature = hidpp.FeatureIndex(0x1B0C);
+            var info = hidpp.Call(feature, 0);
+            if (info[1] < 2) return;
+            state.AnalogLimits = new[] { info[2] >> 2, info[3] >> 2, info[4] >> 2 };
+            state.AnalogButtons = Enumerable.Range(0, 2).Select(button => hidpp.Call(feature, 2, (byte)button).Skip(1).Take(3).ToArray())
+                .ToArray();
+        }
+        catch (NotSupportedException) { }
+        catch (HidppError) { state.AnalogButtons = null; state.AnalogLimits = null; }
+    }
+
+    // fn 1 takes the whole record, applied at once (kazehana99k's capture of G HUB, superstrike-studio).
+    public static void SetAnalogButton(Hidpp hidpp, int button, byte[] record)
+    {
+        hidpp.Call(hidpp.FeatureIndex(0x1B0C), 1, (byte)button, record[0], record[1], record[2]);
+    }
 
     public static void SetRate(Hidpp hidpp, int hz)
     {

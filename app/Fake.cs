@@ -774,6 +774,8 @@ class FakeMouse : Hidpp
     public string DpiRange = "000064e0326400";
     public int ClusterCount = 1;
     public bool StartupUnreadable;
+    // A SUPERSTRIKE's 0x1B0C at index 13: left and right click's records as fn 2 reads them, loaded from a profile's 0x26 with fn 3.
+    public byte[][] AnalogButtons;
 
     byte[] PowerOn(int setting, byte[] parameters, bool set)
     {
@@ -1206,6 +1208,29 @@ class FakeMouse : Hidpp
         return mouse;
     }
 
+    // A PRO X2 SUPERSTRIKE: format 8 (0x8100 fn 0 as docs/superstrike.md gives it), 0x1B0C's limits as read on one (actuation 10, rapid
+    // trigger and haptics 5). Its profile sets actuation 3, rapid trigger 2 on and haptics 3 on both clicks; the factory profile 5,
+    // 2 off and 3, superstrike-studio's factory default. The directory as xatuke read one: five profiles, only the first on; 2 to 5
+    // copies of the factory profile with a CRC.
+    public static FakeMouse Superstrike()
+    {
+        var mouse = Wider("0108010501051000ff0a04", "80010001800100028001000480010008" + "80010010");
+        FakeHidpp.Hex("0C090C0C090C").CopyTo(mouse.Sectors[0x0001], MouseProtocol.AnalogButtonsAt);
+        FakeHidpp.Hex("14080C14080C").CopyTo(mouse.Sectors[0x0101], MouseProtocol.AnalogButtonsAt);
+        MouseProtocol.WriteChecksum(mouse.Sectors[0x0001]);
+        var directory = Enumerable.Repeat((byte)0xFF, 255).ToArray();
+        FakeHidpp.Hex("000101FF000200FF000300FF000400FF000500FF").CopyTo(directory, 0);
+        MouseProtocol.WriteChecksum(directory);
+        mouse.Sectors[0x0000] = directory;
+        for (int sector = 2; sector <= 5; sector++)
+        {
+            mouse.Sectors[sector] = (byte[])mouse.Sectors[0x0101].Clone();
+            MouseProtocol.WriteChecksum(mouse.Sectors[sector]);
+        }
+        mouse.AnalogButtons = new[] { FakeHidpp.Hex("0C090C"), FakeHidpp.Hex("0C090C") };
+        return mouse;
+    }
+
     static FakeMouse Wider(string info, string buttons)
     {
         var mouse = new FakeMouse { Wide = true, ZoneCount = 0, Info = info, Dpi = 800, Stage = 1, Rate = 3 };
@@ -1240,7 +1265,8 @@ class FakeMouse : Hidpp
                 reply[0] = (byte)(id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
                     : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds ? 10 : id == 0x8071 && Rgb ? 11
                     : id == 0x8081 && Strip ? 12 : 0);
-                if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11 : 0);
+                if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11
+                    : id == 0x1B0C && AnalogButtons != null ? 13 : 0);
                 if (HiddenLight && id == 0x8070) reply[1] = 0x60;
                 break;
             case 6:
@@ -1351,6 +1377,9 @@ class FakeMouse : Hidpp
                     Dpi = Stages[Stage];
                     Zones[0] = new byte[] { 0, 0 }.Concat(prof.Skip(0xD1).Take(10)).ToArray();
                     Zones[1] = new byte[] { 1, 0 }.Concat(prof.Skip(0xDC).Take(10)).ToArray();
+                    if (AnalogButtons != null)
+                        for (int button = 0; button < 2; button++)
+                            AnalogButtons[button] = prof.Skip(MouseProtocol.AnalogButtonsAt + 3 * button).Take(3).ToArray();
                 }
                 if (fn == 4) { reply[0] = (byte)(current >> 8); reply[1] = (byte)current; }
                 if (fn == 5)
@@ -1363,6 +1392,20 @@ class FakeMouse : Hidpp
                 if (fn == 8) Sectors[writeTo] = pending.Take(writeLength).ToArray();
                 if (fn == 0xB) reply[0] = (byte)Math.Max(0, Stage);
                 if (fn == 0xC) { Stage = parameters[0]; Dpi = Stages[Stage]; }
+                break;
+            case 13:
+                if (fn == 0) FakeHidpp.Hex("000328141401").CopyTo(reply, 0);
+                if (fn == 1 || fn == 2)
+                {
+                    if (parameters[0] > 1) throw new HidppError(2, "HID++ error 0x02");
+                    // Out of range or bit 1 set: refused, as the mouse refuses them (docs/superstrike.md).
+                    if (fn == 1 && ((parameters[1] | parameters[2] | parameters[3]) & 0x02) != 0 || fn == 1 && (parameters[1] < 4
+                        || parameters[1] > 0x28 || parameters[2] >> 2 < 1 || parameters[2] >> 2 > 5 || parameters[3] > 0x14))
+                        throw new HidppError(2, "HID++ error 0x02");
+                    if (fn == 1) AnalogButtons[parameters[0]] = parameters.Skip(1).Take(3).ToArray();
+                    reply[0] = parameters[0];
+                    AnalogButtons[parameters[0]].CopyTo(reply, 1);
+                }
                 break;
             case 5:
                 if (fn == 0) { reply[0] = 0x08; reply[1] = 0x0C; }
@@ -1954,6 +1997,9 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g305x", Name = "G305 X SUPERLIGHT", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 8, WirelessId = 0x40BB, Battery = 48, Firmware = "MPM 39.00, build 0012",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8071, 0x8100 } },
+            new FoundDevice { Key = "demo|superstrike", Name = "PRO X2 SUPERSTRIKE", Kind = "mouse",
+                Link = "LIGHTSPEED", Index = 11, WirelessId = 0x40BD, Battery = 71,
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1B0C, 0x2202, 0x8061, 0x8100 } },
             new FoundDevice { Key = "demo|dex", Name = "PRO X 2 DEX", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 6, WirelessId = 0x40B8, Battery = 88, Firmware = "MPM 33.00, build 0010",
                 Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x2202, 0x8061, 0x8100 } },

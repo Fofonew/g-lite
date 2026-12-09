@@ -1686,6 +1686,55 @@ static class Traces
         }
     }
 
+    // A PRO X2 SUPERSTRIKE (format 8): its clicks set live on both buttons or one (0x1B0C fn 1), saved at 0x26 in the profile and sent
+    // again after the reload; the factory restore brings back the factory profile's.
+    static string Superstrike()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|superstrike", Name = "PRO X2 SUPERSTRIKE", Kind = "mouse", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x40BD,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x1B0C, 0x2202, 0x8061, 0x8100 }
+        };
+        var text = "";
+        var device = FakeMouse.Superstrike();
+        Func<string> clicks = () => "profile "
+            + BitConverter.ToString(device.Sectors[1], MouseProtocol.AnalogButtonsAt, 6).Replace("-", " ")
+            + (MouseProtocol.Valid(device.Sectors[1]) ? "" : ", damaged") + ", live "
+            + string.Join(" / ", device.AnalogButtons.Select(record => BitConverter.ToString(record).Replace("-", " "))) + "\n";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("Click haptics", "5");
+            script.Pick("Button", "Left");
+            script.Pick("Actuation point", "7");
+            script.Pick("Rapid trigger", "Off");
+            var live = clicks();
+            script.Press("Save to P1");
+            var saved = clicks();
+            // P2 is off in the directory: turned on when picked; it runs with its own clicks, and P1 keeps its own.
+            script.Pick("Onboard profile", "P2");
+            script.Pick("Click haptics", "1");
+            script.Press("Save to P2");
+            var second = "P2 " + BitConverter.ToString(device.Sectors[2], MouseProtocol.AnalogButtonsAt, 6).Replace("-", " ")
+                + ", directory " + BitConverter.ToString(device.Sectors[0], 0, 8).Replace("-", " ") + "\n";
+            script.Pick("Onboard profile", "P1");
+            var backOnP1 = clicks();
+            script.Menu("Backups", "Restore the factory profile to P1");
+            text = script.Text + "before the save: " + live + "after the save: " + saved + "after P2's save: " + second
+                + "back on P1: " + backOnP1 + "after the factory restore: " + clicks();
+        }
+        // Clicks set live and not saved (haptics 5 on the left, as G HUB could leave them) show as a change to save; a left record read
+        // with bit 1 set is refused when sent, and the screen goes back to what the mouse has.
+        device = FakeMouse.Superstrike();
+        device.AnalogButtons[0] = FakeHidpp.Hex("0C0916");
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+        {
+            script.Pick("Button", "Left");
+            script.Pick("Actuation point", "4");
+            return text + script.Text + "live " + string.Join(" / ",
+                device.AnalogButtons.Select(record => BitConverter.ToString(record).Replace("-", " "))) + "\n";
+        }
+    }
+
     // Nothing live: the stage, rate and colour wait for Save to mouse, which writes profile 1's report in one go and reads it back.
     static string G300()
     {
@@ -2136,6 +2185,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g903", G903Hero);
         yield return new KeyValuePair<string, Func<string>>("g903original", G903);
         yield return new KeyValuePair<string, Func<string>>("dex", Dex);
+        yield return new KeyValuePair<string, Func<string>>("superstrike", Superstrike);
         yield return new KeyValuePair<string, Func<string>>("g502core", ProteusCore);
         yield return new KeyValuePair<string, Func<string>>("gproslots", ProWirelessSlots);
         yield return new KeyValuePair<string, Func<string>>("gprohost", ProWirelessHost);

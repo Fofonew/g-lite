@@ -56,6 +56,8 @@ The report contains two alleged layouts: an older “configured” interpretatio
 
 [fawhfi/superstrike-sdk](https://github.com/fawhfi/superstrike-sdk), MIT, is a complementary **Windows-tested** reference for continuous `1B0C event 1` button-travel telemetry. Its README reports roughly 60 Hz on tested firmware. These are ADC/travel readings, not calibrated force, pressure or millimetres. C54D there is the receiver ID, not a wired mouse PID.
 
+HITS (0x1B0C, actuation, rapid trigger and haptics) and its place in the format 8 profile are written up in [../superstrike.md](../superstrike.md), from [kazehana99k](https://github.com/kazehana99k/Logitech-PRO-X2-SUPERSTRIKE-Linux-haptics-actuation-control-) (MIT, G HUB captures), [superstrike-tray](https://github.com/BuckanovNikita/superstrike-tray) (MIT, a tray app on kazehana99k's protocol), [superstrike-studio](https://github.com/Adhamura/superstrike-studio) (MIT), [xatuke's controller](https://github.com/xatuke/logitech-superstrike-pro-x2-controller) (GPL-2.0, facts only) and [maxwin](https://github.com/pedrolopesuk/maxwin) (no licence, facts only). They disagree on rapid trigger's bit 0: an on bit the host sets (xatuke, superstrike-studio) or a firmware flag to keep (mclol0, maxwin).
+
 [zeex64/openghub](https://github.com/zeex64/openghub) is another implementation lead whose protocol document covers Superstrike profiles and haptics. It was discovered through its repository/readme; its packet claims were not independently reconciled in this pass.
 
 ## HID++ 1.0 and the earlier G mice
