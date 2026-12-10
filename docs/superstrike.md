@@ -1,12 +1,12 @@
 # PRO X2 SUPERSTRIKE: clicks (HITS)
 
-The SUPERSTRIKE's left and right buttons are analog (inductive) with a motor for the click. G HUB calls their settings HITS: the actuation point, rapid trigger and click haptics, per button. G-Lite shows them in the mouse screen's Clicks section on any mouse with 0x1B0C, and saves them on profile format 8: the PRO X2 SUPERSTRIKE and the PRO X3 SUPERSTRIKE (receiver C54F), on which superstrike-studio was tried. Untried on a real one.
+The SUPERSTRIKE's left and right buttons are analog (inductive) with a motor for the click. G HUB calls their settings HITS: the actuation point, rapid trigger and click haptics, per button. G-Lite shows them in the mouse screen's Clicks section on any mouse with 0x1B0C, and saves them on profile format 8: the PRO X2 SUPERSTRIKE and the PRO X3 SUPERSTRIKE (receiver C54F), on which superstrike-studio was tried. Reported working on a real PRO X2 SUPERSTRIKE (2026-12-10, 0.1.16-beta) by OwnAbbreviations3615, who had asked for the haptics; which settings were tried, and whether a save was, isn't known.
 
 The rest of the mouse (DPI stages, report rate, buttons, saving) is profile format 8, saved like formats 6 and 7 (`docs/newer-mice.md`).
 
 ## Identity
 
-Receiver C54D, wireless id 40BD, device index 1 (0xFF on the cable). Profile format 8, 255-byte sectors, five profiles, five buttons: 0x8100 fn 0 reads `01 08 01 05 01 05 10 00 FF 0A 04`. No lighting. Its 35 features include 0x2202, 0x8061, 0x8100, 0x1B0C, 0x8090 and 0x80E0.
+Receiver C54D, wireless id 40BD, device index 1 (0xFF on the cable). Report rate up to 8000 Hz (Logitech's specifications). Profile format 8, 255-byte sectors, five profiles, five buttons: 0x8100 fn 0 reads `01 08 01 05 01 05 10 00 FF 0A 04`. No lighting. Its 35 features include 0x2202, 0x8061, 0x8100, 0x1B0C, 0x8090 and 0x80E0.
 
 ## 0x1B0C, analog buttons
 

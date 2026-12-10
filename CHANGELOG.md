@@ -10,6 +10,7 @@
 ### Changed
 
 - Mice: DPI stage no longer has the hint Switched by the DPI buttons.
+- PRO X2 SUPERSTRIKE: reported working on a real one by OwnAbbreviations3615, who had asked for the click haptics.
 
 ## [0.1.17-beta] - 2026-12-09
 
