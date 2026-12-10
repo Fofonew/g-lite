@@ -1481,21 +1481,28 @@ static class SelfTest
             && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c24e&mi_01&col04" }.G500Model == G9xModel.G500s
             && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c068" }.IsG500,
             "the G500s reads and saves its DPI in units of 50 up to 8200, and has no colour light to read or save");
-        var g5Mouse = FakeG9x.Short(0x82);
+        var g5Mouse = FakeG9x.Short(0x82, false);
         var g5State = G5Mouse.G5().Read(g5Mouse);
         G5Mouse.G5().SendDpi(g5Mouse, g5State, new MouseSettings { Dpi = 2000 }, null);
-        var g9Mouse = FakeG9x.Short(0x84);
+        var g9Mouse = FakeG9x.Short(0x84, true);
         var g9State = G5Mouse.G9().Read(g9Mouse);
         G5Mouse.G9().SendDpi(g9Mouse, g9State, new MouseSettings { Dpi = 3200 }, null);
-        bool g5Refused = false;
+        G5Mouse.G9().SetLight(g9Mouse, g9State, new MouseLight { Effect = 0x01, Color = 0x0000FF, Bright = 50 });
+        bool g5Refused = false, g5LightRefused = false;
         try { G5Mouse.G5().SendDpi(g5Mouse, g5State, new MouseSettings { Dpi = 1000 }, null); }
         catch (RefusedException) { g5Refused = true; }
-        Check(g5State.Dpi == 1600 && g5State.Rate == 500 && !g5State.Writable && g5State.Light == null
-            && g5Mouse.Registers[0x63][0] == 0x83 && g5Refused
+        try { G5Mouse.G5().SetLight(g5Mouse, g5State, new MouseLight { Effect = 0x01, Color = 0xFF0000 }); }
+        catch (RefusedException) { g5LightRefused = true; }
+        var g9Found = new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c048&mi_00" };
+        Check(g5State.Dpi == 1600 && g5State.Rate == 500 && !g5State.Writable && g5State.Light == null && !g5State.HasLight
+            && g5Mouse.Registers[0x63][0] == 0x83 && g5Refused && g5LightRefused
             && g9State.Dpi == 800 && g9State.Dpis.Length == 16 && g9Mouse.Registers[0x63][0] == 0x90 && G5Mouse.G9().DpiToRaw(200) == 0x81
+            && g9State.HasLight && g9State.Light.Effect == 0x01 && g9State.Light.Color == 0xFF0000 && !g9State.Writable
+            && g9Mouse.Registers[0x57].SequenceEqual(FakeHidpp.Hex("00007F"))
             && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c049&mi_00" }.IsG5
-            && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c048&mi_00" }.IsG9,
-            "the G5 and G9 read and set their DPI as 0x80 + an index into their list (the G9's 200 DPI is 0x81), live only");
+            && g9Found.IsG9 && g9Found.LightIsLiveOnly,
+            "the G5 and G9 read and set their DPI as 0x80 + an index into their list (the G9's 200 DPI is 0x81), and the G9 its colour"
+            + " through 0x57, live only");
         var g700s = FakeG9x.G500s();
         var g700sState = G9xRegisters.Read(g700s,
             new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c07c&mi_01" }.G500Model);

@@ -6,6 +6,7 @@
 
 - Mice: DPI shift, below the DPI slider: the stage a DPI shift button switches to while held, saved in the profile (formats 1 to 8), and on the G300 and G600 the DPI it switches to. Tried on a G Pro Wireless.
 - G600: saving to the mouse, like the G300: the active mode's DPI levels, report rate, lighting, DPI shift and buttons, with a backup before each save, read back after. Nothing changes until you save; the G-shift layer and colour stay as they are. Built from libratbag, g600prog and [orivej/g600](https://github.com/orivej/g600) (which waits 400 ms after a write). Untried on a real G600.
+- G9: its colour light, set live through the G9x's colour register (as g9led sets it) and sent again when the mouse comes back, since G-Lite doesn't save the G9's profiles. Untried on a real G9.
 
 ### Changed
 

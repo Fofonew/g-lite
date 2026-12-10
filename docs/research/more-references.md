@@ -42,6 +42,9 @@ More G500/G9x facts:
 | [vsht/g500-control](https://github.com/vsht/g500-control) | GPL-2.0 | `g500-control.c:787–841`, the RAM-only load |
 | [DanForever/Open-Source-Gaming-Peripheral-Hub](https://github.com/DanForever/Open-Source-Gaming-Peripheral-Hub) | GPL-3.0 | `research/g700s/raw/onboard profile.txt`: the LGS capture, plus pcapng files |
 | [pschmitt/aur-g9xled](https://github.com/pschmitt/aur-g9xled) | none | `g9xled.c`: register 0x57 only, nothing new |
+| [jeansch/g9led](https://github.com/jeansch/g9led) | GPL-3.0 | `g9led/__init__.py`: register 0x57 sent to the G9 (C048) as well as the G9x (C066). Found 2026-12-10 |
+| [cvuchener/hidpp](https://github.com/cvuchener/hidpp) | GPL-3.0 | `src/libhidpp/hidpp10/ProfileFormatG9.cpp`: the G9's 56-byte profile, 10 buttons from 23; its modes at byte 2 contradict g500's doc and libratbag (4) ([G9x.md](../G9x.md)) |
+| [hex-dump/perihub](https://github.com/hex-dump/perihub) | MIT | `docs/protocols/logitech-hidpp10.md`: the G9 to G700s read only, from libratbag and Solaar (0.8.1, 2026-11-13); the G9 layout as libratbag's |
 
 ## Capturing traffic on Windows
 

@@ -1456,11 +1456,11 @@ class FakeG9x : Hidpp
         return mouse;
     }
 
-    // A G5 or G9: a one-byte 0x63 (0x80 + index), no colour light and no profile memory.
-    public static FakeG9x Short(byte resolution)
+    // A G5 or G9: a one-byte 0x63 (0x80 + index) and no profile memory; the G9 has the G9x's colour light (0x57), the G5 none.
+    public static FakeG9x Short(byte resolution, bool light)
     {
         var mouse = new FakeG9x();
-        mouse.Registers.Remove(0x57);
+        if (!light) mouse.Registers.Remove(0x57);
         mouse.Registers.Remove(0x0F);
         mouse.Registers[0x63] = new byte[] { resolution, 0, 0 };
         mouse.Pages.Clear();

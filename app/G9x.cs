@@ -86,14 +86,16 @@ class G9xMouse : IMouse
 // Live only: the G5 has no profile memory, and nobody has confirmed how a G9 writes its pages.
 class G5Mouse : IMouse
 {
-    // The G9's index 0 is "off", so its 200 DPI is index 1.
-    public static G5Mouse G5() { return new G5Mouse(new[] { 400, 800, 1600, 2000 }, 0); }
-    public static G5Mouse G9() { return new G5Mouse(Enumerable.Range(1, 16).Select(step => 200 * step).ToArray(), 1); }
+    // The G9's index 0 is "off", so its 200 DPI is index 1 (libratbag's 0x80 for 200 comes from its 2017 "G9: remove DPI 0", which
+    // dropped the list's 0 and so shifted every code). Its colour is the G9x's register 0x57, as g9led (GPL-3.0, facts only) sets it.
+    public static G5Mouse G5() { return new G5Mouse(new[] { 400, 800, 1600, 2000 }, 0, false); }
+    public static G5Mouse G9() { return new G5Mouse(Enumerable.Range(1, 16).Select(step => 200 * step).ToArray(), 1, true); }
 
     readonly int[] dpis;
     readonly int firstIndex;
+    readonly bool light;
 
-    G5Mouse(int[] dpis, int firstIndex) { this.dpis = dpis; this.firstIndex = firstIndex; }
+    G5Mouse(int[] dpis, int firstIndex, bool light) { this.dpis = dpis; this.firstIndex = firstIndex; this.light = light; }
 
     public int Dpi(int raw)
     {
@@ -118,6 +120,11 @@ class G5Mouse : IMouse
         state.Dpi = Dpi(hidpp.Register(0x81, 0x63)[0]);
         int interval = hidpp.Register(0x81, 0x64)[0];
         state.Rate = interval > 0 ? 1000 / interval : 0;
+        if (light)
+        {
+            state.Light = G9xRegisters.Light(hidpp.Register(0x81, 0x57));
+            state.Zones[0] = new Dictionary<int, int> { { 0x00, 0 }, { 0x01, 1 } };
+        }
         return state;
     }
 
@@ -126,9 +133,10 @@ class G5Mouse : IMouse
         if (sent == null || want.Dpi != sent.Dpi) hidpp.Register(0x80, 0x63, (byte)DpiToRaw(want.Dpi));
     }
 
-    public void SetLight(Hidpp hidpp, MouseProtocol.State state, MouseLight light)
+    public void SetLight(Hidpp hidpp, MouseProtocol.State state, MouseLight newLight)
     {
-        throw new RefusedException("G-Lite can't set this mouse's light yet");
+        if (!light) throw new RefusedException("This mouse has no colour light");
+        G9xRegisters.SetLight(hidpp, newLight);
     }
     public void ReleaseLight(Hidpp hidpp) { }
     public void SetRate(Hidpp hidpp, int hz) { G9xRegisters.SetRate(hidpp, hz); }
