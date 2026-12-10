@@ -12,7 +12,7 @@ What each G502 still lacks, and the order to work on it. Written on 2026-11-27, 
 | G502 LIGHTSPEED | 407F | Partial, tried | G-shift layer, macros |
 | G502 X (wired, no lights) | C099 | Untested | Shares the G502 X LIGHTSPEED's open question below |
 | G502 X LIGHTSPEED | 409F (USB C098) | Partly tried | After a save, the reload (0x8100 fn 3) answered error 02; the profile read back the same ([G502X.md](G502X.md)) |
-| G502 X PLUS | 4099 (USB C095) | Untested, a report ([reports/g502xplus-4099-20261205-1415.txt](reports/g502xplus-4099-20261205-1415.txt), #34) | Its light (0x8071) is saved in format 5's records; nothing tried on a real one yet. G-shift layer, macros. After a firmware update its profiles are format 10, which G-Lite only reads ([newer-mice.md](newer-mice.md)) |
+| G502 X PLUS | 4099 (USB C095) | Untested, a report ([reports/g502xplus-4099-20261205-1415.txt](reports/g502xplus-4099-20261205-1415.txt), #34) | Its light (0x8071) is saved in format 5's records; nothing tried on a real one in G-Lite yet, but PeriHub saved a stage on one, records left as read (perihub#149, [newer-mice.md](newer-mice.md#format-5-the-g502-x-plus)). G-shift layer, macros. After a firmware update its profiles are format 10, which G-Lite only reads ([newer-mice.md](newer-mice.md)) |
 
 ## Steps
 
