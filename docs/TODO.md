@@ -8,6 +8,7 @@ The larger pieces have their own plans:
 - [devices-to-enable.md](devices-to-enable.md): devices shown but not changed or saved yet (G700, G9, profile formats 9 and 10, the G560's audio visualizer), and what each waits for.
 - [g-shift.md](g-shift.md): the G-shift layer on mice, the G815 and G915, and in software on the G510 and G19.
 - [readability-plan.md](readability-plan.md): the code's readability.
+- [webcams-plan.md](webcams-plan.md): the C920 and other webcams, out of scope for now.
 
 ## Devices that would add the most
 
@@ -78,4 +79,4 @@ Solaar's `docs/devices` has 131 dumps of real devices; [research/solaar-feature-
 
 ## Webcams: out of scope for now
 
-The C920 (USB 082D, 0892, 08E5) never shows: G-Lite scans only Logitech's HID collections, and a webcam is USB video and audio, with no HID interface, so it can't be listed or reported (asked by @LordWaffles42). Its settings (brightness, contrast, white balance, exposure, focus, zoom) are standard camera controls Windows reaches through DirectShow (`IAMVideoProcAmp`, `IAMCameraControl`): a scan and a screen of their own, with no code shared with the rest. Windows 11 already has them under Settings, Bluetooth & devices, Cameras, and Logitech supports the C920 in Logi Tune, not G HUB. Left out until more people ask.
+The C920 and other webcams: a DirectShow scan and screen of their own, mainly to keep settings the camera forgets when unplugged. Plan in [webcams-plan.md](webcams-plan.md).
