@@ -93,6 +93,16 @@ static class SelfTest
             + " directory's, sets the idle times live, and leaves the other profiles and the factory files");
         Check(Refused(() => G515Profile.ReadRunning(FakeG915.RapidTkl(), 1, G515Profile.G515Length)),
             "the G915 X's save refuses a RAPID's longer profile");
+        var neverProfile = (byte[])before[0x0008].Clone();
+        FakeHidpp.Hex("FFFF012C").CopyTo(neverProfile, 2);
+        var neverRead = new Lighting();
+        G515Profile.ReadIdleTimes(neverProfile, neverRead);
+        var keptNever = G515Profile.BuildKeepingNever(neverProfile, new Lighting { Effect = 0x01, Idle = neverRead.Idle, Sleep = 600 });
+        var timesBefore = (byte[])keyboard.IdleTimes.Clone();
+        G515Profile.SetIdleTimes(keyboard, keptNever);
+        Check(neverRead.Idle == 0 && neverRead.Sleep == 300 && keptNever.Skip(2).Take(4).SequenceEqual(FakeHidpp.Hex("FFFF0258"))
+            && keyboard.IdleTimes.SequenceEqual(timesBefore),
+            "a G915 X profile's FFFF reads as 0, is kept as read by a save, and isn't sent live");
         var g915x = new FoundDevice { Name = "G915 X LIGHTSPEED", Kind = "keyboard", Features = new[] { 0x8071, 0x8081, 0x8101 } };
         var g915xKind = KeyboardKinds.For(g915x);
         Check(g915xKind.SavesRunningProfile && g915xKind.RunningLength == 99 && !g915xKind.NoHostMode && !g915xKind.NoIdleTimes,

@@ -1155,9 +1155,10 @@ class KeyboardPage : DevicePage
         bright.Value = brightness;
         brightValue.Text = brightness + "%";
         bright.Invalidate();
-        idleBox.Index = Nearest(IdleSecs.Skip(never).ToArray(), current.Idle);
+        // Without Never, a time of 0 (a G915 X profile read with FFFF) shows no choice, and a save keeps it (BuildKeepingNever).
+        idleBox.Index = never == 1 && current.Idle <= 0 ? -1 : Nearest(IdleSecs.Skip(never).ToArray(), current.Idle);
         dimBox.Index = Nearest(DimPcts, current.Dim);
-        sleepBox.Index = Nearest(SleepSecs.Skip(never).ToArray(), current.Sleep);
+        sleepBox.Index = never == 1 && current.Sleep <= 0 ? -1 : Nearest(SleepSecs.Skip(never).ToArray(), current.Sleep);
         dimBox.Enabled = current.Idle > 0;
         // Off for the Screen and live effects, decided here once: switched on, then off further down, it flashed on each slider move.
         saveButton.Enabled = (dirty || GKeysChanged) && !broken && !takenOver && !screening;
@@ -1684,7 +1685,7 @@ class KeyboardPage : DevicePage
                 { "0000", runningProfile.Directory }, { runningProfile.Entry.File.ToString("X4"), runningProfile.Profile }
             }, DeviceLabel);
             var built = kind.NoIdleTimes ? G515Profile.BuildRapid(runningProfile.Profile, lighting)
-                : G515Profile.BuildProfile(runningProfile.Profile, lighting);
+                : G515Profile.BuildKeepingNever(runningProfile.Profile, lighting);
             G515Profile.StoreRunning(hidpp, runningProfile, built);
             SetIdleTimes(hidpp, built);
             claimed = false;
@@ -1706,12 +1707,14 @@ class KeyboardPage : DevicePage
         if (HostMode) G515Profile.Release(hidpp);
     }
 
-    // The saved times set live too, on a keyboard that has them; the profile holds them either way, so a refusal (in the log) is let be.
+    // The saved times set live too, on a keyboard that has them; the profile holds them either way, so a refusal (in the log) or no
+    // answer doesn't make the save look failed.
     void SetIdleTimes(Hidpp hidpp, byte[] profile)
     {
         if (kind.NoIdleTimes) return;
         try { G515Profile.SetIdleTimes(hidpp, profile); }
         catch (HidppError) { }
+        catch (TimeoutException) { }
     }
 
     // A backup of a SaveRunning: the directory and the profile file it held.
@@ -1898,7 +1901,7 @@ class KeyboardPage : DevicePage
             catch (Exception) { lighting = null; barLighting = null; }
         bool dropped = false;
         bool screening = Screening, readLayout = layoutCode < 0 && found.Has(0x4540);
-        Lighting saved = null;
+        Lighting saved = null, savedTimes = null;
         var slotsRead = new List<int>();
         var filesRead = new List<OnboardEntry>();
         int runningRead = 0, runningFileRead = 0, keyEditsAtStart = gKeyEdits;
@@ -1936,8 +1939,15 @@ class KeyboardPage : DevicePage
             brightnessFeature = hidpp.FeatureIndex(0x8040);
             // The saved lighting only when nothing is remembered, since a remembered lighting replaces it; the G keys always. Optional,
             // so any failure leaves the screen on live lighting as before.
-            if (kind.SavesRunningProfile && lighting == null)
-                try { saved = G515Profile.Decode(G515Profile.ReadRunning(hidpp, runningFileRead, kind.RunningLength).Profile); }
+            // A keyboard whose idle times are saved (the G915 X) shows the profile's, even under an effect G-Lite can't read or a
+            // remembered lighting, so a save doesn't write the defaults over them.
+            if (kind.SavesRunningProfile && (lighting == null || !kind.NoIdleTimes))
+                try
+                {
+                    var profile = G515Profile.ReadRunning(hidpp, runningFileRead, kind.RunningLength).Profile;
+                    if (lighting == null) saved = G515Profile.Decode(profile);
+                    if (!kind.NoIdleTimes) { savedTimes = new Lighting(); G515Profile.ReadIdleTimes(profile, savedTimes); }
+                }
                 catch (Exception) { }
             if (kind.Profile && (lighting == null || kind.GKeys != null))
                 try
@@ -1986,6 +1996,12 @@ class KeyboardPage : DevicePage
                 unknownStored = lighting == null;
                 brightness = level;
                 if (lighting != null && !Screening) { current = lighting; bar = barLighting; part = barLighting == null ? 0 : 1; }
+                if (savedTimes != null)
+                    foreach (var shown in new[] { current, stored }.Where(each => each != null))
+                    {
+                        shown.Idle = savedTimes.Idle;
+                        shown.Sleep = savedTimes.Sleep;
+                    }
             }
             ApplyLayout();
             ApplyWaveDirections();

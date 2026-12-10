@@ -1570,9 +1570,10 @@ static class Traces
         }
     }
 
-    // The G915 X's save (docs/G915X.md), the RAPID's into its report's profiles: live lighting through host mode, then Save to P1
-    // gives the lights back, writes P1's records and idle times, its entry's CRC32 and the directory's, sets the idle times live
-    // (0x8071 fn 7) and runs P1; P2, P3 and the factory files stay as read.
+    // The G915 X's save (docs/G915X.md), the RAPID's into its report's profiles, P1's idle times set to 10 and 30 min first: the
+    // screen shows them under G HUB's effect, which it can't read. Live lighting goes through host mode, then Save to P1 gives the
+    // lights back, writes P1's records and its idle times (Dim after changed, Turn off after as read), its entry's CRC32 and the
+    // directory's, runs P1 and sets the idle times live (0x8071 fn 7); P2, P3 and the factory files stay as read.
     static string G915XSave()
     {
         var found = new FoundDevice
@@ -1581,6 +1582,10 @@ static class Traces
             Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 }
         };
         var keyboard = FakeG915.G915X();
+        var running = G515Profile.ReadRunning(keyboard, 1, G515Profile.G515Length);
+        var longer = (byte[])running.Profile.Clone();
+        FakeHidpp.Hex("02580708").CopyTo(longer, 2);
+        G515Profile.StoreRunning(keyboard, running, longer);
         var before = keyboard.Files.ToDictionary(file => file.Key, file => (byte[])file.Value.Clone());
         using (var script = Begin(() => DeviceTable.For(found).Make(found, keyboard)))
         {
@@ -1593,12 +1598,12 @@ static class Traces
                 var profile = keyboard.Files[0x0008];
                 var entries = OnboardEntry.Read(keyboard.Files[0x0000]);
                 if (!profile.Skip(0x29).Take(5).SequenceEqual(new byte[] { 0x01, 0x30, 0xD0, 0x50, 0x02 }) || profile[0x4A] != 0
-                    || !profile.Skip(2).Take(4).SequenceEqual(FakeHidpp.Hex("0078012C"))
+                    || !profile.Skip(2).Take(4).SequenceEqual(FakeHidpp.Hex("00780708"))
                     || !profile.Take(2).SequenceEqual(before[0x0008].Take(2))
                     || !profile.Skip(0x4B).SequenceEqual(before[0x0008].Skip(0x4B))
                     || !G515Profile.ValidDirectory(keyboard.Files[0x0000]) || entries[0].Checksum != G515Profile.Crc32(profile)
                     || keyboard.Files.Any(file => file.Key != 0x0000 && file.Key != 0x0008 && !file.Value.SequenceEqual(before[file.Key]))
-                    || !keyboard.IdleTimes.SequenceEqual(FakeHidpp.Hex("0078012C")) || keyboard.RunningEntry != 1)
+                    || !keyboard.IdleTimes.SequenceEqual(FakeHidpp.Hex("00780708")) || keyboard.RunningEntry != 1)
                     throw new InvalidOperationException("P1 holds " + BitConverter.ToString(profile));
             });
             return script.Text;
