@@ -32,9 +32,7 @@ A Settings | Bindings switch on the G815 screen, as on the mouse, with the mouse
 ### 4. Macros
 
 - Done: the report reads the sectors the profiles' macros point to (`macro 0004=…`, fn 5 only). Next: new reports from the G915 TKL, which has macros, and the G815, after recording a macro in G HUB.
-- Decode the format: the G815's `asd` and long text gave key down, key up, wait, jump and end; libratbag's list of the other steps is in [G815-G915.md](G815-G915.md), "Macros". G HUB no longer saves macros to the G815, so the rest waits for G-Lite's own editor, tested with short macros of each step.
-- An editor: a list of key down, key up and delay steps, and Record, which takes the keystrokes typed while the G-Lite window has the focus.
-- Writing picks a free sector and keeps the directory and the other profiles right. New ground: backups, read back, a fake and traces before a real keyboard.
+- The format, the editor, Record and writing are planned for every device in [macros-plan.md](macros-plan.md) (step 5 for the G815 and G915). G HUB no longer saves macros to the G815, so whether it takes the steps the G502 HERO does is tried with G-Lite's own editor, a short macro of each step.
 
 ### 5. MR
 

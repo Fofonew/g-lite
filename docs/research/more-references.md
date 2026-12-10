@@ -154,6 +154,7 @@ From omm.py (GPL-3.0, facts only), which reads and writes them on the G502 HERO.
 - 60 `<sector BE16> <offset BE16>` continues elsewhere. 61 `<BE16> <BE16>` moves the pointer (signed; omm.py isn't sure which is X).
 - Where they go: sectors after the profiles, two per profile by default ((sectors − profiles − 1) / profiles). A macro is cut at 11 bytes before the end of a sector, where a 60 jump continues it in the next.
 - G-Lite shows such a button as Macro and keeps the record. Writing one would mean writing sectors past the profiles: not done.
+- PeriHub (MIT) checked each step on a G502 HERO (what `02` and `03` do, the 5-byte jump, two macros at once) and saves macros: see [macros-plan.md](../macros-plan.md).
 
 ### Profile format 7
 
