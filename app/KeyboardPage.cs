@@ -468,8 +468,9 @@ class KeyboardPage : DevicePage
             lastBox = idle;
         }
         contentHeight = sectionTop;
-        // The G915 TKL reads 0 as at once, not never (tried on a real keyboard), so its profile keyboards don't offer Never.
-        never = kind.Profile ? 1 : 0;
+        // The G915 TKL reads 0 as at once, not never (tried on a real keyboard), so its profile keyboards don't offer Never; nor does
+        // the G915 X, whose FFFF for never (the G515's) nobody has tried.
+        never = live ? 1 : 0;
         idleBox = Choice(idle, 0, "Dim after", "", IdleText.Skip(never).ToArray(),
             i => current.Idle = IdleSecs[i + never]);
         dimBox = Choice(idle, rowHeight, "Dim to", "", DimText, i => current.Dim = DimPcts[i]);
@@ -711,7 +712,7 @@ class KeyboardPage : DevicePage
     // The 0x8101 keyboards are put in host mode (fn 6 05) to take their lighting, except the RAPID ones: G HUB takes a G515 RAPID
     // TKL's with 0x8071 fn 5 and fn 8 alone (its init, captured in wentyss/signalrgb-logitech-g515-rapid-tkl, MIT), and in onboard
     // mode its profile's actuation point and Rapid Trigger stay in force.
-    bool HostMode { get { return found.Has(0x8101) && !kind.SavesRunningProfile; } }
+    bool HostMode { get { return found.Has(0x8101) && !kind.NoHostMode; } }
 
     void ClaimLights(Hidpp hidpp)
     {
@@ -1251,7 +1252,7 @@ class KeyboardPage : DevicePage
     }
 
     // The RAPID keyboards are never sent a 0x8101 call (HostMode).
-    public override void ToOnboard() { if (!kind.SavesRunningProfile) base.ToOnboard(); }
+    public override void ToOnboard() { if (!kind.NoHostMode) base.ToOnboard(); }
 
     public override void Hidden()
     {
@@ -1663,8 +1664,8 @@ class KeyboardPage : DevicePage
         });
     }
 
-    // Saves into the 0x8101 profile the keyboard runs (the RAPID keyboards), after a backup of it and of the directory, which the save
-    // changes too. As with SaveProfile, the keyboard then runs the lighting itself.
+    // Saves into the 0x8101 profile the keyboard runs (the RAPID keyboards, the G915 X), after a backup of it and of the directory,
+    // which the save changes too. As with SaveProfile, the keyboard then runs the lighting itself.
     void SaveRunning()
     {
         var lighting = current.Clone();
@@ -1676,12 +1677,16 @@ class KeyboardPage : DevicePage
         LogUserAction(saveButton.Text);
         RunOnDevice(hidpp =>
         {
-            var runningProfile = G515Profile.ReadRunning(hidpp, expected);
+            LeaveHostModeToSave(hidpp);
+            var runningProfile = G515Profile.ReadRunning(hidpp, expected, kind.RunningLength);
             Backups.Save(ProfileBackups, new Dictionary<string, byte[]>
             {
                 { "0000", runningProfile.Directory }, { runningProfile.Entry.File.ToString("X4"), runningProfile.Profile }
             }, DeviceLabel);
-            G515Profile.StoreRunning(hidpp, runningProfile, G515Profile.BuildRapid(runningProfile.Profile, lighting));
+            var built = kind.NoIdleTimes ? G515Profile.BuildRapid(runningProfile.Profile, lighting)
+                : G515Profile.BuildProfile(runningProfile.Profile, lighting);
+            G515Profile.StoreRunning(hidpp, runningProfile, built);
+            SetIdleTimes(hidpp, built);
             claimed = false;
         }, () =>
         {
@@ -1694,14 +1699,29 @@ class KeyboardPage : DevicePage
         });
     }
 
+    // The G915 X is in host mode while G-Lite drives its lights: they go back to the keyboard first, so the save runs from onboard
+    // mode, as on the RAPID keyboards, which never leave it.
+    void LeaveHostModeToSave(Hidpp hidpp)
+    {
+        if (HostMode) G515Profile.Release(hidpp);
+    }
+
+    // The saved times set live too, on a keyboard that has them; the profile holds them either way, so a refusal (in the log) is let be.
+    void SetIdleTimes(Hidpp hidpp, byte[] profile)
+    {
+        if (kind.NoIdleTimes) return;
+        try { G515Profile.SetIdleTimes(hidpp, profile); }
+        catch (HidppError) { }
+    }
+
     // A backup of a SaveRunning: the directory and the profile file it held.
-    static int BackupFile(Backups.Entry entry)
+    int BackupFile(Backups.Entry entry)
     {
         int file;
         var other = entry.Data.Keys.FirstOrDefault(key => key != "0000");
         return entry.Data.Count == 2 && entry.Get("0000") != null && other != null
             && int.TryParse(other, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out file) && file > 0 && file < 0x100
-            && entry.Data[other].Length == G515Profile.RapidLength ? file : -1;
+            && entry.Data[other].Length == kind.RunningLength ? file : -1;
     }
 
     void ShowRunningBackups()
@@ -1737,7 +1757,8 @@ class KeyboardPage : DevicePage
         LogUserAction("Restore " + what);
         RunOnDevice(hidpp =>
         {
-            var runningProfile = G515Profile.ReadRunning(hidpp, expected, backup);
+            LeaveHostModeToSave(hidpp);
+            var runningProfile = G515Profile.ReadRunning(hidpp, expected, kind.RunningLength, backup);
             if (runningProfile.Entry.File != file)
                 throw new RefusedException("The keyboard runs another profile than the one in this backup");
             Backups.Save(ProfileBackups, new Dictionary<string, byte[]>
@@ -1745,6 +1766,7 @@ class KeyboardPage : DevicePage
                 { "0000", runningProfile.Directory }, { runningProfile.Entry.File.ToString("X4"), runningProfile.Profile }
             }, DeviceLabel);
             G515Profile.StoreRunning(hidpp, runningProfile, backup);
+            SetIdleTimes(hidpp, backup);
             claimed = false;
         }, () =>
         {
@@ -1915,7 +1937,7 @@ class KeyboardPage : DevicePage
             // The saved lighting only when nothing is remembered, since a remembered lighting replaces it; the G keys always. Optional,
             // so any failure leaves the screen on live lighting as before.
             if (kind.SavesRunningProfile && lighting == null)
-                try { saved = G515Profile.Decode(G515Profile.ReadRunning(hidpp, runningFileRead).Profile); }
+                try { saved = G515Profile.Decode(G515Profile.ReadRunning(hidpp, runningFileRead, kind.RunningLength).Profile); }
                 catch (Exception) { }
             if (kind.Profile && (lighting == null || kind.GKeys != null))
                 try
