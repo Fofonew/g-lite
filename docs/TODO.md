@@ -81,3 +81,7 @@ Solaar's `docs/devices` has 131 dumps of real devices; [research/solaar-feature-
 ## Webcams: out of scope for now
 
 The C920 and other webcams: a DirectShow scan and screen of their own, mainly to keep settings the camera forgets when unplugged. Plan in [webcams-plan.md](webcams-plan.md).
+
+## Code signing
+
+SignPath Foundation turned G-Lite down; a Certum open-source certificate (in Henry Seng's name) is in verification. Once it's issued: sign `GLite.exe` for each release, either locally before upload (SimplySign asks for a code from its phone app) or in `release.yml` if SimplySign can be driven there, keeping `checksums.txt` for the signed file. Until then, Bitdefender (and the engines that use it: ALYac, Arcabit, Emsisoft, eScan, GData, VIPRE) flags each release as `IL:Trojan.MSILZilla`: report each one as a false positive. Then remove "isn't code-signed yet" from the README and the site.
