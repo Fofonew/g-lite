@@ -4,6 +4,7 @@
 
 ### Added
 
+- PRO X 2 LIGHTSPEED (USB 0AF7): a headset screen, through its dongle, with sidetone, the equalizer (five bands from −12 to +12 dB, and G HUB's presets Flat, Bass Boost, Team Chat, Shooter and MOBA) and Turn off after, and its battery in the device list (charging on its cable), from @Fofonew's report. Changes apply at once and the headset keeps them; the equalizer is written once a band is let go. Its report lists the dongle's and the headset's features and settings. Built from [HeadsetControl](https://github.com/Sapd/HeadsetControl) and [Solaar](https://github.com/pwr-Solaar/Solaar)'s notes, and Solaar's dump of a real one. Untried on a real one.
 - Mice: DPI shift, below the DPI slider: the stage a DPI shift button switches to while held, saved in the profile (formats 1 to 8), and on the G300 and G600 the DPI it switches to. Tried on a G Pro Wireless.
 - G600: saving to the mouse, like the G300: the active mode's DPI levels, report rate, lighting, DPI shift and buttons, with a backup before each save, read back after. Nothing changes until you save; the G-shift layer and colour stay as they are. Built from libratbag, g600prog and [orivej/g600](https://github.com/orivej/g600) (which waits 400 ms after a write). Untried on a real G600.
 
