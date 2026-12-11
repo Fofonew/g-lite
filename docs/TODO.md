@@ -78,6 +78,10 @@ Solaar's `docs/devices` has 131 dumps of real devices; [research/solaar-feature-
    - 0x1B00 and 0x1B03: older 0x1B04s, which G-Lite doesn't read.
 3. Demo devices and traces from the dumps for the commonest models (MX Keys, MX Anywhere 3, MX Vertical), like the M650's and K380s's from their reports.
 
+## Texts
+
+- Unslop the app's strings.
+
 ## Webcams: out of scope for now
 
 The C920 and other webcams: a DirectShow scan and screen of their own, mainly to keep settings the camera forgets when unplugged. Plan in [webcams-plan.md](webcams-plan.md).
