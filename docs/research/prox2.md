@@ -77,10 +77,12 @@ Look the indexes up through the bridge's root anyway (HeadsetControl does, by id
 - The bridge's fn 0: `03 7A 00 01 01`, connected (bytes 2 and 3); byte 1 is 7A where HeadsetControl has E8.
 - Equalizer fn 0: `80 18 F4 0C 05`. Bit 7 set, five bands; bytes 2 and 3 read −12 and +12, the gain range, and byte 1 is 0x18, 24, their span.
 - Equalizer fn 1 `00`: `80 05`, then the five bands with **Q 2** on each (written back as read), holding G HUB's Shooter (−1 −1 4 3 2). Byte 0 is `80` though slot 0 was asked.
+- Sidetone fn 1 `01 <level>` was taken and heard (2026-12-11), from 0 to 100 (`64`).
+- Equalizer fn 2 was taken and heard (2026-12-11): G HUB's presets written to slot 0, then slot `80`, each acknowledged, with Q 2 written back. The headset kept it after a power cycle.
+- Auto sleep fn 1 `05` was taken (2026-12-11): left idle (not worn, nothing playing), the headset turned off by itself within the next 7 minutes, and read `05` again once turned back on. It turned off the same way with G-Lite reading its battery (0x0104 fn 0 through the bridge) every 60 s, so that read doesn't keep it awake.
 
 ## Not known yet
 
-- Whether the writes are taken and heard: sidetone (fn 1 `01 <level>`), auto sleep (fn 1 `<minutes>`), the equalizer (fn 2 to slots 0 and 80).
-- What the dongle sends when the battery changes, and whether reading the battery keeps the headset awake.
-- Whether slot `80` is needed for the equalizer to stay after a power cycle, and what fn 1's byte 0 (`80` for slot 0) means: the slot the headset plays from, perhaps.
+- What the dongle sends when the battery changes.
+- Whether slot `80` is what keeps the equalizer after a power cycle (both slots were written), and what fn 1's byte 0 (`80` for slot 0) means: the slot the headset plays from, perhaps.
 - Answers longer than one frame (none of the reads here are).

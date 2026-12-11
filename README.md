@@ -83,7 +83,7 @@ The preset you picked on each device is picked again when G-Lite starts, and set
 | PRO X Wireless | Its own LIGHTSPEED receiver | Works | Sidetone, turning off when idle, battery, profiles. Equalizer: experimental. |
 | POWERPLAY (the mat, on its receiver) | LIGHTSPEED receiver | Works | The logo's lighting: Off, Static, Cycle and Breathe, colour, brightness and speed, set live and set again when G-Lite starts. Its startup effect is shown; switching it is untried. Not yet: turning charging off. |
 | A50 X, A50 Gen 5 | Its base station, USB | Untested | Volume, the game and voice mix, sidetone, headset tones, the microphone's noise gate, the headphones' and microphone's equalizers, the base station's light, turning off when idle, battery, profiles. See [docs/research/a50x.md](docs/research/a50x.md). |
-| PRO X 2 LIGHTSPEED (USB 0AF7) | Its own LIGHTSPEED receiver | Untested | Sidetone, the equalizer (five bands, G HUB's presets), turning off when idle, battery, profiles. See [docs/research/prox2.md](docs/research/prox2.md). |
+| PRO X 2 LIGHTSPEED (USB 0AF7) | Its own LIGHTSPEED receiver | Works | Sidetone, the equalizer (five bands, G HUB's presets), turning off when idle, battery, profiles. Tried by a user. See [docs/research/prox2.md](docs/research/prox2.md). |
 | G735, G522 and other G headsets | USB | Report only | Listed in the sidebar so a report can be sent. Nothing can be changed yet. |
 
 ### Speakers

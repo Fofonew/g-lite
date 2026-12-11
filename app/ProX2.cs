@@ -145,14 +145,15 @@ static class ProX2Protocol
         hidpp.Call(hidpp.FeatureIndex(Sleep), 1, parameters);
     }
 
-    // fn 2 into slot 0, which plays, then slot 80, which Solaar writes so it stays after a power cycle (untried here): a refusal there
-    // is only logged, since slot 0 already plays the new gains.
+    // fn 2 into slot 0, which plays, then slot 80, which Solaar writes so it stays after a power cycle (untried here): a refusal or no answer
+    // there is only logged, since slot 0 already plays the new gains.
     public static void SetEqualizer(Hidpp hidpp, ProX2State state, int[] gains)
     {
         byte feature = hidpp.FeatureIndex(Equalizer);
         WriteEqualizer(hidpp, feature, EqualizerPayload(0x00, state.Frequencies, gains, state.Qs));
         try { WriteEqualizer(hidpp, feature, EqualizerPayload(0x80, state.Frequencies, gains, state.Qs)); }
         catch (HidppError) { }
+        catch (TimeoutException) { }
     }
 
     // Logged with the bands only, not the 227 bytes of coefficients after them.

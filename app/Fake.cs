@@ -1746,7 +1746,7 @@ class FakeA50X : A50XBaseStation
 // features and values of Solaar's dump of a real one (docs/research/prox2.md): the dongle's five features, the bridge at 3, and the
 // headset's ten. A bridge call is acknowledged, then answered by the bridge's event; a long one is taken in parts. Unknown features
 // answer error 05, a function a feature lacks 02, a value out of range 0B. Off: the dongle refuses the bridge call. The equalizer's
-// Q of 1 is a guess (HeadsetControl's test).
+// Q is 2, as a real one reads (docs/reports/prox2-0af7-20261211-0039.txt).
 class FakeProX2 : ProX2Dongle
 {
     public int Battery = 97, Sidetone = 55, SleepMinutes = 10;
@@ -1874,7 +1874,7 @@ class FakeProX2 : ProX2Dongle
                     var bands = new List<byte> { parameters[0], 5 };
                     var gains = parameters[0] == 0x80 ? SavedGains : Gains;
                     for (int i = 0; i < 5; i++)
-                        bands.AddRange(new[] { (byte)(Frequencies[i] >> 8), (byte)Frequencies[i], (byte)(gains[i] & 0xFF), (byte)1 });
+                        bands.AddRange(new[] { (byte)(Frequencies[i] >> 8), (byte)Frequencies[i], (byte)(gains[i] & 0xFF), (byte)2 });
                     return bands.ToArray();
                 }
                 if (fn == 2)
