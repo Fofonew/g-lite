@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.18-beta] - 2026-12-11
+
 ### Added
 
 - Mice: DPI shift, below the DPI slider: the stage a DPI shift button switches to while held, saved in the profile (formats 1 to 8), and on the G300 and G600 the DPI it switches to. Tried on a G Pro Wireless.
