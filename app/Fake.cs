@@ -2472,7 +2472,7 @@ static class DemoDevices
             new FoundDevice { Key = "demo|a50x", Name = "A50 X", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0B0B",
                 PlainHid = true, HasVendorCollection = true, Battery = 89, Path = @"\\?\hid#vid_046d&pid_0b0b&mi_08" },
             // Found as the scan finds it (docs/reports/prox2-0af7-20261210-2305.txt): its FFA0 collection, MI_03&COL03.
-            new FoundDevice { Key = "demo|prox2", Name = "PRO X 2 LIGHTSPEED", Kind = "headset", Link = "USB", Index = 0xFF,
+            new FoundDevice { Key = "demo|prox2", Name = "PRO X 2 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
                 Models = "USB 0AF7", PlainHid = true, HasVendorCollection = true, Battery = 97,
                 Path = @"\\?\hid#vid_046d&pid_0af7&mi_03&col03" },
         };

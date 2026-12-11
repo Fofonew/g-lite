@@ -2,14 +2,16 @@ using System;
 using System.Linq;
 using System.Windows.Forms;
 
-// The PRO X 2 LIGHTSPEED, through its dongle (ProX2Protocol over ProX2Dongle): sidetone, the equalizer and Turn off after.
+// The PRO X 2 LIGHTSPEED, through its dongle (ProX2Protocol over ProX2Dongle): sidetone, Turn off after and the equalizer, in the
+// PRO X Wireless's order (HeadsetPage).
 class ProX2Page : CenturionPage<ProX2Settings, ProX2State>
 {
     int[] sleepMinutes = ProX2Protocol.SleepMinutes;
-    readonly RoundedBox headset, equalizer, power;
+    readonly RoundedBox sound, power, equalizer;
     readonly RowText sideText, sleepText;
     readonly Slider sidetone;
     readonly Label sideValue;
+    readonly SidetoneTest sidetoneTest;
     readonly Dropdown sleep, equalizerPreset;
     readonly RowText[] bandTexts = new RowText[ProX2Protocol.BandCount];
     readonly Slider[] bandSliders = new Slider[ProX2Protocol.BandCount];
@@ -19,12 +21,19 @@ class ProX2Page : CenturionPage<ProX2Settings, ProX2State>
         : base(found, fake, "The headset didn't answer. Is it on?", "Reading the headset…")
     {
         Label heading;
-        headset = rows.Section("Headset", out heading);
-        int sideRow = rows.Row(headset);
-        sideText = Rows.Row(headset, sideRow, "Sidetone", "");
-        sidetone = Rows.Slider(headset, sideRow, "Sidetone", out sideValue);
+        sound = rows.Section("Sound", out heading);
+        int sideRow = rows.Row(sound);
+        sideText = Rows.Row(sound, sideRow, "Sidetone", "");
+        sidetone = Rows.Slider(sound, sideRow, "Sidetone", out sideValue);
         sidetone.Step = 1;
         sidetone.Changed += (s, e) => { current.Sidetone = sidetone.Value; Changed(false); };
+        sidetoneTest = new SidetoneTest(rows, sound, found.ShortName, (text, warn) => ShowStatus(text, warn), ClearStatus);
+
+        power = rows.Section("Power", out heading);
+        int sleepRow = rows.Row(power);
+        sleepText = Rows.Row(power, sleepRow, "Turn off after", "");
+        sleep = Rows.Dropdown(power, sleepRow, "Turn off after");
+        sleep.Picked += index => { current.SleepMinutes = sleepMinutes[index]; Changed(true); };
 
         equalizer = rows.Section("Equalizer", out heading);
         int presetRow = rows.Row(equalizer);
@@ -47,13 +56,21 @@ class ProX2Page : CenturionPage<ProX2Settings, ProX2State>
             }, out bandTexts[i], out bandValues[i]);
         }
 
-        power = rows.Section("Power", out heading);
-        int sleepRow = rows.Row(power);
-        sleepText = Rows.Row(power, sleepRow, "Turn off after", "");
-        sleep = Rows.Dropdown(power, sleepRow, "Turn off after");
-        sleep.Picked += index => { current.SleepMinutes = sleepMinutes[index]; Changed(true); };
-
         RefreshControls();
+    }
+
+    public override void Hidden() { sidetoneTest.Stop(); }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) sidetoneTest.Dispose();
+        base.Dispose(disposing);
+    }
+
+    protected override void ClearStatus()
+    {
+        if (sidetoneTest != null && sidetoneTest.Running) return;
+        base.ClearStatus();
     }
 
     protected override ProX2State ReadDevice(Hidpp hidpp) { return ProX2Protocol.Read(hidpp); }
@@ -94,9 +111,9 @@ class ProX2Page : CenturionPage<ProX2Settings, ProX2State>
         bool hasSide = ready && current.Sidetone >= 0, hasSleep = ready && current.SleepMinutes >= 0,
             hasEqualizer = ready && state.Frequencies != null && current.Gains != null;
         // Before the headset is read every row shows but the equalizer's; then only those it answered for.
-        rows.ShowSection(headset, !ready || hasSide);
-        rows.ShowSection(equalizer, hasEqualizer);
+        rows.ShowSection(sound, !ready || hasSide);
         rows.ShowSection(power, !ready || hasSleep);
+        rows.ShowSection(equalizer, hasEqualizer);
         FitBody(rows.Place(Scaled, true));
 
         sideText.Enable(hasSide);
@@ -106,6 +123,7 @@ class ProX2Page : CenturionPage<ProX2Settings, ProX2State>
         if (hasSide && !sidetone.Dragging) sidetone.Value = current.Sidetone;
         sideValue.Text = !hasSide ? "" : current.Sidetone == 0 ? "Off" : (current.Sidetone * 100 / most) + "%";
         sidetone.Invalidate();
+        sidetoneTest.Enable(hasSide);
 
         if (hasEqualizer)
         {
@@ -114,6 +132,7 @@ class ProX2Page : CenturionPage<ProX2Settings, ProX2State>
             {
                 var frequency = HeadsetPage.FrequencyText(state.Frequencies[i]);
                 bandTexts[i].Title.Text = frequency;
+                bandTexts[i].Hint.Text = HeadsetPage.RangeText(state.Frequencies[i]);
                 bandSliders[i].AccessibleName = frequency;
                 if (!bandSliders[i].Dragging) bandSliders[i].Value = current.Gains[i] + ProX2Protocol.MostGain;
                 bandValues[i].Text = GainText(current.Gains[i]);

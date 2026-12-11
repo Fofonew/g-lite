@@ -4,7 +4,7 @@ Facts only, from three sources (both GPL: no code taken, see the repository's ru
 
 - HeadsetControl at its current main (2026-12), `lib/devices/logitech_gpro_x2_lightspeed.hpp`, `lib/devices/protocols/logitech_centurion_protocol.hpp` and `tests/test_protocols.cpp`. Battery, sidetone, auto-off and the onboard equalizer, used on real headsets by its contributors.
 - Solaar at its current main (2026-12), `lib/logitech_receiver/centurion.py`, `base.py`, `device.py`, `onboard_eq.py` and `settings_templates.py`, and its dump of a real headset, `docs/devices/PRO X 2 LIGHTSPEED 0AF7.text` (Solaar 1.1.19).
-- The report from @Fofonew's headset ([reports/prox2-0af7-20261210-2305.txt](../reports/prox2-0af7-20261210-2305.txt)): its collections, before G-Lite could talk to it.
+- The reports from @Fofonew's headset: [reports/prox2-0af7-20261210-2305.txt](../reports/prox2-0af7-20261210-2305.txt), its collections, before G-Lite could talk to it; [reports/prox2-0af7-20261211-0039.txt](../reports/prox2-0af7-20261211-0039.txt), from its G-Lite screen (below, "On a real one").
 
 Not to be confused with the PRO X 2 that HeadsetControl lists under 0AFB and 0AFC (HID++, [headsets.md](headsets.md)).
 
@@ -30,7 +30,7 @@ Solaar's dump: the dongle has five features, `0000` root, `0001` FeatureSet, `01
 
 ## The headset's features
 
-Solaar's dump (firmware 0.02, model 26, product 0508), at these indexes, all version 0:
+Solaar's dump (firmware 0.02, model 26, product 0508), at these indexes, all version 0 there (a real one's report gives their versions, below in "On a real one"):
 
 | Index | Id | What |
 |---|---|---|
@@ -65,8 +65,22 @@ Look the indexes up through the bridge's root anyway (HeadsetControl does, by id
   - For five bands the coefficients are 7 + 2 × (4 + 53 × 2) = 227 bytes, 0x00E3, which is what `05 5A E3 00`'s last two bytes say; the 05 matches the band count (Solaar's note). What 5A means isn't known, so only five bands are written.
   - G HUB's five presets for these bands, in dB (HeadsetControl): Flat 0 0 0 0 0, Bass Boost 4 2 0 0 0, Team Chat −1 2 1 3 3, Shooter −1 −1 4 3 2, MOBA 0 1 1 2 4.
 
+## On a real one
+
+@Fofonew's headset, through G-Lite's screen with G HUB stopped ([reports/prox2-0af7-20261211-0039.txt](../reports/prox2-0af7-20261211-0039.txt)). Every read above answered as described, and the screen showed what the headset held.
+
+- The headset's ten features are at the indexes of Solaar's dump. Their versions (FeatureSet fn 1's last byte): root 2, FeatureSet 1, 0101 1, 0100 5, 0104 2, 010A 5, 0108 1, 0604 1, 0602 1, 0636 1. The dongle's five: root 2, FeatureSet 1, 0100 5, bridge 1, 010A 5.
+- Sidetone version 1: fn 0 `01 01 00`, the level at byte 2 (0, off); no fn 2.
+- Auto sleep version 1: fn 0 `0A`, one byte, 10 minutes.
+- Battery version 2: fn 0 `3B 3B 00`, 59%, discharging.
+- Device info fn 0 `1A FF 05 08` (model 1A, product 0508) and fn 1 `00` `01 02 00 02`, firmware 0.02, as Solaar's dump. The dongle answers both the same.
+- The bridge's fn 0: `03 7A 00 01 01`, connected (bytes 2 and 3); byte 1 is 7A where HeadsetControl has E8.
+- Equalizer fn 0: `80 18 F4 0C 05`. Bit 7 set, five bands; bytes 2 and 3 read −12 and +12, the gain range, and byte 1 is 0x18, 24, their span.
+- Equalizer fn 1 `00`: `80 05`, then the five bands with **Q 2** on each (written back as read), holding G HUB's Shooter (−1 −1 4 3 2). Byte 0 is `80` though slot 0 was asked.
+
 ## Not known yet
 
+- Whether the writes are taken and heard: sidetone (fn 1 `01 <level>`), auto sleep (fn 1 `<minutes>`), the equalizer (fn 2 to slots 0 and 80).
 - What the dongle sends when the battery changes, and whether reading the battery keeps the headset awake.
-- Whether slot `80` is needed for the equalizer to stay after a power cycle, and the Q bytes the headset reads (HeadsetControl's test uses 1).
+- Whether slot `80` is needed for the equalizer to stay after a power cycle, and what fn 1's byte 0 (`80` for slot 0) means: the slot the headset plays from, perhaps.
 - Answers longer than one frame (none of the reads here are).

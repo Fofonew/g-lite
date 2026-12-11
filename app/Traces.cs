@@ -2345,7 +2345,7 @@ static class Traces
     {
         var found = new FoundDevice
         {
-            Key = "trace|prox2", Name = "PRO X 2 LIGHTSPEED", Kind = "headset", Link = "USB", Index = 0xFF, Models = "USB 0AF7",
+            Key = "trace|prox2", Name = "PRO X 2 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 0AF7",
             PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0af7&mi_03&col03"
         };
         var headset = new FakeProX2();

@@ -147,7 +147,8 @@ static class Devices
             var device = new FoundDevice
             {
                 Key = "plain|" + pid, Path = vendor ?? paths[0], HasVendorCollection = vendor != null,
-                Name = name, Kind = kind, Link = "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
+                // The PRO X 2's dongle is its LIGHTSPEED receiver, as the PRO X Wireless's is (relabelled in ScanPort).
+                Name = name, Kind = kind, Link = pid == "0AF7" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
             if (device.IsA50X || device.IsProX2) CenturionBattery(device);
             plain.Add(device);
