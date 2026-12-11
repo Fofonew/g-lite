@@ -169,9 +169,7 @@ static class G515Profile
         var effect = EffectById(record[0]);
         if (effect == null) return null;
         var lighting = new Lighting { Effect = record[0] };
-        int idle = ReadUInt16BigEndian(profile, IdleAt), sleep = ReadUInt16BigEndian(profile, SleepAt);
-        lighting.Idle = idle == 0xFFFF ? 0 : idle;
-        lighting.Sleep = sleep == 0xFFFF ? 0 : sleep;
+        ReadIdleTimes(profile, lighting);
         if (effect.Color) lighting.Color = Rgb(record, 1);
         if (effect.Speed)
             lighting.Period = Math.Min(effect.MaxPeriod,
@@ -184,6 +182,24 @@ static class G515Profile
             else if (record[0] == 0x15 || record[0] == 0x16) lighting.Dim = dim[9];
         }
         return lighting;
+    }
+
+    // The idle and sleep times in seconds, 0 for FFFF (never). Also read when the profile's effect is unknown (G HUB's own lights).
+    public static void ReadIdleTimes(byte[] profile, Lighting lighting)
+    {
+        int idle = ReadUInt16BigEndian(profile, IdleAt), sleep = ReadUInt16BigEndian(profile, SleepAt);
+        lighting.Idle = idle == 0xFFFF ? 0 : idle;
+        lighting.Sleep = sleep == 0xFFFF ? 0 : sleep;
+    }
+
+    // BuildProfile for the G915 X: a time of 0 keeps its two bytes as read, since the screen offers no Never there (FFFF untried on
+    // one, docs/G915X.md) and a 0 can only come from a profile read with FFFF or 0.
+    public static byte[] BuildKeepingNever(byte[] profile, Lighting lighting)
+    {
+        var built = BuildProfile(profile, lighting);
+        if (lighting.Idle <= 0) Array.Copy(profile, IdleAt, built, IdleAt, 2);
+        if (lighting.Sleep <= 0) Array.Copy(profile, SleepAt, built, SleepAt, 2);
+        return built;
     }
 
     public static byte[] BuildProfile(byte[] baseProfile, Lighting lighting)
@@ -425,21 +441,23 @@ static class G515Profile
         return directory != null && directory.Length >= 16 && Crc32(directory.Skip(4).ToArray()) == Get32(directory, 0);
     }
 
-    // ---- the Rapids' profiles ----
+    // ---- the profile the keyboard runs, among several ----
 
     // A G515 RAPID TKL profile (0x6D bytes; docs/G515-RAPID.md): the G515's layout for its first 99 bytes (idle and sleep times, FFFF
     // on this wired keyboard, the name, the four light records from 0x1E, the record choice at 0x4A), then 10 bytes that look like
     // its analog settings. A save changes the records and the choice only.
     public const int RapidLength = 0x6D;
+    // A G915 X profile: the G515's 99 bytes, as the full size's report (#33) reads its three (docs/G915X.md).
+    public const int G515Length = ProfileLength;
 
     public class RunningProfile { public OnboardEntry Entry; public byte[] Directory, Profile; }
 
-    // The profile the keyboard runs, read and checked before anything is written: the directory's CRC32, the entry (one of the
-    // Rapids' profiles, in user storage, its file listed once), the profile's CRC32 against the entry's. expected is the entry the
+    // The profile the keyboard runs, read and checked before anything is written: the directory's CRC32, the entry (a profile of
+    // length bytes, in user storage, its file listed once), the profile's CRC32 against the entry's. expected is the entry the
     // screen shows (0 when none): a keyboard that switched since is refused, and one whose state names none only with one profile.
     // repairWith: a backup's profile that may replace one that doesn't match its entry, when it matches the entry itself (a save
     // that stopped after writing the profile, before the directory).
-    public static RunningProfile ReadRunning(Hidpp hidpp, int expected, byte[] repairWith = null)
+    public static RunningProfile ReadRunning(Hidpp hidpp, int expected, int length, byte[] repairWith = null)
     {
         int now = KeyboardCalls.RunningFile(hidpp);
         if (now != 0 && expected != 0 && now != expected)
@@ -452,7 +470,7 @@ static class G515Profile
         if (now == 0 && profiles.Count == 1) now = profiles[0].Number;
         if (now == 0) throw new RefusedException("The keyboard doesn't say which profile it runs, not touching it");
         var running = profiles.FirstOrDefault(entry => entry.Number == now);
-        if (running == null || running.Length != RapidLength || running.File == 0
+        if (running == null || running.Length != length || running.File == 0
             || entries.Count(entry => entry.File == running.File) != 1)
             throw new RefusedException("The keyboard's profile isn't laid out the way G-Lite expects, not touching it");
         var profile = ReadFile(hidpp, running.File, running.Length);
@@ -481,6 +499,17 @@ static class G515Profile
         if (!profile.SequenceEqual(running.Profile)) SaveFile(hidpp, running.Entry.File, profile, Crc32(profile));
         if (!directory.SequenceEqual(running.Directory)) SaveFile(hidpp, UserDirFile, directory, Crc32(directory.Skip(4).ToArray()));
         Select(hidpp, running.Entry.Number, running.Entry.Length, Crc32(profile));
+    }
+
+    // The profile's idle and sleep times set at once with 0x8071 fn 7 `01 00 00 <power-save s BE16> <off s BE16>`: OpenGHub found
+    // them taken live on a G915 X, kept until a power cycle (docs/G915X.md), so they don't wait on the keyboard reading the profile.
+    // Not sent when either is 0 or FFFF: live, FFFF would be 18 hours rather than never.
+    public static void SetIdleTimes(Hidpp hidpp, byte[] profile)
+    {
+        int idle = ReadUInt16BigEndian(profile, IdleAt), sleep = ReadUInt16BigEndian(profile, SleepAt);
+        if (idle == 0 || idle == 0xFFFF || sleep == 0 || sleep == 0xFFFF) return;
+        hidpp.Call(hidpp.FeatureIndex(0x8071), 7, 0x01, 0x00, 0x00,
+            profile[IdleAt], profile[IdleAt + 1], profile[SleepAt], profile[SleepAt + 1]);
     }
 }
 

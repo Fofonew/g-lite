@@ -30,32 +30,34 @@ static class SelfTest
     // FF, and a backup mends a save that stopped between the profile and the directory.
     static void CheckRapidSaves()
     {
+        const int rapidLength = G515Profile.RapidLength;
         var keyboard = FakeG915.RapidTkl();
         var lighting = new Lighting { Effect = 0x01, Color = 0x30D050, Dim = 50 };
-        var running = G515Profile.ReadRunning(keyboard, 1);
+        var running = G515Profile.ReadRunning(keyboard, 1, rapidLength);
         Check(running.Entry.File == 0x08 && running.Directory.Length == 46 && running.Profile.Length == 0x6D
-            && G515Profile.ReadRunning(FakeG915.RapidTkl(false), 1).Directory.Length == 45,
+            && G515Profile.ReadRunning(FakeG915.RapidTkl(false), 1, rapidLength).Directory.Length == 45,
             "the Rapid's directory is read whole, with its ending FF or without");
 
-        Check(Refused(() => G515Profile.ReadRunning(keyboard, 2)), "a save refuses when the keyboard switched profiles");
+        Check(Refused(() => G515Profile.ReadRunning(keyboard, 2, rapidLength)), "a save refuses when the keyboard switched profiles");
         keyboard.RunningEntry = 0;
-        Check(Refused(() => G515Profile.ReadRunning(keyboard, 0)), "a save refuses when the keyboard names no profile among several");
+        Check(Refused(() => G515Profile.ReadRunning(keyboard, 0, rapidLength)),
+            "a save refuses when the keyboard names no profile among several");
         keyboard.RunningEntry = 1;
 
         var broken = FakeG915.RapidTkl();
         broken.Files[0x0000][20] ^= 1;
-        Check(Refused(() => G515Profile.ReadRunning(broken, 1)), "a save refuses a directory whose CRC32 doesn't check");
+        Check(Refused(() => G515Profile.ReadRunning(broken, 1, rapidLength)), "a save refuses a directory whose CRC32 doesn't check");
 
         var halfway = FakeG915.RapidTkl();
         var backup = (byte[])halfway.Files[0x0008].Clone();
         halfway.Files[0x0008] = G515Profile.BuildRapid(backup, lighting);
-        Check(Refused(() => G515Profile.ReadRunning(halfway, 1)), "a save refuses a profile that doesn't match its entry");
-        var mending = G515Profile.ReadRunning(halfway, 1, backup);
+        Check(Refused(() => G515Profile.ReadRunning(halfway, 1, rapidLength)), "a save refuses a profile that doesn't match its entry");
+        var mending = G515Profile.ReadRunning(halfway, 1, rapidLength, backup);
         G515Profile.StoreRunning(halfway, mending, backup);
-        Check(halfway.Files[0x0008].SequenceEqual(backup) && G515Profile.ReadRunning(halfway, 1).Profile.SequenceEqual(backup),
+        Check(halfway.Files[0x0008].SequenceEqual(backup) && G515Profile.ReadRunning(halfway, 1, rapidLength).Profile.SequenceEqual(backup),
             "a backup mends a save that stopped before the directory");
-        Check(Refused(() => G515Profile.ReadRunning(halfway, 1, new byte[0x6D])) == false
-            && Refused(() => { halfway.Files[0x0008][0x29] ^= 1; G515Profile.ReadRunning(halfway, 1, new byte[0x6D]); }),
+        Check(Refused(() => G515Profile.ReadRunning(halfway, 1, rapidLength, new byte[0x6D])) == false
+            && Refused(() => { halfway.Files[0x0008][0x29] ^= 1; G515Profile.ReadRunning(halfway, 1, rapidLength, new byte[0x6D]); }),
             "only the profile the directory lists mends it");
 
         var saved = G515Profile.BuildRapid(running.Profile, lighting);
@@ -63,6 +65,48 @@ static class SelfTest
         Check(keyboard.Files[0x0008].SequenceEqual(saved) && G515Profile.ValidDirectory(keyboard.Files[0x0000])
             && saved.Skip(2).Take(4).SequenceEqual(running.Profile.Skip(2).Take(4)) && keyboard.RunningEntry == 1,
             "a save writes the profile, the directory with its CRC32s, keeps the idle times and runs the profile");
+        Check(Refused(() => G515Profile.ReadRunning(FakeG915.G915X(), 1, rapidLength)), "the Rapid's save refuses a G915 X's profile");
+    }
+
+    // The G915 X's save (docs/G915X.md): the RAPID's, into the running one of its report's three profiles, with the G515's length, the
+    // idle times written, and every other file as read.
+    static void CheckG915XSaves()
+    {
+        var keyboard = FakeG915.G915X();
+        var before = keyboard.Files.ToDictionary(file => file.Key, file => (byte[])file.Value.Clone());
+        keyboard.RunningEntry = 2;
+        var running = G515Profile.ReadRunning(keyboard, 2, G515Profile.G515Length);
+        var lighting = new Lighting { Effect = 0x01, Color = 0x30D050, Dim = 50, Idle = 120, Sleep = 600 };
+        var saved = G515Profile.BuildProfile(running.Profile, lighting);
+        G515Profile.StoreRunning(keyboard, running, saved);
+        G515Profile.SetIdleTimes(keyboard, saved);
+        var entries = OnboardEntry.Read(keyboard.Files[0x0000]);
+        Check(running.Entry.File == 0x09 && running.Directory.Length == 36 && saved.Length == 99
+            && saved.Take(2).SequenceEqual(before[0x0009].Take(2)) && saved.Skip(2).Take(4).SequenceEqual(FakeHidpp.Hex("00780258"))
+            && saved.Skip(0x29).Take(5).SequenceEqual(new byte[] { 0x01, 0x30, 0xD0, 0x50, 0x02 }) && saved[0x4A] == 0
+            && saved.Skip(0x4B).SequenceEqual(before[0x0009].Skip(0x4B))
+            && keyboard.Files[0x0009].SequenceEqual(saved) && G515Profile.ValidDirectory(keyboard.Files[0x0000])
+            && entries[1].Checksum == G515Profile.Crc32(saved) && entries[0].Checksum == OnboardEntry.Read(before[0x0000])[0].Checksum
+            && keyboard.Files.Where(file => file.Key != 0x0000 && file.Key != 0x0009).All(file => file.Value.SequenceEqual(before[file.Key]))
+            && keyboard.RunningEntry == 2 && keyboard.IdleTimes.SequenceEqual(FakeHidpp.Hex("00780258")),
+            "a G915 X save writes its running profile's light records, record choice and idle times, that entry's CRC32 and the"
+            + " directory's, sets the idle times live, and leaves the other profiles and the factory files");
+        Check(Refused(() => G515Profile.ReadRunning(FakeG915.RapidTkl(), 1, G515Profile.G515Length)),
+            "the G915 X's save refuses a RAPID's longer profile");
+        var neverProfile = (byte[])before[0x0008].Clone();
+        FakeHidpp.Hex("FFFF012C").CopyTo(neverProfile, 2);
+        var neverRead = new Lighting();
+        G515Profile.ReadIdleTimes(neverProfile, neverRead);
+        var keptNever = G515Profile.BuildKeepingNever(neverProfile, new Lighting { Effect = 0x01, Idle = neverRead.Idle, Sleep = 600 });
+        var timesBefore = (byte[])keyboard.IdleTimes.Clone();
+        G515Profile.SetIdleTimes(keyboard, keptNever);
+        Check(neverRead.Idle == 0 && neverRead.Sleep == 300 && keptNever.Skip(2).Take(4).SequenceEqual(FakeHidpp.Hex("FFFF0258"))
+            && keyboard.IdleTimes.SequenceEqual(timesBefore),
+            "a G915 X profile's FFFF reads as 0, is kept as read by a save, and isn't sent live");
+        var g915x = new FoundDevice { Name = "G915 X LIGHTSPEED", Kind = "keyboard", Features = new[] { 0x8071, 0x8081, 0x8101 } };
+        var g915xKind = KeyboardKinds.For(g915x);
+        Check(g915xKind.SavesRunningProfile && g915xKind.RunningLength == 99 && !g915xKind.NoHostMode && !g915xKind.NoIdleTimes,
+            "the G915 X saves into its running profile, keeps host mode for live lighting and has idle times");
     }
 
     // The G600's save (docs/G600.md): the mode's report built from the screen, unchanged fields as read, written and read back.
@@ -765,6 +809,7 @@ static class SelfTest
         var bigBoard = KeyboardKinds.For(new FoundDevice { Name = "G316 X 75", Kind = "keyboard" });
         Check(!rapid.IsG515 && rapid.IsRgbKeyboard && DeviceTable.For(rapid).Screen == typeof(KeyboardPage)
             && !KeyboardKinds.For(rapid).Guessed && !KeyboardKinds.For(rapid).Saves && KeyboardKinds.For(rapid).SavesRunningProfile
+            && KeyboardKinds.For(rapid).NoHostMode && KeyboardKinds.For(rapid).NoIdleTimes
             && KeyboardKinds.For(rapid).Keys.Name == "G515 RAPID TKL"
             && !KeyboardKinds.For(new FoundDevice { Name = "PRO X TKL RAPID", Kind = "keyboard", Features = new[] { 0x8101 } }).SavesRunningProfile
             && KeyboardKinds.For(new FoundDevice { Name = "PRO X TKL RAPID", Kind = "keyboard" }).Guessed
@@ -1527,21 +1572,28 @@ static class SelfTest
             && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c24e&mi_01&col04" }.G500Model == G9xModel.G500s
             && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c068" }.IsG500,
             "the G500s reads and saves its DPI in units of 50 up to 8200, and has no colour light to read or save");
-        var g5Mouse = FakeG9x.Short(0x82);
+        var g5Mouse = FakeG9x.Short(0x82, false);
         var g5State = G5Mouse.G5().Read(g5Mouse);
         G5Mouse.G5().SendDpi(g5Mouse, g5State, new MouseSettings { Dpi = 2000 }, null);
-        var g9Mouse = FakeG9x.Short(0x84);
+        var g9Mouse = FakeG9x.Short(0x84, true);
         var g9State = G5Mouse.G9().Read(g9Mouse);
         G5Mouse.G9().SendDpi(g9Mouse, g9State, new MouseSettings { Dpi = 3200 }, null);
-        bool g5Refused = false;
+        G5Mouse.G9().SetLight(g9Mouse, g9State, new MouseLight { Effect = 0x01, Color = 0x0000FF, Bright = 50 });
+        bool g5Refused = false, g5LightRefused = false;
         try { G5Mouse.G5().SendDpi(g5Mouse, g5State, new MouseSettings { Dpi = 1000 }, null); }
         catch (RefusedException) { g5Refused = true; }
-        Check(g5State.Dpi == 1600 && g5State.Rate == 500 && !g5State.Writable && g5State.Light == null
-            && g5Mouse.Registers[0x63][0] == 0x83 && g5Refused
+        try { G5Mouse.G5().SetLight(g5Mouse, g5State, new MouseLight { Effect = 0x01, Color = 0xFF0000 }); }
+        catch (RefusedException) { g5LightRefused = true; }
+        var g9Found = new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c048&mi_00" };
+        Check(g5State.Dpi == 1600 && g5State.Rate == 500 && !g5State.Writable && g5State.Light == null && !g5State.HasLight
+            && g5Mouse.Registers[0x63][0] == 0x83 && g5Refused && g5LightRefused
             && g9State.Dpi == 800 && g9State.Dpis.Length == 16 && g9Mouse.Registers[0x63][0] == 0x90 && G5Mouse.G9().DpiToRaw(200) == 0x81
+            && g9State.HasLight && g9State.Light.Effect == 0x01 && g9State.Light.Color == 0xFF0000 && !g9State.Writable
+            && g9Mouse.Registers[0x57].SequenceEqual(FakeHidpp.Hex("00007F"))
             && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c049&mi_00" }.IsG5
-            && new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c048&mi_00" }.IsG9,
-            "the G5 and G9 read and set their DPI as 0x80 + an index into their list (the G9's 200 DPI is 0x81), live only");
+            && g9Found.IsG9 && g9Found.LightIsLiveOnly,
+            "the G5 and G9 read and set their DPI as 0x80 + an index into their list (the G9's 200 DPI is 0x81), and the G9 its colour"
+            + " through 0x57, live only");
         var g700s = FakeG9x.G500s();
         var g700sState = G9xRegisters.Read(g700s,
             new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c07c&mi_01" }.G500Model);
@@ -1710,6 +1762,7 @@ static class SelfTest
             && Report.IsRead(0x8101, 6, new byte[] { 0 }) && !Report.IsRead(0x8101, 6, new byte[] { 5 }),
             "the report reads a directory of several entries whole, each file it lists and the onboard state");
         CheckRapidSaves();
+        CheckG915XSaves();
         var g915WithMacros = new FakeG915();
         g915WithMacros.Sectors[4] = Enumerable.Repeat((byte)0xAB, 255).ToArray();
         g915WithMacros.Sectors[6] = Enumerable.Repeat((byte)0xFF, 255).ToArray();

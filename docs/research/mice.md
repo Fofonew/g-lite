@@ -13,7 +13,7 @@ Specific quirks worth preserving:
 | Family | Evidence | Mapping consequence |
 |---|---|---|
 | G305/G304 | libratbag G305 quirk; Solaar WPID 4074 reports | Same observed WPID / regional names, no user RGB; record battery and performance-mode behavior |
-| G602 | libratbag G602 quirk, receiver C537 versus child 402C | Legacy receiver route; do not identify the mouse from receiver PID alone |
+| G602 | libratbag G602 quirk (`HIDPP20_QUIRK_G602`), receiver C537 versus child 402C, device index 1 | Legacy receiver route; do not identify the mouse from receiver PID alone. The quirk changes two things only. 0x8070 is ignored ("doesn't follow the spec"). On 0x2201, fn 1, fn 2 and fn 3 use sensor 1, not 0; the DPI list is parsed from byte 0 of the reply, not 1, and its third word is a step without the 0xE000 flag. Onboard profiles, report rate and buttons get no special handling. Its features, from a real one, and the 0x8080 onboard profile: [g602.md](g602.md) |
 | G502 HERO/Spectrum/LIGHTSPEED, G604, G502 X | `INDEX_OFFSET` in selected definitions | Keep profile-index conventions explicit; G-Lite's existing code already assumes particular format/index behavior |
 | G502 X PLUS / G705 | `G502X_PLUS` quirk | LED records/slots differ; PLUS is not just the non-RGB X with a color picker |
 | G903 HERO | Solaar capture includes both 8070v4 and 8071v0 | Prefer discovered capability behavior, not a hardcoded generation split |

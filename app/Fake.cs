@@ -481,6 +481,8 @@ class FakeG915 : Hidpp
     int writeTo, writeLength;
     public readonly byte[][] Live = { new byte[13], new byte[13] };
     public int Brightness = 80, Claimed;
+    // 0x8071 fn 7's power-save and off times (BE16 seconds), 60 and 300 as the G915's read.
+    public byte[] IdleTimes = FakeHidpp.Hex("003C012C");
     public byte Layout = 1;
     // 0x8101's files on a keyboard that has them, by address, and the directory entry that runs (fn 6 `00`, fn 9); null without.
     public Dictionary<int, byte[]> Files;
@@ -544,6 +546,27 @@ class FakeG915 : Hidpp
         bytes[0] = (byte)(directoryChecksum >> 24); bytes[1] = (byte)(directoryChecksum >> 16);
         bytes[2] = (byte)(directoryChecksum >> 8); bytes[3] = (byte)directoryChecksum;
         keyboard.Files[0x0000] = bytes;
+        return keyboard;
+    }
+
+    // A full-size G915 X with the onboard files of its report (docs/reports/g915x-40b5.txt): three profiles in the G515's layout,
+    // their factory copies, and each directory, every CRC32 checking.
+    public static FakeG915 G915X()
+    {
+        var keyboard = G512X();
+        keyboard.Files = new Dictionary<int, byte[]>
+        {
+            { 0x0000, FakeHidpp.Hex("B83806B203018101406331DC3109080281014063F502350E090381014063006734CC0AFF") },
+            { 0x0100, FakeHidpp.Hex("B6035B3503018101406331DC3109010281014063F502350E020381014063006734CC03FF") },
+        };
+        foreach (int number in new[] { 1, 2, 3 })
+        {
+            var profile = FakeHidpp.Hex("0101003C012CFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF18FF008180AAFF000064000000000000000000"
+                + "00000019FF008180AAFF0000640000000000000000000000000300000000000000000000000044001808FFFFFFFFFFFFFFFF");
+            profile[0] = (byte)number;
+            keyboard.Files[0x0007 + number] = profile;
+            keyboard.Files[0x0100 + number] = (byte[])profile.Clone();
+        }
         return keyboard;
     }
 
@@ -644,6 +667,8 @@ class FakeG915 : Hidpp
             if (fn == 5) reply[1] = (byte)Claimed;
             if (fn == 8 && parameters[0] == 1) Power = parameters[1];
             if (fn == 8) reply[1] = (byte)Power;
+            if (fn == 7 && parameters[0] == 1) IdleTimes = parameters.Skip(3).Take(4).ToArray();
+            if (fn == 7) IdleTimes.CopyTo(reply, 3);
         }
         else if (Index.ContainsKey(0x8081) && featureIndex == Index[0x8081] && fn == 0)
         {
@@ -1456,11 +1481,11 @@ class FakeG9x : Hidpp
         return mouse;
     }
 
-    // A G5 or G9: a one-byte 0x63 (0x80 + index), no colour light and no profile memory.
-    public static FakeG9x Short(byte resolution)
+    // A G5 or G9: a one-byte 0x63 (0x80 + index) and no profile memory; the G9 has the G9x's colour light (0x57), the G5 none.
+    public static FakeG9x Short(byte resolution, bool light)
     {
         var mouse = new FakeG9x();
-        mouse.Registers.Remove(0x57);
+        if (!light) mouse.Registers.Remove(0x57);
         mouse.Registers.Remove(0x0F);
         mouse.Registers[0x63] = new byte[] { resolution, 0, 0 };
         mouse.Pages.Clear();

@@ -10,10 +10,14 @@ class KeyboardKinds
     public bool Saves, Profile, Guessed;
     // The G815 is wired: its profiles hold 0 for both idle times, and G HUB writes the power-save records as copies of the others.
     public bool NoIdleTimes;
-    // Live lighting, saved into the 0x8101 profile the keyboard runs (G515Profile.ReadRunning): the G515 RAPID TKL, whose profiles
-    // are the G515's layout with its analog settings after it (docs/G515-RAPID.md). Wired, with no idle times. Not the PRO X TKL
-    // RAPID: its profiles are as long, but no report shows their layout.
+    // Live lighting, saved into the 0x8101 profile the keyboard runs (G515Profile.ReadRunning), whose profiles are RunningLength
+    // bytes: the G515 RAPID TKL, the G515's layout with its analog settings after it (docs/G515-RAPID.md), wired, with no idle times;
+    // and the G915 X, the G515's layout itself, with its idle times (docs/G915X.md). Not the PRO X TKL RAPID: its profiles are as
+    // long as the G515 RAPID's, but no report shows their layout.
     public bool SavesRunningProfile;
+    public int RunningLength;
+    // The lighting taken with 0x8071 alone, never 0x8101 host mode: the RAPID keyboards (KeyboardPage.HostMode).
+    public bool NoHostMode;
     // The G815 runs a profile written again only after leaving onboard mode and coming back (G915Lighting.Store).
     public bool ReloadThroughHostMode;
     // The brightness levels 0x8040 keeps; any other value drops to the one below (the G815, tried on a real keyboard). Null for any.
@@ -69,10 +73,13 @@ class KeyboardKinds
         bool known = file.StartsWith("g915-x");
         string upper = found.Name.ToUpper();
         bool rapid = upper.Contains("G515") && upper.Contains("RAPID") && found.Has(0x8101);
+        // The G915 X's save is the RAPID's with the G515's profile length: untried on a real one.
+        bool g915x = known && found.Has(0x8101);
         return new KeyboardKinds
         {
             Keys = keys, Prefix = "profile." + found.SettingsKey + ".", Guessed = !known && !rapid,
-            SavesRunningProfile = rapid, NoIdleTimes = rapid,
+            SavesRunningProfile = rapid || g915x, NoIdleTimes = rapid, NoHostMode = rapid,
+            RunningLength = rapid ? G515Profile.RapidLength : G515Profile.G515Length,
             GameMode = known ? GameModeSupport.Experimental : GameModeSupport.None
         };
     }

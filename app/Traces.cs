@@ -1570,6 +1570,46 @@ static class Traces
         }
     }
 
+    // The G915 X's save (docs/G915X.md), the RAPID's into its report's profiles, P1's idle times set to 10 and 30 min first: the
+    // screen shows them under G HUB's effect, which it can't read. Live lighting goes through host mode, then Save to P1 gives the
+    // lights back, writes P1's records and its idle times (Dim after changed, Turn off after as read), its entry's CRC32 and the
+    // directory's, runs P1 and sets the idle times live (0x8071 fn 7); P2, P3 and the factory files stay as read.
+    static string G915XSave()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g915xsave", Name = "G915 X LIGHTSPEED", Kind = "keyboard", Link = "LIGHTSPEED", Index = 1, WirelessId = 0x40B5,
+            Features = new[] { 0x0001, 0x0003, 0x0005, 0x1004, 0x4540, 0x8040, 0x8071, 0x8081, 0x8101 }
+        };
+        var keyboard = FakeG915.G915X();
+        var running = G515Profile.ReadRunning(keyboard, 1, G515Profile.G515Length);
+        var longer = (byte[])running.Profile.Clone();
+        FakeHidpp.Hex("02580708").CopyTo(longer, 2);
+        G515Profile.StoreRunning(keyboard, running, longer);
+        var before = keyboard.Files.ToDictionary(file => file.Key, file => (byte[])file.Value.Clone());
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, keyboard)))
+        {
+            script.Pick("Effect", "Static");
+            script.Press("Color 30D050");
+            script.Pick("Dim after", "2 min");
+            script.Press("Save to P1");
+            script.Do("check P1, the directory and the idle times", () =>
+            {
+                var profile = keyboard.Files[0x0008];
+                var entries = OnboardEntry.Read(keyboard.Files[0x0000]);
+                if (!profile.Skip(0x29).Take(5).SequenceEqual(new byte[] { 0x01, 0x30, 0xD0, 0x50, 0x02 }) || profile[0x4A] != 0
+                    || !profile.Skip(2).Take(4).SequenceEqual(FakeHidpp.Hex("00780708"))
+                    || !profile.Take(2).SequenceEqual(before[0x0008].Take(2))
+                    || !profile.Skip(0x4B).SequenceEqual(before[0x0008].Skip(0x4B))
+                    || !G515Profile.ValidDirectory(keyboard.Files[0x0000]) || entries[0].Checksum != G515Profile.Crc32(profile)
+                    || keyboard.Files.Any(file => file.Key != 0x0000 && file.Key != 0x0008 && !file.Value.SequenceEqual(before[file.Key]))
+                    || !keyboard.IdleTimes.SequenceEqual(FakeHidpp.Hex("00780708")) || keyboard.RunningEntry != 1)
+                    throw new InvalidOperationException("P1 holds " + BitConverter.ToString(profile));
+            });
+            return script.Text;
+        }
+    }
+
     static bool Pickable(Script script, string key) { return script.CanClick(key); }
 
     // Format 4, the original PRO X SUPERLIGHT: no lighting (its 0x8070 is hidden), no Power section (its factory profile sets no
@@ -2389,6 +2429,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g915game", G915Game);
         yield return new KeyValuePair<string, Func<string>>("g915keys", G915Keys);
         yield return new KeyValuePair<string, Func<string>>("g915xgame", G915XGame);
+        yield return new KeyValuePair<string, Func<string>>("g915xsave", G915XSave);
         yield return new KeyValuePair<string, Func<string>>("g512x", G512X);
         yield return new KeyValuePair<string, Func<string>>("g560", G560);
         yield return new KeyValuePair<string, Func<string>>("powerplay", Powerplay);

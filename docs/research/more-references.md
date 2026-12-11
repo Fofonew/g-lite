@@ -42,6 +42,9 @@ More G500/G9x facts:
 | [vsht/g500-control](https://github.com/vsht/g500-control) | GPL-2.0 | `g500-control.c:787–841`, the RAM-only load |
 | [DanForever/Open-Source-Gaming-Peripheral-Hub](https://github.com/DanForever/Open-Source-Gaming-Peripheral-Hub) | GPL-3.0 | `research/g700s/raw/onboard profile.txt`: the LGS capture, plus pcapng files |
 | [pschmitt/aur-g9xled](https://github.com/pschmitt/aur-g9xled) | none | `g9xled.c`: register 0x57 only, nothing new |
+| [jeansch/g9led](https://github.com/jeansch/g9led) | GPL-3.0 | `g9led/__init__.py`: register 0x57 sent to the G9 (C048) as well as the G9x (C066). Found 2026-12-10 |
+| [cvuchener/hidpp](https://github.com/cvuchener/hidpp) | GPL-3.0 | `src/libhidpp/hidpp10/ProfileFormatG9.cpp`: the G9's 56-byte profile, 10 buttons from 23; its modes at byte 2 contradict g500's doc and libratbag (4) ([G9x.md](../G9x.md)) |
+| [hex-dump/perihub](https://github.com/hex-dump/perihub) | MIT | `docs/protocols/logitech-hidpp10.md`: the G9 to G700s read only, from libratbag and Solaar (0.8.1, 2026-11-13); the G9 layout as libratbag's |
 
 ## Capturing traffic on Windows
 
@@ -245,7 +248,7 @@ hakangit/g512-keyboard-controller (OpenRGB client), geromet/g502-linux-control (
 
 ## PeriHub
 
-[hex-dump/perihub](https://github.com/hex-dump/perihub) (MIT, Rust, Windows and Linux, many brands), read 2026-11-23 at commit 9202683. Its `docs/protocols/` has a page per protocol; its issues hold the device reports. Tested on hardware: saves on a G502 HERO (C08B, format 2, 256-byte sectors), a G502 X (C098, format 3), a G502 HERO Wireless over a POWERPLAY (407F, issue #28) and a G300 (C246, #21); reads of a PRO X 2 DEX (#32), PRO 2 LIGHTSPEED (#33), G303 Shroud Edition (#34) and G903 HERO (#115); lighting on one G915 X LS (#30). Written from docs, untried: the G213, the G600, HID++ 1.0 mice, format 4 and 7 saves. Nothing on the G413, G512, G513, PRO X 60 or 0x8080.
+[hex-dump/perihub](https://github.com/hex-dump/perihub) (MIT, Rust, Windows and Linux, many brands), read 2026-11-23 at commit 9202683. Its `docs/protocols/` has a page per protocol; its issues hold the device reports. Tested on hardware: saves on a G502 HERO (C08B, format 2, 256-byte sectors), a G502 X (C098, format 3), a G502 HERO Wireless over a POWERPLAY (407F, issue #28), a G300 (C246, #21) and a G502 X PLUS on its cable (C095, format 5, 255-byte sectors, #149, PR #240, 2026-12-09: a stage added, kept after unplugging, its LED records and flags left as read); reads of a PRO X 2 DEX (#32), PRO 2 LIGHTSPEED (#33), G303 Shroud Edition (#34) and G903 HERO (#115); lighting on one G915 X LS (#30). Written from docs, untried: the G213, the G600, HID++ 1.0 mice, format 4 and 7 saves. Nothing on the G413, G512, G513, PRO X 60 or 0x8080.
 
 Mice:
 

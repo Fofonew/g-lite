@@ -48,8 +48,9 @@ class FoundDevice
     public bool IsG604 { get { return WirelessId == 0x4085 || Models.Contains("B024"); } }
 
     // The G305 and G304 (4074) have one status LED that 0x8070 drives live, but the mouse ignores the profile's lighting record: saved
-    // as Static, the LED went off at the reload (tried on a G305; libratbag lists no LEDs for it).
-    public bool LightIsLiveOnly { get { return WirelessId == 0x4074; } }
+    // as Static, the LED went off at the reload (tried on a G305; libratbag lists no LEDs for it). The G9's colour (0x57) is set live,
+    // and G-Lite doesn't write its profile pages, whose colour it goes back to.
+    public bool LightIsLiveOnly { get { return WirelessId == 0x4074 || IsG9; } }
     public bool IsG9x { get { return Hidpp10 && Path != null && Regex.IsMatch(Path, @"PID_(C066|C249)", RegexOptions.IgnoreCase); } }
     public bool IsG500
     {
