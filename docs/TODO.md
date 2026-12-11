@@ -96,4 +96,4 @@ The C920 and other webcams: a DirectShow scan and screen of their own, mainly to
 
 ## Code signing
 
-The Certum open-source certificate (in Henry Seng's name) is issued, valid until 2027-12-11. `release.yml` signs `GLite.exe` with it (`.github/sign.ps1`, `docs/signing.md`), signing tried locally (2026-12-11), not yet on a runner: check the first signed release. Then remove "isn't code-signed yet" from the README and the site. Until then, Bitdefender (and the engines that use it: ALYac, Arcabit, Emsisoft, eScan, GData, VIPRE) flags each release as `IL:Trojan.MSILZilla`: report each one as a false positive. Renew before 2027-12-11 and update `CERTUM_CERTIFICATE_SHA1`.
+Releases are signed from 0.1.18-beta (`.github/sign.ps1`, `docs/signing.md`) with the Certum open-source certificate, valid until 2027-12-11: renew before then and update `CERTUM_CERTIFICATE_SHA1`. Bitdefender (and the engines that use it: ALYac, Arcabit, Emsisoft, eScan, GData, VIPRE) flagged unsigned releases as `IL:Trojan.MSILZilla`: check whether it still flags the signed ones, and report any as a false positive.

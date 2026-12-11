@@ -1,6 +1,6 @@
 # Code signing
 
-`GLite.exe` is signed in `release.yml` by `.github/sign.ps1`, with Certum's Open Source Code Signing in the cloud certificate (CN `Open Source Developer Henry Seng`, RSA 3072, valid until 2027-12-11). The script is adapted from [learn-more/certum-signing](https://github.com/learn-more/certum-signing) (MIT).
+`GLite.exe` is signed in `release.yml` by `.github/sign.ps1`, with Certum's Open Source Code Signing in the cloud certificate (RSA 3072, valid until 2027-12-11). The script is adapted from [learn-more/certum-signing](https://github.com/learn-more/certum-signing) (MIT).
 
 The key stays in Certum's cloud. SimplySign Desktop shows it to Windows as a smart card once logged in, and `signtool` uses it by thumbprint. The script installs SimplySign Desktop (version and SHA-256 pinned), logs in with `SimplySignDesktop.exe /autologin <account> <code>` (undocumented, found in the binary by learn-more), the code computed from the TOTP seed, waits for the certificate in `CurrentUser\My`, then signs with a timestamp from `http://time.certum.pl`, embeds the Certum Code Signing 2021 CA (hash pinned), and verifies. `checksums.txt` is written after, from the signed file.
 

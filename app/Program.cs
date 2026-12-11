@@ -13,7 +13,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyInformationalVersion("0.1.18-beta")]
 [assembly: System.Reflection.AssemblyTitle("G-Lite")]
 [assembly: System.Reflection.AssemblyProduct("G-Lite")]
-[assembly: System.Reflection.AssemblyCompany("com.csmarvz")]
+[assembly: System.Reflection.AssemblyCompany("g-lite.org")]
+[assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 G-Lite contributors. MIT License.")]
 
 class MainWindow : Form
 {
