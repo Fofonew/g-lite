@@ -104,6 +104,15 @@ class KeyboardPage : DevicePage
     readonly Slider boostSlider, rateSlider;
     readonly Label boostValue, rateValue;
     readonly Toggle smoothToggle;
+    // Startup and shutdown, below the other sections: the startup effect, the demo at startup and the shutdown effect, each shown when
+    // the keyboard advertises it (StartupEffect, docs/startup-effect.md). powerOn is what was read, a setting null when the keyboard
+    // wouldn't say; null before.
+    readonly RowLayout powerRows;
+    readonly RoundedBox powerBox;
+    readonly int startupRow, demoRow, shutdownRow;
+    readonly Toggle startupToggle, demoToggle, shutdownToggle;
+    Dictionary<int, bool?> powerOn;
+    int placedHeight = -1;
     readonly Action presenceChanged;
     readonly EventHandler exiting;
 
@@ -468,6 +477,21 @@ class KeyboardPage : DevicePage
             lastBox = idle;
         }
         contentHeight = sectionTop;
+        powerRows = new RowLayout(sheet);
+        Label powerHeading;
+        powerBox = powerRows.Section("Startup and shutdown", out powerHeading);
+        startupRow = powerRows.Row(powerBox);
+        Rows.Row(powerBox, startupRow, "Startup effect", "");
+        startupToggle = Rows.Toggle(powerBox, startupRow, "Startup effect");
+        startupToggle.Changed += () => SetPowerOn(StartupEffect.Effect, startupToggle.Checked);
+        demoRow = powerRows.Row(powerBox);
+        Rows.Row(powerBox, demoRow, "Demo at startup", "Plays from power-on until an effect is set; kept on the keyboard");
+        demoToggle = Rows.Toggle(powerBox, demoRow, "Demo at startup");
+        demoToggle.Changed += () => SetPowerOn(StartupEffect.Demo, demoToggle.Checked);
+        shutdownRow = powerRows.Row(powerBox);
+        Rows.Row(powerBox, shutdownRow, "Shutdown effect", "");
+        shutdownToggle = Rows.Toggle(powerBox, shutdownRow, "Shutdown effect");
+        shutdownToggle.Changed += () => SetPowerOn(StartupEffect.Shutdown, shutdownToggle.Checked);
         // The G915 TKL reads 0 as at once, not never (tried on a real keyboard), so its profile keyboards don't offer Never; nor does
         // the G915 X, whose FFFF for never (the G515's) nobody has tried.
         never = live ? 1 : 0;
@@ -1107,6 +1131,9 @@ class KeyboardPage : DevicePage
         loading = true;
         if (gKeys == null && openView == ButtonsView) openView = SettingsView;
         bool screening = Screening, sampling = Sampling, settings = openView == SettingsView;
+        ShowPowerOn(StartupEffect.Effect, startupRow, startupToggle);
+        ShowPowerOn(StartupEffect.Demo, demoRow, demoToggle);
+        ShowPowerOn(StartupEffect.Shutdown, shutdownRow, shutdownToggle);
         PlaceSections();
         if (picture.Live != screening) picture.Live = screening;
         var view = Viewed;
@@ -1201,10 +1228,16 @@ class KeyboardPage : DevicePage
     void PlaceSections()
     {
         int lift = screenRows.Count > 0 && !Sampling ? ScreenHeight : 0;
-        if (lift == placedLift && openView == placedView) return;
+        bool settings = openView == SettingsView;
+        // Startup and shutdown's rows come with the keyboard's read, so they're placed each time.
+        int height = powerRows.Place(Scaled, settings, contentHeight - lift);
+        if (lift == placedLift && openView == placedView)
+        {
+            if (settings && height != placedHeight) FitBody(placedHeight = height);
+            return;
+        }
         placedLift = lift;
         placedView = openView;
-        bool settings = openView == SettingsView;
         lightHead.Visible = lightBox.Visible = settings;
         if (lastHeading != null) lastHeading.Visible = lastBox.Visible = settings;
         if (buttonsBox != null) buttonsHeading.Visible = buttonsBox.Visible = buttonRows.Hint.Visible = openView == ButtonsView;
@@ -1212,6 +1245,7 @@ class KeyboardPage : DevicePage
         picture.Visible = openView != GameView;
         if (!settings)
         {
+            placedHeight = -1;
             FitBody(openView == ButtonsView ? buttonsHeight : game.Height);
             return;
         }
@@ -1223,7 +1257,45 @@ class KeyboardPage : DevicePage
             lastHeading.Top = Scaled(lastTop - lift);
             lastBox.Top = Scaled(lastTop - lift + Rows.TitleGap);
         }
-        FitBody(contentHeight - lift);
+        FitBody(placedHeight = height);
+    }
+
+    void ShowPowerOn(int setting, int row, Toggle toggle)
+    {
+        bool has = powerOn != null && powerOn.ContainsKey(setting);
+        powerRows.ShowRow(powerBox, row, has);
+        toggle.Checked = has && StartupEffect.Shown(powerOn, setting, found);
+    }
+
+    // Written to the keyboard at once, like G HUB's "Device startup effect"; not part of Save, presets or the lighting set again.
+    void SetPowerOn(int setting, bool on)
+    {
+        if (loading || powerOn == null || !powerOn.ContainsKey(setting) || StartupEffect.Shown(powerOn, setting, found) == on) return;
+        string name = setting == StartupEffect.Effect ? "Startup effect" : setting == StartupEffect.Shutdown ? "Shutdown effect"
+            : "Demo at startup";
+        LogUserAction(name + (on ? " on" : " off"));
+        bool readable = powerOn[setting] != null;
+        RunOnDevice(hidpp => StartupEffect.Set(hidpp, found, setting, on, readable), () =>
+        {
+            StartupEffect.Remember(setting, found, on);
+            // A load queued before the set may have replaced powerOn by now, without this setting or without any.
+            if (powerOn != null && powerOn.ContainsKey(setting) && powerOn[setting] != null) powerOn[setting] = on;
+            RefreshControls();
+        }, message =>
+        {
+            ShowStatus("The keyboard didn't take " + name + ": " + message, true);
+            RefreshControls();
+        });
+    }
+
+    // Optional: a keyboard that won't say shows no Startup and shutdown rows.
+    Dictionary<int, bool?> ReadPowerOn(Hidpp hidpp)
+    {
+        try { return StartupEffect.Read(hidpp, found); }
+        catch (HidppError) { }
+        catch (NotSupportedException) { }
+        catch (TimeoutException) { }
+        return null;
     }
 
     void ShowView(int shown)
@@ -1908,6 +1980,7 @@ class KeyboardPage : DevicePage
         bool hostRead = false, switched = false;
         List<LogitechSoftware> takenByRead = null;
         byte[][] keysRead = null;
+        Dictionary<int, bool?> powerOnRead = null;
         RunOnDevice(hidpp =>
         {
             if (readLayout) layoutCode = KeyboardCalls.LayoutCode(hidpp);
@@ -1968,9 +2041,12 @@ class KeyboardPage : DevicePage
                 catch (RefusedException) { G915Lighting.Release(hidpp); dropped = true; }
             }
             level = G515Profile.Brightness(hidpp);
+            // Last, once the keyboard is awake: a timeout here only hides the section.
+            powerOnRead = ReadPowerOn(hidpp);
         }, () =>
         {
             if (dropped) { Settings.Remove(Remembered); lighting = null; }
+            powerOn = powerOnRead;
             slots = slotsRead;
             running = runningRead;
             profileFiles = filesRead;
@@ -2021,6 +2097,7 @@ class KeyboardPage : DevicePage
         int level = 100;
         bool unknown = false, half = false, readLayout = layoutCode < 0 && found.Has(0x4540);
         bool readWave = verticalWave < 0 && !kind.VerticalWave && found.Has(0x8071);
+        Dictionary<int, bool?> powerOnRead = null;
         RunOnDevice(hidpp =>
         {
             if (readLayout) layoutCode = KeyboardCalls.LayoutCode(hidpp);
@@ -2035,8 +2112,10 @@ class KeyboardPage : DevicePage
             unknown = lighting == null;
             if (lighting == null) lighting = new Lighting();
             level = G515Profile.Brightness(hidpp);
+            powerOnRead = ReadPowerOn(hidpp);
         }, () =>
         {
+            powerOn = powerOnRead;
             ApplyLayout();
             ApplyWaveDirections();
             broken = half;

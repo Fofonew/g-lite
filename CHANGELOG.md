@@ -5,14 +5,25 @@
 ### Added
 
 - PRO X 2 LIGHTSPEED (USB 0AF7): a headset screen, through its dongle, with sidetone (and Test sidetone, as on the PRO X Wireless), the equalizer (five bands from −12 to +12 dB, and G HUB's presets Flat, Bass Boost, Team Chat, Shooter and MOBA) and Turn off after, and its battery in the device list (charging on its cable), from @Fofonew's report. Changes apply at once and the headset keeps them; the equalizer is written once a band is let go. Its report lists the dongle's and the headset's features and settings. Built from [HeadsetControl](https://github.com/Sapd/HeadsetControl) and [Solaar](https://github.com/pwr-Solaar/Solaar)'s notes, and Solaar's dump of a real one. Tried on a real one (@Fofonew's): the screen shows what the headset holds, and the sidetone, the equalizer and Turn off after work (the headset keeps them after a power cycle, and reading the battery every minute doesn't keep it awake).
-- Mice: DPI shift, below the DPI slider: the stage a DPI shift button switches to while held, saved in the profile (formats 1 to 8), and on the G300 and G600 the DPI it switches to. Tried on a G Pro Wireless.
-- G600: saving to the mouse, like the G300: the active mode's DPI levels, report rate, lighting, DPI shift and buttons, with a backup before each save, read back after. Nothing changes until you save; the G-shift layer and colour stay as they are. Built from libratbag, g600prog and [orivej/g600](https://github.com/orivej/g600) (which waits 400 ms after a write). Untried on a real G600.
-- G915 X and G915 X TKL: Save to keyboard (Save to P1, P2 or P3), writing the lighting and the When idle times (Dim after, Dim to, Turn off after) into the onboard profile the keyboard runs, as on the G515 RAPID TKL, after a backup that Backups can restore. Built from @lucduguaysita's report (#33) and OpenGHub's finding that 0x8071 fn 7 sets the idle times live; untried on a real one.
-- G9: its colour light, set live through the G9x's colour register (as g9led sets it) and sent again when the mouse comes back, since G-Lite doesn't save the G9's profiles. Untried on a real G9.
 
 ### Changed
 
 - Device reports: the A50 X's and the PRO X 2's show the battery the device list shows, rather than a dash.
+- GLite.exe's details: g-lite.org as its company (Task Manager's Startup apps shows it as the publisher, instead of com.csmarvz), a copyright line, and GLite.exe as its original file name.
+
+## [0.1.18-beta] - 2026-12-11
+
+### Added
+
+- Mice: DPI shift, below the DPI slider: the stage a DPI shift button switches to while held, saved in the profile (formats 1 to 8), and on the G300 and G600 the DPI it switches to. Tried on a G Pro Wireless.
+- G600: saving to the mouse, like the G300: the active mode's DPI levels, report rate, lighting, DPI shift and buttons, with a backup before each save, read back after. Nothing changes until you save; the G-shift layer and colour stay as they are. Built from libratbag, g600prog and [orivej/g600](https://github.com/orivej/g600) (which waits 400 ms after a write). Untried on a real G600.
+- G915 X and G915 X TKL: Save to keyboard (Save to P1, P2 or P3), writing the lighting and the When idle times (Dim after, Dim to, Turn off after) into the onboard profile the keyboard runs, as on the G515 RAPID TKL, after a backup that Backups can restore. Built from @lucduguaysita's report (#33) and OpenGHub's finding that 0x8071 fn 7 sets the idle times live; untried on a real one.
+- Keyboards: Startup effect and Shutdown effect (and Demo at startup), in a Startup and shutdown section, on a keyboard that has them, like the G515 LIGHTSPEED and G915 X; kept in the keyboard and set at once, as on the mouse screen. Both play on a G515 LIGHTSPEED (the shutdown effect when the keyboard turns itself off, not with its switch).
+- G9: its colour light, set live through the G9x's colour register (as g9led sets it) and sent again when the mouse comes back, since G-Lite doesn't save the G9's profiles. Untried on a real G9.
+
+### Changed
+
+- GLite.exe is code-signed, with a Certum open-source certificate.
 - Mice: DPI stage no longer has the hint Switched by the DPI buttons.
 - PRO X2 SUPERSTRIKE: reported working on a real one by OwnAbbreviations3615, who had asked for the click haptics.
 

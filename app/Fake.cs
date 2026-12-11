@@ -483,6 +483,10 @@ class FakeG915 : Hidpp
     public int Brightness = 80, Claimed;
     // 0x8071 fn 7's power-save and off times (BE16 seconds), 60 and 300 as the G915's read.
     public byte[] IdleTimes = FakeHidpp.Hex("003C012C");
+    // 0x8071's NV settings (StartupEffect): fn 0 `FF FF 00` bytes 3-4 advertise them, fn 3 `00 <setting>` reads `<state> <six
+    // parameters>` and `01 <setting> <state> <parameters>` sets them; none unless set.
+    public int NvCapabilities;
+    public readonly Dictionary<int, byte[]> NvSettings = new Dictionary<int, byte[]>();
     public byte Layout = 1;
     // 0x8101's files on a keyboard that has them, by address, and the directory entry that runs (fn 6 `00`, fn 9); null without.
     public Dictionary<int, byte[]> Files;
@@ -554,6 +558,12 @@ class FakeG915 : Hidpp
     public static FakeG915 G915X()
     {
         var keyboard = G512X();
+        // Its report's NV settings: the startup effect, the demo, ramp down to off and the shutdown effect (0x0063), the two effects on.
+        keyboard.NvCapabilities = 0x0063;
+        keyboard.NvSettings[StartupEffect.Effect] = FakeHidpp.Hex("01FF002C80AAFF");
+        keyboard.NvSettings[0x0002] = FakeHidpp.Hex("02000000000000");
+        keyboard.NvSettings[0x0020] = FakeHidpp.Hex("011E0000000000");
+        keyboard.NvSettings[StartupEffect.Shutdown] = FakeHidpp.Hex("01FF008180AAFF");
         keyboard.Files = new Dictionary<int, byte[]>
         {
             { 0x0000, FakeHidpp.Hex("B83806B203018101406331DC3109080281014063F502350E090381014063006734CC0AFF") },
@@ -657,6 +667,25 @@ class FakeG915 : Hidpp
         }
         else if (featureIndex == Index[0x8071])
         {
+            if (fn == 0 && parameters[0] == 0xFF)
+            {
+                reply[0] = 0xFF;
+                reply[2] = (byte)Ids.Length;
+                reply[3] = (byte)(NvCapabilities >> 8);
+                reply[4] = (byte)NvCapabilities;
+                return reply;
+            }
+            if (fn == 3)
+            {
+                int setting = parameters[1] << 8 | parameters[2];
+                byte[] value;
+                if ((NvCapabilities & setting) == 0 || !NvSettings.TryGetValue(setting, out value)) throw new HidppError(2, "invalid argument");
+                if (parameters[0] == 1) NvSettings[setting] = value = parameters.Skip(3).Take(7).ToArray();
+                reply[1] = parameters[1];
+                reply[2] = parameters[2];
+                value.CopyTo(reply, 3);
+                return reply;
+            }
             if (fn == 0 || fn == 1)
             {
                 if (parameters[0] >= Ids.Length || parameters[1] >= Ids[parameters[0]].Length) throw new HidppError(2, "invalid argument");

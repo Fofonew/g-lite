@@ -173,11 +173,12 @@ class RowLayout
 
     SectionSlot SectionOf(Control box) { return sections.First(section => section.Box == box); }
 
-    // scaled turns design units into the sheet's pixels; shown false hides every section (another view in their place).
-    public int Place(Func<int, int> scaled, bool shown)
+    // scaled turns design units into the sheet's pixels; shown false hides every section (another view in their place). The sections
+    // start at start (the keyboard screen's go below the ones it places itself); returns where they end.
+    public int Place(Func<int, int> scaled, bool shown, int start = 0)
     {
         Collect();
-        int top = 0;
+        int top = start;
         foreach (var section in sections)
         {
             bool sectionShown = shown && section.Shown && section.Rows.Any(row => row.Shown);

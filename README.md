@@ -23,7 +23,7 @@ You need Windows 10 (version 1903 or later) or Windows 11.
 5. Click **Save to keyboard** or **Save to mouse** to keep your changes on the device.
 6. To go back to the factory settings, or to an earlier save, use **Backups** at the top of a keyboard or mouse screen.
 
-If Windows says it protected your PC, click **More info**, then **Run anyway**. G-Lite isn't signed yet: a code-signing certificate from [Certum](https://www.certum.eu) is on its way. To check that your copy is the one GitHub built, run `Get-FileHash GLite.exe` in PowerShell and compare the result with `checksums.txt` on the release page.
+G-Lite is code-signed from 0.1.18-beta, with a [Certum](https://www.certum.eu) open-source certificate. Windows may still say it protected your PC while the certificate is new: click **More info**, then **Run anyway**. To check that your copy is the one GitHub built, run `Get-FileHash GLite.exe` in PowerShell and compare the result with `checksums.txt` on the release page.
 
 **How long your changes last.** The line at the bottom of each screen tells you. There are three cases:
 

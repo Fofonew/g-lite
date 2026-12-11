@@ -54,7 +54,7 @@ Facts in [research/g602.md](research/g602.md). No report, no G602 here.
 
 - Game mode on the G915 X (#33): its numpad, G keys and media keys can be picked since 0.1.14, from the control list in its second report ([G915X.md](G915X.md), "Game mode"). To try: G5, a numpad key and a media key, each alone, in Game mode; whether G1 to G9 are in that order; Up alone (its id's place in the list looks like Down's). The G915 X TKL's and G512 X 75's lists are still unknown.
 - G-shift ([g-shift.md](g-shift.md)): the second layer of bindings, used while the device's G-shift button or key is held. A second set of rows in the Bindings view (or a switch between the two), G-shift as an action, saved like the buttons. Mouse formats 1 to 5 and the G815 and G915 keep it at 0x60 (16 × 4 bytes), mouse formats 6 to 8 at 0x70 (12), the G600 in bytes 94–153; fn 0 byte 9 says whether a device has one. Kept as read today. A G502 profile to try it on in [G502-plan.md](G502-plan.md), step 2; the G815's layer in [G815-G915.md](G815-G915.md).
-- Macros: record them and save them to a button or a G key. Today a macro a device already holds shows as Macro and is kept, and none can be made. Plan in [macros-plan.md](macros-plan.md).
+- Macros: record them and save them to a button or a G key. Today a macro a device already holds shows as Macro and is kept, and none can be made. In progress on the `macros` branch (steps 1 and 2: macros read and named, Macro… saving keys on a mouse, tried on the G Pro Wireless); next there, step 3, the Macros view. Plan in [macros-plan.md](macros-plan.md).
 
 ## G Pro Wireless settings
 
@@ -97,4 +97,4 @@ The C920 and other webcams: a DirectShow scan and screen of their own, mainly to
 
 ## Code signing
 
-SignPath Foundation turned G-Lite down; a Certum open-source certificate (in Henry Seng's name) is in verification. Once it's issued: sign `GLite.exe` for each release, either locally before upload (SimplySign asks for a code from its phone app) or in `release.yml` if SimplySign can be driven there, keeping `checksums.txt` for the signed file. Until then, Bitdefender (and the engines that use it: ALYac, Arcabit, Emsisoft, eScan, GData, VIPRE) flags each release as `IL:Trojan.MSILZilla`: report each one as a false positive. Then remove "isn't code-signed yet" from the README and the site.
+Releases are signed from 0.1.18-beta (`.github/sign.ps1`, `docs/signing.md`) with the Certum open-source certificate, valid until 2027-12-11: renew before then and update `CERTUM_CERTIFICATE_SHA1`. Bitdefender (and the engines that use it: ALYac, Arcabit, Emsisoft, eScan, GData, VIPRE) flagged unsigned releases as `IL:Trojan.MSILZilla`: check whether it still flags the signed ones, and report any as a false positive.

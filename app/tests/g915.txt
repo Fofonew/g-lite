@@ -36,6 +36,7 @@ open
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8040 fn1
+  8071 fn0  FF FF
   8071 fn0
   8071 fn0  00 01
   8071 fn0  00 02
@@ -73,6 +74,7 @@ open
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8040 fn1
+  8071 fn0  FF FF
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Cycle Solid color=off (off) Direction=- (off) Brightness=80 Speed=53 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
 pick Effect Static
   8040 fn1
@@ -150,6 +152,7 @@ pick G-Lite preset –
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8040 fn1
+  8071 fn0  FF FF
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Cycle Solid color=off (off) Direction=- (off) Brightness=50 Speed=53 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
 pick G-Lite preset Green
   8040 fn1
@@ -369,6 +372,7 @@ menu Backups > Restore the factory profile
   8100 fn5  00 01 00 E0
   8100 fn5  00 01 00 EF
   8040 fn1
+  8071 fn0  FF FF
   = status "Restored the factory profile" [Report] [Backups] G-Lite preset=Green [Update (off)] […] View=Settings Effect=Cycle Solid color=off (off) Direction=- (off) Brightness=50 Speed=79 Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M1 [Revert (off)] [Save to M1 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
 pick G-Lite preset Green
   8040 fn1
@@ -417,6 +421,7 @@ pick Onboard profile M2
   8100 fn5  00 02 00 E0
   8100 fn5  00 02 00 EF
   8040 fn1
+  8071 fn0  FF FF
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Static <Your color> Solid color=off (off) Direction=- (off) Brightness=50 Speed=79 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M2 [Revert (off)] [Save to M2 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
 pick Effect Wave
   8040 fn1
@@ -465,6 +470,7 @@ M3 pressed on the keyboard
   8100 fn5  00 03 00 E0
   8100 fn5  00 03 00 EF
   8040 fn1
+  8071 fn0  FF FF
   = status "Matches the keyboard" [Report] [Backups] G-Lite preset=– [New…] […] View=Settings Effect=Static <Your color> Solid color=off (off) Direction=- (off) Brightness=50 Speed=79 (off) Intensity=100 (off) Pause when screen off or locked=on (off) Onboard profile=M3 [Revert (off)] [Save to M3 (off)] Pause on low battery=off (off) Dim after=1 min Dim to=50% Turn off after=5 min
 the window comes to the front
   8100 fn4

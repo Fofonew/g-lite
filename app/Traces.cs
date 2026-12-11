@@ -1573,7 +1573,8 @@ static class Traces
     // The G915 X's save (docs/G915X.md), the RAPID's into its report's profiles, P1's idle times set to 10 and 30 min first: the
     // screen shows them under G HUB's effect, which it can't read. Live lighting goes through host mode, then Save to P1 gives the
     // lights back, writes P1's records and its idle times (Dim after changed, Turn off after as read), its entry's CRC32 and the
-    // directory's, runs P1 and sets the idle times live (0x8071 fn 7); P2, P3 and the factory files stay as read.
+    // directory's, runs P1 and sets the idle times live (0x8071 fn 7); P2, P3 and the factory files stay as read. Then the shutdown
+    // effect turned off.
     static string G915XSave()
     {
         var found = new FoundDevice
@@ -1605,6 +1606,15 @@ static class Traces
                     || keyboard.Files.Any(file => file.Key != 0x0000 && file.Key != 0x0008 && !file.Value.SequenceEqual(before[file.Key]))
                     || !keyboard.IdleTimes.SequenceEqual(FakeHidpp.Hex("00780708")) || keyboard.RunningEntry != 1)
                     throw new InvalidOperationException("P1 holds " + BitConverter.ToString(profile));
+            });
+            // Its report advertises the startup and shutdown effects (and the demo, 0x0002, which isn't offered): the shutdown effect
+            // turned off keeps its colours.
+            script.Press("Shutdown effect");
+            script.Do("check the shutdown effect", () =>
+            {
+                if (!keyboard.NvSettings[StartupEffect.Shutdown].SequenceEqual(FakeHidpp.Hex("02FF008180AAFF"))
+                    || keyboard.NvSettings[StartupEffect.Effect][0] != 1)
+                    throw new InvalidOperationException("shutdown effect " + BitConverter.ToString(keyboard.NvSettings[StartupEffect.Shutdown]));
             });
             return script.Text;
         }
