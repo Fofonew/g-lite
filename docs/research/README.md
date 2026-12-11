@@ -9,6 +9,7 @@ Research date: **2026-11-08**. This directory is a reference-backed expansion ma
 | [Device map](device-map.md) | Product families, identifiers, protocol route, strongest evidence and remaining gaps |
 | [Reference catalog](references.md) | Repositories, protocol documents, capture collections and licenses |
 | [Mouse protocols](mice.md) | HID++ 1.0, classic HID++, newer DPI/rate features, G300/G600, profile formats and Superstrike |
+| [G602](g602.md) | The G602: its features from a real one, the 0x8080 onboard profile (45 bytes: rate, DPI stages, bindings) and libratbag's quirk |
 | [Keyboard protocols](keyboards.md) | Legacy LCD keyboards, older RGB boards, G915/G915 X/G515 and newer models |
 | [Headsets and ASTRO](headsets.md) | Device/capability declarations, HID++, Centurion and ASTRO transport boundaries |
 | [ASTRO A50 X](a50x.md) | The A50 X's Centurion framing and features, byte by byte (from LibreHub) |

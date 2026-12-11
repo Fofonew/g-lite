@@ -41,6 +41,14 @@ Items 3 and 4 need reports more than code: ask for them in [#11](https://github.
 - The G705's Color wave in G HUB isn't in its 0x8071 list (00, 01, 0A, 15): G-Lite could draw it over the four 0x8081 LEDs, live only, if that's how G HUB does it.
 - Two-colour lighting on the 0x8071 mice that list effect 0x18 (the G305 X SUPERLIGHT): its factory light, `18 3F E1 FF FE AB FD 1B 58 64`, colour 1 at 0–2, colour 2 at 3–5, period at 6–7, intensity at 8 (OMM's smooth star breathing; OpenGMice's Dual colour). Its power-save copy is 0x19 (OMM's smooth wave, OpenGMice's Glow): one colour, the period and intensity at the same place. Today the screen shows no effect for these, and keeps them unless another is picked. Needs a second colour row.
 
+## G602
+
+Facts in [research/g602.md](research/g602.md). No report, no G602 here.
+
+- Today it would get the general mouse screen with nothing to save (no 0x8100), its DPI asked of sensor 0 (libratbag uses sensor 1 and reads the list differently) and 0x8070 lighting, which libratbag skips as not following the spec. First: a report from a real one, with 0x2201 read on sensors 0 and 1 and 0x8080 read (fn 2 `80 2A 00`, fn 3 chunks 1 to 3, fn 5), to confirm the trace in the note.
+- Then a `G602` mouse (`IMouse`, like `G300`), told by its wireless id 402C or 0x8080 on a mouse (the keyboards' 0x8080 is per-key lighting): DPI stages (DPI / 250, 250 to 2500) and default stage from the 45-byte profile; the report rate (LGS offers 125, 250, 500) and the DPI shift (byte 2?) once their encoding is confirmed, saved with fn 2 `81 2A 00`, three chunks and fn 4 `82 01 00` after a backup, the rest as read, then read back; the live stage with fn 5 and fn 6; no lighting.
+- Bindings later, once each slot's physical button is settled ([J] and [S] in the note disagree).
+
 ## Mice and keyboards
 
 - Game mode on the G915 X (#33): its numpad, G keys and media keys can be picked since 0.1.14, from the control list in its second report ([G915X.md](G915X.md), "Game mode"). To try: G5, a numpad key and a media key, each alone, in Game mode; whether G1 to G9 are in that order; Up alone (its id's place in the list looks like Down's). The G915 X TKL's and G512 X 75's lists are still unknown.
