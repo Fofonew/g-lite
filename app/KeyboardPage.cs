@@ -1984,7 +1984,6 @@ class KeyboardPage : DevicePage
         RunOnDevice(hidpp =>
         {
             if (readLayout) layoutCode = KeyboardCalls.LayoutCode(hidpp);
-            powerOnRead = ReadPowerOn(hidpp);
             bool vertical;
             clusters = G915Lighting.Clusters(hidpp, out vertical);
             verticalWave = vertical ? 1 : 0;
@@ -2042,6 +2041,8 @@ class KeyboardPage : DevicePage
                 catch (RefusedException) { G915Lighting.Release(hidpp); dropped = true; }
             }
             level = G515Profile.Brightness(hidpp);
+            // Last, once the keyboard is awake: a timeout here only hides the section.
+            powerOnRead = ReadPowerOn(hidpp);
         }, () =>
         {
             if (dropped) { Settings.Remove(Remembered); lighting = null; }
@@ -2100,7 +2101,6 @@ class KeyboardPage : DevicePage
         RunOnDevice(hidpp =>
         {
             if (readLayout) layoutCode = KeyboardCalls.LayoutCode(hidpp);
-            powerOnRead = ReadPowerOn(hidpp);
             if (readWave)
                 try { bool vertical; G915Lighting.Clusters(hidpp, out vertical); verticalWave = vertical ? 1 : 0; }
                 catch (NotSupportedException) { verticalWave = 0; }
@@ -2112,6 +2112,7 @@ class KeyboardPage : DevicePage
             unknown = lighting == null;
             if (lighting == null) lighting = new Lighting();
             level = G515Profile.Brightness(hidpp);
+            powerOnRead = ReadPowerOn(hidpp);
         }, () =>
         {
             powerOn = powerOnRead;

@@ -670,6 +670,7 @@ class FakeG915 : Hidpp
             if (fn == 0 && parameters[0] == 0xFF)
             {
                 reply[0] = 0xFF;
+                reply[2] = (byte)Ids.Length;
                 reply[3] = (byte)(NvCapabilities >> 8);
                 reply[4] = (byte)NvCapabilities;
                 return reply;

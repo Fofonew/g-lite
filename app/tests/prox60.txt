@@ -20,6 +20,7 @@ open
   8101 fn8  00 00 00 10
   8101 fnC
   8040 fn1
+  8071 fn0  FF FF
   8071 fn0
   8071 fn0  00 01
   8071 fn0  00 02
@@ -40,6 +41,7 @@ open
   8101 fn8  00 00 00 10
   8101 fnC
   8040 fn1
+  8071 fn0  FF FF
   = status "" [Report] G-Lite preset=– [New…] […] Effect=- Solid color=off (off) Direction=- (off) Brightness=80 Speed=0 (off) Intensity=100 (off) Pause when screen off or locked=on (off) [Revert (off)] Pause on low battery=on (off)
 pick Effect Static
   8040 fn1
