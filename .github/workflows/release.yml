@@ -10,6 +10,8 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    # Holds the Certum secrets; only v* tags may deploy to it (docs/signing.md).
+    environment: signing
     defaults:
       run:
         shell: bash
@@ -20,6 +22,12 @@ jobs:
           grep -q "AssemblyInformationalVersion(\"$v\")" app/Program.cs || { echo "app/Program.cs is not at version $v"; exit 1; }
           grep -q "AssemblyVersion(\"${v%%-*}\")" app/Program.cs || { echo "AssemblyVersion is not ${v%%-*}"; exit 1; }
       - run: cmd //c 'app\build.cmd'
+      - run: ./.github/sign.ps1 -Path app/build/GLite.exe
+        shell: pwsh
+        env:
+          CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+          CERTUM_USERNAME: ${{ secrets.CERTUM_USERNAME }}
+          CERTUM_CERTIFICATE_SHA1: ${{ vars.CERTUM_CERTIFICATE_SHA1 }}
       - run: |
           mkdir dist
           cp app/build/GLite.exe dist/

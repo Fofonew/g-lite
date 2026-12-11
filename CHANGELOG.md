@@ -12,6 +12,7 @@
 
 ### Changed
 
+- GLite.exe is code-signed (Open Source Developer Henry Seng, a Certum open-source certificate).
 - Mice: DPI stage no longer has the hint Switched by the DPI buttons.
 - PRO X2 SUPERSTRIKE: reported working on a real one by OwnAbbreviations3615, who had asked for the click haptics.
 
